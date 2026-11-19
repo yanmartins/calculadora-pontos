@@ -21,7 +21,7 @@
     if (hoje === viewDay) return;
     viewDay = hoje;
     period = getCurrentPeriod();
-    if (punchesDate && punchesDate !== hoje) { punchesDate = null; renderPunchSlots([]); }
+    if (punchesDate && punchesDate !== hoje) { punchesDate = null; punchesManual = []; renderPunchSlots([]); }
     refreshViews();
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkNewDay(); });
@@ -41,10 +41,11 @@
   // slots de batida são recriados dinamicamente: eventos delegados ao container
   var punchRow=$('punchRow');
   punchRow.addEventListener('input', function(){ punchesDate=toStr(new Date()); render(); });
-  punchRow.addEventListener('change', renderProjection);
+  punchRow.addEventListener('change', function(e){ if(e.target.tagName==='INPUT') punchEdited(e.target); renderProjection(); });
   // tocar num slot vazio bate o ponto com a hora atual (ajustável em seguida)
   punchRow.addEventListener('focusin', function(e){
     var t=e.target;
+    if(t.tagName==='INPUT') t.dataset.orig=t.value;
     if(t.tagName==='INPUT'&&!t.value){ t.value=nowTimeStr(); punchesDate=toStr(new Date()); render(); renderProjection(); }
   });
 

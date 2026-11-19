@@ -3,7 +3,7 @@
   function save() {
     try {
       var _s=JSON.stringify({
-        punches:punchValues(), punchesDate:punchesDate,
+        punches:punchValues(), punchesDate:punchesDate, punchesManual:punchesManual,
         saldoIcarus:$('saldoIcarus').value,
         saldoIcarusDate:saldoIcarusDate,
         ferias:ferias, atestados:atestados, abonos:abonos,
@@ -25,7 +25,8 @@
       var pv=Array.isArray(data.punches)?data.punches:[data.entrada,data.saidaAlmoco,data.voltaAlmoco,data.saidaReal].map(function(v){return v||'';});
       if(data.punchesDate) punchesDate=data.punchesDate;
       // intervalos extras vazios de outro dia não sobrevivem
-      if(punchesDate&&punchesDate!==toStr(new Date())) pv=[]; // batidas de outro dia não valem para hoje
+      if(Array.isArray(data.punchesManual)) punchesManual=data.punchesManual;
+      if(punchesDate&&punchesDate!==toStr(new Date())) { pv=[]; punchesManual=[]; } // batidas de outro dia não valem para hoje
       renderPunchSlots(pv);
       if(data.saldoIcarus) $('saldoIcarus').value=data.saldoIcarus;
       if(data.saldoIcarusDate) saldoIcarusDate=data.saldoIcarusDate;

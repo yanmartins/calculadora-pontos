@@ -51,9 +51,11 @@ restaurant
 savings
 schedule
 settings
+sort
 sync
 text_compare
 timer
+title
 today
 token
 trip

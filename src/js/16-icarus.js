@@ -217,7 +217,12 @@
       if (times.length) {
         // mantém intervalos extras abertos hoje à mão (ex.: em pausa e o Ícarus ainda não tem a volta)
         var cur = punchValues();
-        if (punchesDate === todayStr) while (times.length < cur.length - 1) times.push('');
+        if (punchesDate === todayStr) {
+          // horários incluídos à mão que o Ícarus ainda não tem entram na ordem cronológica
+          punchesManual = punchesManual.filter(function (t) { return times.indexOf(t) < 0; });
+          if (punchesManual.length) times = sortTimes(times.concat(punchesManual));
+          while (times.length < cur.length - 1) times.push('');
+        } else punchesManual = [];
         renderPunchSlots(times); punchesDate = todayStr;
         applied.push(times.length + ' batida' + (times.length > 1 ? 's' : ''));
       }

@@ -16,7 +16,20 @@
     <div class="card-body">
       <!-- slots gerados por renderPunchSlots(): entrada, pares de intervalo e saída -->
       <div class="punch-row" id="punchRow"></div>
+      <div class="punch-add" id="punchAddForm" hidden>
+        <label class="punch-add-lbl" for="punchAddTime">Hor&aacute;rio esquecido</label>
+        <input type="time" id="punchAddTime" onkeydown="if(event.key==='Enter')punchAddConfirm()">
+        <button type="button" class="punch-act punch-act-primary" onclick="punchAddConfirm()">
+          <span class="ms" aria-hidden="true">check</span>Adicionar
+        </button>
+      </div>
       <div class="punch-actions">
+        <button type="button" class="punch-act" id="btnPunchSort" onclick="sortPunches()" hidden>
+          <span class="ms" aria-hidden="true">sort</span>Ordenar
+        </button>
+        <button type="button" class="punch-act" onclick="punchAddOpen()">
+          <span class="ms" aria-hidden="true">more_time</span>Hor&aacute;rio
+        </button>
         <button type="button" class="punch-act" onclick="addPunchPair()">
           <span class="ms" aria-hidden="true">add</span>Intervalo
         </button>

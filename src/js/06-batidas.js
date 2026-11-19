@@ -2,6 +2,9 @@
   // lista dinâmica: entrada, N pares saída/volta de intervalo e saída final (sempre em número par)
   var MIN_PUNCHES = 4;
   var punchesDate = null; // dia em que os slots foram editados (intervalos extras não passam para o dia seguinte)
+  // horários adicionados à mão (ex.: esqueceu de bater a entrada): sobrevivem ao sync com o Ícarus até
+  // o ajuste aparecer lá; valem só para o dia de punchesDate
+  var punchesManual = [];
   function punchInputs() { return Array.prototype.slice.call(document.querySelectorAll('#punchRow input')); }
   function punchValues() { return punchInputs().map(function (i) { return i.value; }); }
   function firstPunch() { var v = punchValues()[0]; return v ? parseTime(v) : null; }
@@ -21,6 +24,46 @@
         '<span class="punch-lbl">' + l.txt + '</span><input type="time" data-idx="' + i + '" value="' + (values[i] || '') + '"></label>';
     }
     $('punchRow').innerHTML = html;
+    updatePunchSlots();
+  }
+  function sortTimes(v) { return v.slice().sort(function (a, b) { return parseTime(a) - parseTime(b); }); }
+  function punchesFora() { // horários preenchidos fora da ordem cronológica?
+    var p = punchValues().filter(Boolean).map(parseTime);
+    for (var i = 1; i < p.length; i++) if (p[i] < p[i - 1]) return true;
+    return false;
+  }
+  function punchesChanged(v) {
+    punchesDate = toStr(new Date());
+    renderPunchSlots(v); render(); renderProjection();
+  }
+  // "+ Horário": abre o campo para incluir uma batida esquecida
+  window.punchAddOpen = function () {
+    var f = $('punchAddForm'); f.hidden = !f.hidden;
+    if (!f.hidden) $('punchAddTime').focus();
+  };
+  // inclui o horário e reorganiza tudo em ordem cronológica (entrada, intervalos, saída)
+  window.punchAddConfirm = function () {
+    var inp = $('punchAddTime'), t = inp.value;
+    if (!t) { inp.focus(); return; }
+    var v = punchValues().filter(Boolean);
+    if (v.indexOf(t) < 0) v.push(t);
+    if (punchesManual.indexOf(t) < 0) punchesManual.push(t);
+    inp.value = ''; $('punchAddForm').hidden = true;
+    punchesChanged(sortTimes(v));
+  };
+  // reordena os horários preenchidos, mantendo as posições vazias onde estão
+  window.sortPunches = function () {
+    var v = punchValues(), s = sortTimes(v.filter(Boolean)), k = 0;
+    punchesChanged(v.map(function (x) { return x ? s[k++] : ''; }));
+  };
+  // editou um slot: horário manual alterado continua manual; manual apagado deixa de existir.
+  // dataset.orig = valor do slot ao receber o foco (o redesenho a cada tecla não serve de referência)
+  function punchEdited(inp) {
+    var o = inp.dataset.orig, k = o ? punchesManual.indexOf(o) : -1;
+    if (k >= 0 && inp.value && punchesManual.indexOf(inp.value) < 0) punchesManual[k] = inp.value;
+    inp.dataset.orig = inp.value;
+    var v = punchValues();
+    punchesManual = punchesManual.filter(function (t) { return v.indexOf(t) >= 0; });
     updatePunchSlots();
   }
   // novo par entra antes da saída final
@@ -55,10 +98,14 @@
   function updatePunchSlots() {
     var idx = nextPunchIdx(), v = punchValues();
     punchInputs().forEach(function (inp, i) {
-      var slot = inp.parentNode;
+      var slot = inp.parentNode, manual = !!inp.value && punchesManual.indexOf(inp.value) >= 0;
       slot.classList.toggle('done', !!inp.value);
       slot.classList.toggle('next', i === idx);
+      slot.classList.toggle('manual', manual);
+      if (manual) slot.title = 'Adicionado à mão — não está no Ícarus';
+      else slot.removeAttribute('title');
     });
+    $('btnPunchSort').hidden = !punchesFora();
     var canRemove = false;
     for (var i = v.length - 3; i >= 1 && v.length > MIN_PUNCHES; i -= 2) if (!v[i] && !v[i + 1]) canRemove = true;
     $('btnPunchRemove').hidden = !canRemove;
