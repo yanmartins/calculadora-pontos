@@ -20,6 +20,16 @@ function appScript() {
   return `(function () {\n${body}})();\n`;
 }
 
+// só em dev: avisa no console quando um ícone usado não está na fonte reduzida (src/fonts/icones.txt).
+// Ícone que falta aparece como texto (ex.: "account_circle" escrito) — rode `npm run fonts`.
+function devIconCheck() {
+  const lista = readFileSync(resolve(SRC, 'fonts', 'icones.txt'), 'utf8').split('\n').filter(Boolean);
+  return `<script>(function(){var ok=new Set(${JSON.stringify(lista)}),visto=new Set();
+function check(){document.querySelectorAll('.ms').forEach(function(e){var n=e.textContent.trim();
+if(n&&!ok.has(n)&&!visto.has(n)){visto.add(n);console.warn('[ícones] "'+n+'" não está na fonte embutida: rode npm run fonts',e);}});}
+check();new MutationObserver(check).observe(document.body,{subtree:true,childList:true,characterData:true});})();</script>`;
+}
+
 // <!-- @include html/x.html --> → conteúdo do arquivo
 function expandIncludes(html) {
   return html.replace(/<!-- @include (\S+) -->\n?/g, (_, p) => readFileSync(resolve(SRC, p), 'utf8'));
@@ -39,7 +49,7 @@ function pontosApp() {
         const icon = 'data:image/svg+xml;base64,' + readFileSync(resolve(SRC, 'icon.svg')).toString('base64');
         return expandIncludes(html)
           .replaceAll('href="./icon.svg"', `href="${icon}"`)
-          .replace('<!-- @app-script -->', () => `<script>${js}</script>`);
+          .replace('<!-- @app-script -->', () => `<script>${js}</script>` + (isBuild ? '' : devIconCheck()));
       },
     },
     // em dev, qualquer mudança em src/js ou src/html recarrega a página
