@@ -12,7 +12,7 @@
         notificationsEnabled:notificationsEnabled,
         customTargets:customTargets,
         projEntrada:$('projEntrada').value, projSaidaMax:$('projSaidaMax').value, projAlmoco:$('projAlmoco').value,
-        projPrior:$('projPrior').checked, projPiso:$('projPiso').value, projArred:$('projArred').value
+        projPrior:$('projPrior').checked, projPiso:$('projPiso').value, projArred:$('projArred').value, projProx:$('projProx').checked
       });
       if(_s!==_lastSave){ _lastSave=_s; localStorage.setItem('calc-pontos',_s); }
     } catch(e){}
@@ -47,6 +47,7 @@
       if(data.projAlmoco) $('projAlmoco').value=data.projAlmoco;
       if(data.projPrior){ $('projPrior').checked=true; $('projPriorOpts').hidden=false; }
       if(data.projPiso) $('projPiso').value=data.projPiso;
+      if(data.projProx) $('projProx').checked=true;
       if(data.projArred!=null&&data.projArred!=='') $('projArred').value=data.projArred;
       if(data.notificationsEnabled) {
         notificationsEnabled=true;

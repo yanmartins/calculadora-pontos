@@ -42,6 +42,10 @@
   .proj-falta-btn { background: none; border: 1px solid var(--border); border-radius: var(--r-full); color: var(--text-3); cursor: pointer; font-size: .65rem; font-weight: 600; padding: 4px 12px; text-transform: uppercase; letter-spacing: .03em; transition: all .2s; white-space: nowrap; }
   .proj-falta-btn:hover { border-color: var(--red); color: var(--red); }
   .proj-falta-btn.active { background: var(--red-soft); border-color: var(--red); color: var(--on-red-c); }
+  .proj-tr-sep td { background: var(--raised); color: var(--text-2); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px; }
+  .proj-tr-sep small { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-3); }
+  .proj-tr-zera td { background: color-mix(in srgb, var(--green) 12%, transparent); }
+  .proj-final-sub { font-size: .9rem; font-weight: 600; margin-bottom: 8px; color: var(--text-2); }
   .proj-summary { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
   .proj-final { display: flex; justify-content: space-between; align-items: center; font-size: 1.05rem; font-weight: 700; }
   .proj-warn { font-size: .88rem; color: var(--on-red-c); margin-bottom: 8px; padding: 10px 14px; background: var(--red-soft); border-radius: var(--r-sm); font-weight: 600; }
