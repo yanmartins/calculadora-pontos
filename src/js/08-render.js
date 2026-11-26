@@ -152,10 +152,14 @@
         (bank.ant.pendente?' + abono do per\u00edodo anterior <b>'+fmtDur(bank.ant.mins)+'</b>':'')+'</div>';
     // abono do período anterior: soma até o RH lançar no Ícarus; você marca quando ele aparecer lá
     var ant=bank.ant,antPer=fmtDateBr(ant.ini)+' a '+fmtDateBr(ant.fim);
-    if(ant.dias>0) html+=ant.pendente
-      ?'<div class="bank-ant"><span class="ms" aria-hidden="true">hourglass_top</span><span>Abono de '+antPer+': <b>'+fmtDur(48)+'</b> \u00d7 <b>'+ant.dias+'</b> dias = <b>'+fmtDur(ant.mins)+'</b>, somado porque o RH ainda n\u00e3o lan\u00e7ou no \u00cdcarus'+
-        ' <small>(dias pelo '+ant.fonte+')</small></span><button class="bank-ant-btn" onclick="abonoAntMarcar(true)">RH j\u00e1 lan\u00e7ou</button></div>'
-      :'<div class="bank-ant bank-ant-ok"><span class="ms" aria-hidden="true">check_circle</span><span>Abono de '+antPer+' ('+fmtDur(ant.mins)+') j\u00e1 est\u00e1 no \u00cdcarus</span><button class="bank-ant-btn" onclick="abonoAntMarcar(false)">Ainda n\u00e3o</button></div>';
+    if(ant.dias>0){
+      var antComo=ant.manual?'marcado por voc\u00ea':ant.det?'conferido no saldo do \u00cdcarus a cada sincroniza\u00e7\u00e3o':'sincronize com o \u00cdcarus para o app conferir sozinho';
+      var antAuto=ant.manual?'<button class="bank-ant-btn" onclick="abonoAntMarcar(null)">Detectar sozinho</button>':'';
+      html+=ant.pendente
+        ?'<div class="bank-ant"><span class="ms" aria-hidden="true">hourglass_top</span><span>Abono de '+antPer+': <b>'+fmtDur(48)+'</b> \u00d7 <b>'+ant.dias+'</b> dias = <b>'+fmtDur(ant.mins)+'</b>, somado porque o RH ainda n\u00e3o lan\u00e7ou no \u00cdcarus'+
+          ' <small>(dias pelo '+ant.fonte+'; '+antComo+')</small></span>'+antAuto+'<button class="bank-ant-btn" onclick="abonoAntMarcar(true)">RH j\u00e1 lan\u00e7ou</button></div>'
+        :'<div class="bank-ant bank-ant-ok"><span class="ms" aria-hidden="true">check_circle</span><span>Abono de '+antPer+' ('+fmtDur(ant.mins)+') j\u00e1 est\u00e1 no \u00cdcarus <small>('+antComo+')</small></span>'+antAuto+'<button class="bank-ant-btn" onclick="abonoAntMarcar(false)">Ainda n\u00e3o</button></div>';
+    }
     // o saldo é naturalmente "de ontem"; só está defasado se houver dia ÚTIL completo depois dele
     var saldoStale=false;
     if(saldoIcarusDate){

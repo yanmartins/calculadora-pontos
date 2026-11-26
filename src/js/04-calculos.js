@@ -70,11 +70,34 @@
         if (!isWeekend(d) && !hd[ds] && !abInt[ds] && !isInRanges(ds, ferias) && !isInRanges(ds, atestados) && regra(ds).abono) dias++;
       }
     }
-    return { ini: ini, fim: fim, dias: dias, mins: dias * 48, fonte: fonte, pendente: dias > 0 && !abonoAntLancado[toStr(period.inicio)] };
+    var mins = dias * 48, k = toStr(period.inicio), manual = abonoAntLancado[k], det = abonoAntDetect(mins);
+    var lancado = manual != null ? manual : !!(det && det.lancado);
+    return { ini: ini, fim: fim, dias: dias, mins: mins, fonte: fonte, manual: manual != null, det: det, pendente: dias > 0 && !lancado };
   }
+  // O RH já lançou? Saldo do fim do período anterior (guardado na 1ª vez que foi visto) + extras − faltantes de cada dia
+  // do período atual (espelho do Ícarus) é o saldo esperado SEM o abono. Se o saldo real passou disso em pelo menos 60%
+  // do abono, ele entrou — seja lançado num dia novo, seja retroativo no período anterior.
+  function abonoAntDetect(mins) {
+    var k = toStr(period.inicio), base = abonoAntBase[k], saldo = parseSaldo($('saldoIcarus').value), ate = saldoIcarusDate;
+    if (base == null || saldo == null || !ate || !mins) return null;
+    if (ate < k) return { lancado: saldo - base >= mins * 0.6, dif: saldo - base };
+    if (!espelho || espelho.ini !== k || !espelho.days) return null;
+    var soma = 0;
+    espelho.days.forEach(function (dy) { if (dy.d >= k && dy.d <= ate) soma += (dy.e || 0) - (dy.f || 0); });
+    var dif = saldo - base - soma;
+    return { lancado: dif >= mins * 0.6, dif: dif };
+  }
+  // guarda o saldo do último dia do período anterior (só a primeira leitura: se o RH lançar retroativo, a base não muda)
+  function abonoAntGuardarBase(dia, saldo) {
+    var k = toStr(period.inicio);
+    if (saldo == null || abonoAntBase[k] != null || dia !== toStr(addDays(period.inicio, -1))) return;
+    abonoAntBase[k] = saldo;
+    var ks = Object.keys(abonoAntBase).sort(); while (ks.length > 3) delete abonoAntBase[ks.shift()];
+  }
+  // true/false marca à mão; null volta para a detecção automática
   window.abonoAntMarcar = function (lancado) {
     var k = toStr(period.inicio);
-    if (lancado) abonoAntLancado[k] = true; else delete abonoAntLancado[k];
+    if (lancado == null) delete abonoAntLancado[k]; else abonoAntLancado[k] = lancado;
     save(); renderAll();
   };
   function calcBank(st) {
