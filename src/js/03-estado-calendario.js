@@ -4,7 +4,6 @@
   var customTargets = []; // metas personalizadas: {id, label, mins}
   var saldoIcarusDate = null; // dia em que o saldo Icarus foi informado
   var projOverrides = {};
-  var abonoAntLancado = {}; // início do período (AAAA-MM-DD) → true/false marcado à mão (sem chave = detecção automática)
   var abonoAntBase = {};    // início do período → saldo do Ícarus no último dia do período anterior, como visto pela 1ª vez
   var notificationsEnabled = false, notifiedToday = {}, notifDate = toStr(new Date());
 

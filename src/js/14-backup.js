@@ -8,7 +8,7 @@
     { id: 'projecao', ico: 'schedule', lbl: 'Projeção', sub: 'entrada, saída máxima, almoço, priorizar piso e próximo período', pontos: ['projEntrada', 'projSaidaMax', 'projAlmoco', 'projPrior', 'projPiso', 'projArred', 'projProx'] },
     { id: 'metas', ico: 'flag', lbl: 'Metas', pontos: ['customTargets'], pessoal: true },
     { id: 'ausencias', ico: 'beach_access', lbl: 'Férias, atestados e abonos', pontos: ['ferias', 'atestados', 'abonos'], pessoal: true },
-    { id: 'batidas', ico: 'fingerprint', lbl: 'Batidas do dia e saldo', pontos: ['punches', 'punchesDate', 'punchesManual', 'saldoIcarus', 'saldoIcarusDate', 'abonoAntLancado', 'abonoAntBase'], pessoal: true }
+    { id: 'batidas', ico: 'fingerprint', lbl: 'Batidas do dia e saldo', pontos: ['punches', 'punchesDate', 'punchesManual', 'saldoIcarus', 'saldoIcarusDate', 'abonoAntBase'], pessoal: true }
   ];
   var xferMode = '', xferData = null;
   function xferPontos() { try { return JSON.parse(localStorage.getItem('calc-pontos')) || {}; } catch (e) { return {}; } }

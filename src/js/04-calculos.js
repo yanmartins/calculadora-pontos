@@ -70,9 +70,8 @@
         if (!isWeekend(d) && !hd[ds] && !abInt[ds] && !isInRanges(ds, ferias) && !isInRanges(ds, atestados) && regra(ds).abono) dias++;
       }
     }
-    var mins = dias * 48, k = toStr(period.inicio), manual = abonoAntLancado[k], det = abonoAntDetect(mins);
-    var lancado = manual != null ? manual : !!(det && det.lancado);
-    return { ini: ini, fim: fim, dias: dias, mins: mins, fonte: fonte, manual: manual != null, det: det, pendente: dias > 0 && !lancado };
+    var mins = dias * 48, det = abonoAntDetect(mins);
+    return { ini: ini, fim: fim, dias: dias, mins: mins, fonte: fonte, pendente: dias > 0 && !(det && det.lancado) };
   }
   // O RH já lançou? Saldo do fim do período anterior (guardado na 1ª vez que foi visto) + extras − faltantes de cada dia
   // do período atual (espelho do Ícarus) é o saldo esperado SEM o abono. Se o saldo real passou disso em pelo menos 60%
@@ -80,10 +79,11 @@
   function abonoAntDetect(mins) {
     var k = toStr(period.inicio), base = abonoAntBase[k], saldo = parseSaldo($('saldoIcarus').value), ate = saldoIcarusDate;
     if (base == null || saldo == null || !ate || !mins) return null;
-    if (ate < k) return { lancado: saldo - base >= mins * 0.6, dif: saldo - base };
-    if (!espelho || espelho.ini !== k || !espelho.days) return null;
+    // sem o espelho do período (saldo digitado à mão, por ex.), compara direto com a base: poucos dias de extra/falta
+    // ficam bem abaixo do salto do abono
     var soma = 0;
-    espelho.days.forEach(function (dy) { if (dy.d >= k && dy.d <= ate) soma += (dy.e || 0) - (dy.f || 0); });
+    if (ate >= k && espelho && espelho.ini === k && espelho.days)
+      espelho.days.forEach(function (dy) { if (dy.d >= k && dy.d <= ate) soma += (dy.e || 0) - (dy.f || 0); });
     var dif = saldo - base - soma;
     return { lancado: dif >= mins * 0.6, dif: dif };
   }
@@ -94,12 +94,12 @@
     abonoAntBase[k] = saldo;
     var ks = Object.keys(abonoAntBase).sort(); while (ks.length > 3) delete abonoAntBase[ks.shift()];
   }
-  // true/false marca à mão; null volta para a detecção automática
-  window.abonoAntMarcar = function (lancado) {
-    var k = toStr(period.inicio);
-    if (lancado == null) delete abonoAntLancado[k]; else abonoAntLancado[k] = lancado;
-    save(); renderAll();
-  };
+  // texto do aviso (ícone ao lado do saldo) enquanto o abono do período anterior não entra no Ícarus
+  function abonoAntTip(ant) {
+    return 'O RH ainda n\u00e3o lan\u00e7ou no \u00cdcarus o abono de ' + fmtDateBr(ant.ini) + ' a ' + fmtDateBr(ant.fim) + ': ' +
+      fmtDur(48) + ' \u00d7 ' + ant.dias + ' dias = ' + fmtDur(ant.mins) + ', j\u00e1 somado aqui. ' +
+      'Quando ele aparecer no saldo do \u00cdcarus, o app percebe na sincroniza\u00e7\u00e3o e o aviso some.';
+  }
   function calcBank(st) {
     if (st.saldoIcarus == null || !st.diasUteis) return null;
     var dr = st.diasRest; if (dr <= 0) return null;
