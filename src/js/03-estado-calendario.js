@@ -4,6 +4,7 @@
   var customTargets = []; // metas personalizadas: {id, label, mins}
   var saldoIcarusDate = null; // dia em que o saldo Icarus foi informado
   var projOverrides = {};
+  var abonoAntLancado = {}; // início do período (AAAA-MM-DD) → true quando o RH já lançou no Ícarus o abono do período anterior
   var notificationsEnabled = false, notifiedToday = {}, notifDate = toStr(new Date());
 
   function applyOverrides(list) {

@@ -52,13 +52,39 @@
       return { id:t.id, label:t.label, desc:t.desc, color:t.color, mins:t.mins, exit:st.entrada+t.mins+(noLunch?0:st.almoco), custom:t.custom, noLunch:noLunch };
     });
   }
+  // Abono de 48 min do período anterior: o RH só lança no Ícarus alguns dias depois da virada, então até lá o saldo
+  // do Ícarus fica sem ele. Dias que valem: o espelho do Ícarus, se estiver carregado para aquele período (dias com
+  // batida e sem falta); senão, o calendário (dias úteis fora de feriado, férias, atestado e abono de dia inteiro).
+  function abonoAnterior() {
+    var p = periodByOffset(-1), ini = toStr(p.inicio), fim = toStr(p.fim), dias = 0, fonte = 'calendário';
+    if (espelho && espelho.ini === ini && espelho.days) {
+      fonte = 'espelho';
+      espelho.days.forEach(function (dy) {
+        if (dy.d >= ini && dy.d <= fim && !isWeekend(fromStr(dy.d)) && dy.t.length >= 2 && !dy.falta && regra(dy.d).abono) dias++;
+      });
+    } else {
+      var hd = holidaySetBetween(ini, fim), abInt = {};
+      abonos.forEach(function (a) { if (a.tipo === 'integral') abInt[a.date] = true; });
+      for (var d = new Date(p.inicio); d <= p.fim; d = addDays(d, 1)) {
+        var ds = toStr(d);
+        if (!isWeekend(d) && !hd[ds] && !abInt[ds] && !isInRanges(ds, ferias) && !isInRanges(ds, atestados) && regra(ds).abono) dias++;
+      }
+    }
+    return { ini: ini, fim: fim, dias: dias, mins: dias * 48, fonte: fonte, pendente: dias > 0 && !abonoAntLancado[toStr(period.inicio)] };
+  }
+  window.abonoAntMarcar = function (lancado) {
+    var k = toStr(period.inicio);
+    if (lancado) abonoAntLancado[k] = true; else delete abonoAntLancado[k];
+    save(); renderAll();
+  };
   function calcBank(st) {
     if (st.saldoIcarus == null || !st.diasUteis) return null;
     var dr = st.diasRest; if (dr <= 0) return null;
-    var abono = st.abonoTrab, saldoPos = st.saldoIcarus + abono + (st.abonoMinutos||0);
+    var ant = abonoAnterior(), abonoAnt = ant.pendente ? ant.mins : 0;
+    var abono = st.abonoTrab, saldoPos = st.saldoIcarus + abono + (st.abonoMinutos||0) + abonoAnt;
     var porDia = saldoPos / dr, margemPlr = saldoPos - plrLimit(), plrPorDia = margemPlr / dr;
     var saidaBonus = null;
     if (st.entrada != null) saidaBonus = st.entrada + tolMeta(480 - porDia) + st.almoco;
-    return {diasRest:dr,abono:abono,saldoPos:saldoPos,porDia:porDia,margemPlr:margemPlr,plrPorDia:plrPorDia,saidaBonus:saidaBonus};
+    return {diasRest:dr,abono:abono,ant:ant,saldoPos:saldoPos,porDia:porDia,margemPlr:margemPlr,plrPorDia:plrPorDia,saidaBonus:saidaBonus};
   }
 

@@ -10,7 +10,7 @@
         customHolidays:customHolidays, disabledHolidays:disabledHolidays,
         holidayOverrides:holidayOverrides,
         notificationsEnabled:notificationsEnabled,
-        customTargets:customTargets,
+        customTargets:customTargets, abonoAntLancado:abonoAntLancado,
         projEntrada:$('projEntrada').value, projSaidaMax:$('projSaidaMax').value, projAlmoco:$('projAlmoco').value,
         projPrior:$('projPrior').checked, projPiso:$('projPiso').value, projArred:$('projArred').value, projProx:$('projProx').checked
       });
@@ -42,6 +42,7 @@
       if(data.disabledHolidays) disabledHolidays=data.disabledHolidays;
       if(data.holidayOverrides) holidayOverrides=data.holidayOverrides;
       if(data.customTargets) customTargets=data.customTargets;
+      if(data.abonoAntLancado) abonoAntLancado=data.abonoAntLancado;
       if(data.projEntrada) $('projEntrada').value=data.projEntrada;
       if(data.projSaidaMax) $('projSaidaMax').value=data.projSaidaMax;
       if(data.projAlmoco) $('projAlmoco').value=data.projAlmoco;

@@ -27,9 +27,9 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkNewDay(); });
 
   // ===== INIT =====
-  renderPunchSlots([]); load(); renderAll(); updateClock(); updateTimer(); updateTodayLabel();
+  renderPunchSlots([]); load(); espelhoLoad(); renderAll(); updateClock(); updateTimer(); updateTodayLabel();
   icarusLoadAuth(); icarusRenderUI();
-  espelhoLoad(); espelhoRenderNav(); renderEspelho();
+  espelhoRenderNav(); renderEspelho();
   aniverLoad(); renderAniver();
   restoreCards();
   layoutRestore(); initCardDrag();
