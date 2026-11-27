@@ -1,14 +1,27 @@
   // ===== PAGE NAVIGATION =====
-  window.switchPage = function(page){
+  // ordem das abas: define para que lado a tela desliza na troca
+  var PAGE_ORDER = ['hoje', 'banco', 'calendario', 'espelho', 'conta', 'config', 'bater'], curPage = 'hoje';
+  function applyPage(page){
+    var i = 0;
     document.querySelectorAll('[data-page]').forEach(function(el){
-      el.classList.toggle('page-active',el.getAttribute('data-page')===page);
+      var on = el.getAttribute('data-page')===page;
+      el.classList.toggle('page-active',on);
+      if (on && el.classList.contains('card')) el.style.setProperty('--i', i++);
     });
+  }
+  window.switchPage = function(page){
+    if (page === curPage) { window.scrollTo({top:0,behavior:'smooth'}); return; }
+    var dir = PAGE_ORDER.indexOf(page) < PAGE_ORDER.indexOf(curPage) ? 'back' : 'fwd';
+    curPage = page;
+    if (document.startViewTransition && !chReduced()) {
+      document.documentElement.setAttribute('data-vt', dir);
+      document.startViewTransition(function(){ applyPage(page); window.scrollTo(0, 0); });
+    } else { applyPage(page); window.scrollTo({top:0,behavior:'smooth'}); }
     document.querySelectorAll('.nav-item').forEach(function(n){
       var on=n.getAttribute('data-page')===page;
       n.classList.toggle('active',on);
       if(on)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
     });
-    window.scrollTo({top:0,behavior:'smooth'});
     if(page==='espelho')espelhoSync(false);
     if(page==='calendario')abonoAutoSync();
   };

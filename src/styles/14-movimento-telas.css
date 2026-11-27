@@ -1,0 +1,25 @@
+  /* ============================================================
+     MOVIMENTO ENTRE TELAS (M3 Expressive, nível moderado)
+     - troca de aba: View Transition só no conteúdo (.card-grid), deslizando
+       na direção da aba escolhida; header e barra inferior ficam parados
+     - cards da página entram em cascata (--i vem do switchPage)
+     ============================================================ */
+  .card-grid { view-transition-name: pagina; }
+  ::view-transition-group(pagina) { animation-duration: .42s; animation-timing-function: var(--md-sys-motion-easing-emphasized-decelerate); }
+  ::view-transition-old(pagina) { animation: vt-out-l .2s var(--md-sys-motion-easing-standard) both; }
+  ::view-transition-new(pagina) { animation: vt-in-r .42s var(--md-sys-motion-easing-emphasized-decelerate) both; }
+  html[data-vt="back"]::view-transition-old(pagina) { animation-name: vt-out-r; }
+  html[data-vt="back"]::view-transition-new(pagina) { animation-name: vt-in-l; }
+  @keyframes vt-out-l { to { opacity: 0; transform: translateX(-32px); } }
+  @keyframes vt-out-r { to { opacity: 0; transform: translateX(32px); } }
+  @keyframes vt-in-r { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes vt-in-l { from { opacity: 0; transform: translateX(-40px); } }
+  /* raiz não precisa de crossfade (header/nav são iguais nas duas fotos) */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+
+  /* cascata: cada card da página entra um pouco depois do anterior */
+  .card[data-page].page-active { animation-delay: calc(var(--i, 0) * 55ms); }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
