@@ -53,33 +53,38 @@
       <span class="ms card-caret" aria-hidden="true">expand_more</span>
     </header>
     <div class="card-body">
-      <div class="dash-tiles">
-        <div class="dash-tile t-work">
-          <span class="ms dash-tile-ico" aria-hidden="true">schedule</span>
-          <div class="dash-tile-val" id="trabalhado">--:--</div>
-          <div class="dash-tile-lbl">Trabalhado</div>
+      <div class="dash-hero">
+        <div class="day-ring" id="dayRing" role="img" aria-label="Progresso do dia">
+          <div class="day-ring-svg" id="dayRingSvg"></div>
+          <div class="day-ring-center">
+            <div class="day-ring-val" id="trabalhado">--:--</div>
+            <div class="day-ring-lbl" id="dayRingLbl">trabalhado</div>
+          </div>
         </div>
-        <div class="dash-tile t-rest">
-          <span class="ms dash-tile-ico" aria-hidden="true">hourglass_top</span>
-          <div class="dash-tile-val" id="dashRestante">--:--</div>
-          <div class="dash-tile-lbl">Restante</div>
+        <div class="dash-tiles">
+          <div class="dash-tile t-rest">
+            <span class="ms dash-tile-ico" aria-hidden="true">hourglass_top</span>
+            <div class="dash-tile-val" id="dashRestante">--:--</div>
+            <div class="dash-tile-lbl">Restante</div>
+          </div>
+          <div class="dash-tile t-lunch">
+            <span class="ms dash-tile-ico" aria-hidden="true">restaurant</span>
+            <div class="dash-tile-val" id="dashIntervalo">--:--</div>
+            <div class="dash-tile-lbl">Intervalo</div>
+          </div>
+          <div class="dash-tile t-bank">
+            <span class="ms dash-tile-ico" aria-hidden="true">savings</span>
+            <div class="dash-tile-val" id="dashBanco">--:--</div>
+            <div class="dash-tile-lbl">Banco <span class="ms ant-warn" id="dashBancoWarn" role="img" tabindex="0" hidden>warning</span></div>
+          </div>
+          <label class="dash-tile t-saldo" for="saldoIcarus" title="Saldo do banco no fim de ontem, direto do &Iacute;carus">
+            <span class="ms dash-tile-ico" aria-hidden="true">monitoring</span>
+            <input type="text" id="saldoIcarus" class="dash-tile-val" placeholder="-12:10" inputmode="text">
+            <div class="dash-tile-lbl">Saldo &Iacute;carus ontem</div>
+          </label>
         </div>
-        <div class="dash-tile t-lunch">
-          <span class="ms dash-tile-ico" aria-hidden="true">restaurant</span>
-          <div class="dash-tile-val" id="dashIntervalo">--:--</div>
-          <div class="dash-tile-lbl">Intervalo</div>
-        </div>
-        <div class="dash-tile t-bank">
-          <span class="ms dash-tile-ico" aria-hidden="true">savings</span>
-          <div class="dash-tile-val" id="dashBanco">--:--</div>
-          <div class="dash-tile-lbl">Banco <span class="ms ant-warn" id="dashBancoWarn" role="img" tabindex="0" hidden>warning</span></div>
-        </div>
-        <label class="dash-tile t-saldo" for="saldoIcarus" title="Saldo do banco no fim de ontem, direto do &Iacute;carus">
-          <span class="ms dash-tile-ico" aria-hidden="true">monitoring</span>
-          <input type="text" id="saldoIcarus" class="dash-tile-val" placeholder="-12:10" inputmode="text">
-          <div class="dash-tile-lbl">Saldo &Iacute;carus ontem</div>
-        </label>
       </div>
+      <div class="day-strip" id="dayStrip"></div>
       <div class="icarus-status" id="icarusSyncStatus" role="status"></div>
     </div>
   </section>

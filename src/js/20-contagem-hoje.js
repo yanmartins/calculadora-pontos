@@ -21,13 +21,20 @@
   function faltaNum(n) { return n <= 0 ? 'hoje' : (n === 1 ? 'amanhã' : n + 'd'); }
   function renderHojeCountdown() {
     var g = $('hojeCountdown'); if (!g) return;
-    function item(num, label, cls) { return '<div class="cal-stat ' + cls + '"><div class="cal-stat-val">' + num + '</div><div class="cal-stat-lbl">' + label + '</div></div>'; }
+    // anel: quanto da espera já passou (janela de 60 dias; nas férias em curso, quanto delas já foi)
+    function item(num, label, cls, frac) {
+      return '<div class="cal-stat cd-item ' + cls + '">' + (frac != null ? '<div class="cd-ring">' + chRing({ frac: frac }) + '</div>' : '') +
+        '<div class="cd-txt"><div class="cal-stat-val">' + num + '</div><div class="cal-stat-lbl">' + label + '</div></div></div>';
+    }
+    function espera(n) { return 1 - Math.min(n, 60) / 60; }
     var h = nextHolidayInfo();
     var html = item(h ? faltaNum(daysUntil(h.date)) : '—',
-                    h ? 'Feriado · ' + h.name + ' - (' + fmtDateFull(h.date) + ')' : 'Sem feriado à vista', 'cd-holiday');
-    var f = nextFeriasInfo();
-    html += f ? item(faltaNum(daysUntil(f.date)), 'Férias · ' + (f.tipo === 'now' ? 'até ' : '') + '(' + fmtDateFull(f.date) + ')', 'cd-ferias')
-              : item('—', 'Férias · nenhuma marcada', 'cd-ferias');
+                    h ? 'Feriado · ' + h.name + ' - (' + fmtDateFull(h.date) + ')' : 'Sem feriado à vista', 'cd-holiday', h ? espera(daysUntil(h.date)) : null);
+    var f = nextFeriasInfo(), ff = null;
+    if (f && f.tipo === 'now') ferias.forEach(function (x) { if (x && x.fim === f.date) { var tot = daysUntil(x.fim) - daysUntil(x.inicio) + 1; ff = (tot - daysUntil(x.fim)) / tot; } });
+    else if (f) ff = espera(daysUntil(f.date));
+    html += f ? item(faltaNum(daysUntil(f.date)), 'Férias · ' + (f.tipo === 'now' ? 'até ' : '') + '(' + fmtDateFull(f.date) + ')', 'cd-ferias', ff)
+              : item('—', 'Férias · nenhuma marcada', 'cd-ferias', null);
     setHTML(g, html);
     // mesma contagem na bolha flutuante do topo
     var hc = $('hdrCountdown'); if (!hc) return;

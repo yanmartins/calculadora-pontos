@@ -33,17 +33,20 @@
     var days = (espelho && espelho.days) || [];
     if (!days.length) {
       setHTML(mEl, '<div class="empty-hint">Sem dados ainda — conecte o &Iacute;carus e toque em Atualizar.</div>');
+      setHTML($('espelhoCharts'), '');
       setHTML(lEl, '<div class="board-empty">Nenhuma batida carregada</div>');
       setHTML($('espelhoIssues'), '');
       return;
     }
     var m = espelhoMetrics(days);
     setHTML(mEl,
-      tile(m.ent != null ? fmtTime(m.ent) : '--:--', 'Entrada m&eacute;dia', '') +
-      tile(m.sai != null ? fmtTime(m.sai) : '--:--', 'Sa&iacute;da m&eacute;dia', '') +
-      tile(m.alm != null ? fmtDur(m.alm) : '--:--', 'Almo&ccedil;o m&eacute;dio', '') +
-      tile(m.trab != null ? fmtDur(m.trab) : '--:--', 'Trabalhado/dia', 'accent-c') +
-      tile(m.n, 'Dias com registro no per&iacute;odo', 'positive'));
+      tile(m.ent != null ? chCu('espEnt', m.ent, 'time') : '--:--', 'Entrada m&eacute;dia', '') +
+      tile(m.sai != null ? chCu('espSai', m.sai, 'time') : '--:--', 'Sa&iacute;da m&eacute;dia', '') +
+      tile(m.alm != null ? chCu('espAlm', m.alm, 'dur') : '--:--', 'Almo&ccedil;o m&eacute;dio', '') +
+      tile(m.trab != null ? chCu('espTrab', m.trab, 'dur') : '--:--', 'Trabalhado/dia', 'accent-c') +
+      tile(chCu('espN', m.n, 'int'), 'Dias com registro no per&iacute;odo', 'positive'));
+    chCount(mEl);
+    renderEspelhoCharts(days, m);
     var issues = espelhoIssues(days), byDay = {};
     issues.forEach(function (it) { (byDay[it.d] = byDay[it.d] || []).push(it); });
     setHTML($('espelhoIssues'), !issues.length
@@ -97,6 +100,40 @@
     }
   }
   // motivo e tempo dos abonos (só GET): detalha apenas os dias que o espelho marca com abono/ajuste
+  // gráficos do espelho: trabalhado por dia (barras) e horário de entrada → saída (halteres)
+  function renderEspelhoCharts(days, m) {
+    var cron = days.slice().reverse(), jorn = regra(cron[cron.length - 1].d).jornada, bars = [], rows = [];
+    cron.forEach(function (dy) {
+      var dt = fromStr(dy.d), wk = dt.getDay() === 0 || dt.getDay() === 6, tot = (dy.w || 0) + (dy.e || 0);
+      if (wk && !dy.t.length) return; // fim de semana sem batida não entra
+      var lbl = dy.d.slice(8), nome = (dy.dw || '') + ' ' + fmtDateBr(dy.d), it = { v: tot, l: lbl };
+      if (dy.falta) { it.cls = 'falta'; it.v = 0; it.t = nome + ' &middot; <b>falta</b>'; }
+      else if (!dy.t.length) {
+        var ab = dy.ab || /abon|atest|f[e\u00e9]ri|afast|licen|folga/i.test(dy.re);
+        it.cls = ab ? 'abono' : 'off'; it.v = 0;
+        it.t = nome + ' &middot; ' + (((dy.abn || []).map(function (a) { return a.m; }).join(', ')) || dy.re || 'sem batida');
+      } else {
+        if (dy.e > 0) { it.cls = 'he'; it.st = '--b:' + Math.round(dy.w / tot * 100) + '%'; }
+        else if (dy.f > 0) it.cls = 'short';
+        it.t = nome + ' &middot; <b>' + fmtDur(tot) + '</b>' + (dy.e > 0 ? '<small>' + fmtDur(dy.e) + ' de hora extra</small>' : '') +
+          (dy.f > 0 ? '<small>faltaram ' + fmtDur(dy.f) + '</small>' : '');
+      }
+      bars.push(it);
+      if (dy.t.length >= 2) {
+        var a = parseTime(dy.t[0]), b = parseTime(dy.t[dy.t.length - 1]);
+        rows.push({ a: a, b: b, l: lbl + ' <small>' + (dy.dw || '').slice(0, 3) + '</small>', t: nome + ' &middot; <b>' + dy.t[0] + ' &rarr; ' + dy.t[dy.t.length - 1] + '</b><small>' + dy.t.join(' ') + '</small>' });
+      }
+    });
+    var html = '<div class="ch-title">Trabalhado por dia<small>jornada ' + fmtDur(jorn) + '</small></div>' +
+      chBars(bars, { ref: jorn, refLbl: fmtDur(jorn), max: jorn + 120, label: 'Horas trabalhadas por dia no per\u00edodo' }) +
+      '<div class="ch-legend"><span><i style="--c:var(--ch-1)"></i>Trabalhado</span><span><i style="--c:var(--ch-good)"></i>Hora extra</span>' +
+      '<span><i style="--c:var(--ch-warn)"></i>Faltou tempo</span><span><i style="--c:var(--ch-bad)"></i>Falta</span><span><i style="--c:var(--ch-5)"></i>Abono/atestado</span></div>';
+    if (rows.length) html += '<div class="ch-title">Entrada e sa&iacute;da<small>m&eacute;dia ' + (m.ent != null ? fmtTime(m.ent) : '--') + ' &rarr; ' + (m.sai != null ? fmtTime(m.sai) : '--') + '</small></div>' +
+      chDumbbell(rows, { refs: [{ v: m.ent, cls: 'ent' }, { v: m.sai, cls: 'sai' }], label: 'Hor\u00e1rio de entrada e sa\u00edda por dia' }) +
+      '<div class="ch-legend"><span><i style="--c:var(--ch-3)"></i>Entrada</span><span><i style="--c:var(--ch-2)"></i>Sa&iacute;da</span><span><i class="ln" style="--c:var(--text-2)"></i>M&eacute;dias</span></div>';
+    setHTML($('espelhoCharts'), html);
+  }
+
   function espelhoAbonos() {
     if (!espelho || !icarusAuth || !icarusAuth.token || !icarusAuth.idColaborador) return;
     var alvo = espelho.days.filter(function (dy) { return dy.ab && !dy.abn; }), ref = espelho, id = Number(icarusAuth.idColaborador);

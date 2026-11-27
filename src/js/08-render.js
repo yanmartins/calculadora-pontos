@@ -23,6 +23,54 @@
     setHTML($('calSummary'), items.map(function(i){
       return '<div class="cal-stat"><div class="cal-stat-val '+i.c+'">'+i.v+'</div><div class="cal-stat-lbl">'+i.l+'</div></div>';
     }).join(''));
+    renderCalMonth();
+  }
+
+  // mini-calendário do período (26 → 25): cada dia pintado pelo que ele é
+  var CAL_TIPOS = {
+    work:  {l:'Trabalhado', c:'var(--ch-1)'},
+    rest:  {l:'A trabalhar', c:'var(--ch-neutral)'},
+    hol:   {l:'Feriado', c:'var(--ch-2)'},
+    fer:   {l:'F\u00e9rias', c:'var(--ch-3)'},
+    atest: {l:'Atestado', c:'var(--ch-4)'},
+    abono: {l:'Abono', c:'var(--ch-5)'}
+  };
+  function renderCalMonth() {
+    var host=$('calMonth'); if(!host) return;
+    var hd=getActiveHolidayDates(), abInt=getAbonoIntegralDates(), todayStr=toStr(new Date()), nomes={}, cont={};
+    holidays.concat(customHolidays).forEach(function(h){ nomes[h.date]=h.name; });
+    var meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    var html='<div class="cal-grid">'+['D','S','T','Q','Q','S','S'].map(function(w){return '<span class="cal-wd">'+w+'</span>';}).join('');
+    var d=new Date(period.inicio), i=0;
+    for(var b=0;b<d.getDay();b++) html+='<span class="cal-day blank"></span>';
+    while(d<=period.fim){
+      var ds=toStr(d), wk=isWeekend(d), tipo, info='';
+      if(hd[ds]&&!wk){ tipo='hol'; info=nomes[ds]||'Feriado'; }
+      else if(wk) tipo='wkd';
+      else if(isInRanges(ds,ferias)) tipo='fer';
+      else if(isInRanges(ds,atestados)) tipo='atest';
+      else if(abInt[ds]) tipo='abono';
+      else tipo=ds<todayStr?'work':'rest';
+      if(tipo!=='wkd') cont[tipo]=(cont[tipo]||0)+1;
+      var parc=abonos.some(function(a){return a.tipo==='parcial'&&a.date===ds;});
+      var num=d.getDate()===1||i===0?d.getDate()+' <small>'+meses[d.getMonth()]+'</small>':d.getDate();
+      var tip=['dom','seg','ter','qua','qui','sex','s\u00e1b'][d.getDay()]+' '+fmtDateBr(ds)+' &middot; <b>'+(tipo==='wkd'?'Fim de semana':CAL_TIPOS[tipo].l)+'</b>'+
+        (info?'<small>'+chA(info)+'</small>':'')+(parc?'<small>abono parcial de horas</small>':'')+(ds===todayStr?'<small>hoje</small>':'');
+      html+='<span class="cal-day t-'+tipo+(ds===todayStr?' today':'')+(parc?' parc':'')+'" style="--i:'+i+'" data-cht="'+chA(tip)+'">'+num+'</span>';
+      d=addDays(d,1); i++;
+    }
+    html+='</div>';
+    // barra empilhada: proporção dos dias de semana do período, na mesma ordem da legenda
+    var ordem=['work','rest','hol','fer','atest','abono'], tot=0;
+    ordem.forEach(function(k){ tot+=cont[k]||0; });
+    html+='<div class="ch-stack" role="img" aria-label="'+ordem.filter(function(k){return cont[k];}).map(function(k){return CAL_TIPOS[k].l+' '+cont[k];}).join(', ')+'">'+
+      ordem.filter(function(k){return cont[k];}).map(function(k,j){
+        return '<i style="flex-grow:'+cont[k]+';--c:'+CAL_TIPOS[k].c+';--i:'+j+'" data-cht="'+CAL_TIPOS[k].l+' <b>'+cont[k]+' dias</b>"></i>';
+      }).join('')+'</div>';
+    html+='<div class="ch-legend">'+ordem.filter(function(k){return cont[k];}).map(function(k){
+      return '<span><i style="--c:'+CAL_TIPOS[k].c+'"></i>'+CAL_TIPOS[k].l+' <b>'+cont[k]+'</b></span>';
+    }).join('')+'</div>';
+    setHTML(host,html);
   }
 
   // mesmo visual da lista de aniversariantes: próximos primeiro com contagem, os que já passaram no fim
@@ -143,8 +191,10 @@
     var todayStr=toStr(new Date());
 
     // Hero: saldo atual + de onde ele vem
+    var lim=Math.abs(plrLimit());
     var html='<div class="bank-hero '+(bank.saldoPos>=0?'pos':'neg')+'">'+
-      '<div class="bank-hero-row"><div class="bank-hero-val '+(bank.saldoPos>=0?'positive':'negative')+'">'+fmtSaldo(bank.saldoPos)+'</div>'+
+      chGauge(bank.saldoPos,lim,{minLbl:fmtSaldo(-lim)+' PLR',maxLbl:fmtSaldo(lim)})+
+      '<div class="bank-hero-row"><div class="bank-hero-val '+(bank.saldoPos>=0?'positive':'negative')+'">'+chCu('bankHero',bank.saldoPos,'saldo')+'</div>'+
       (bank.ant.pendente?'<span class="ms ant-warn" role="img" tabindex="0" aria-label="'+abonoAntTip(bank.ant)+'" title="'+abonoAntTip(bank.ant)+'">warning</span>':'')+'</div>'+
       '<div class="bank-hero-src">Icarus <b>'+fmtSaldo(st.saldoIcarus)+'</b>'+
         (saldoIcarusDate?' ('+fmtDateBr(saldoIcarusDate)+')':'')+
@@ -186,7 +236,7 @@
     html+=tile(fmtSaldo(bank.plrPorDia),'Tolerância por dia',bank.plrPorDia>0?'positive':'negative');
     html+='</div>';
 
-    setHTML(c,html);
+    setHTML(c,html); chCount(c);
   }
 
   function renderDash(st) {
@@ -208,6 +258,8 @@
       trabEl.textContent='--:--';
       restEl.textContent='--:--'; restEl.className='dash-tile-val';
       intEl.textContent='--:--';
+      dayRingSet(0);
+      setHTML($('dayStrip'),'');
       return;
     }
     // fim do dia: saída batida congela o cálculo; intervalo em andamento não conta como trabalho
@@ -219,7 +271,56 @@
     restEl.textContent=fmtDur(restante);
     restEl.className='dash-tile-val'+(restante<=0?' positive':'');
     intEl.textContent=fmtDur(lunch);
+    dayRingSet(worked);
+    renderDayStrip(st);
+  }
 
+  // anel do Panorama: criado uma vez; depois só muda --v (a transição CSS anima o avanço)
+  function dayRingSet(worked) {
+    var host=$('dayRingSvg'), j=480;
+    if(!host.__b){ host.innerHTML=chRing({frac:0,extra:0,band:[(j-TOLERANCIA)/j,1]}); host.__b=true; }
+    var v=host.querySelector('.ch-ring-val'), x=host.querySelector('.ch-ring-extra');
+    var fv=chN(chClamp(worked/j,0,1)*100), fx=chN(chClamp((worked-j)/j,0,1)*100);
+    if(v.style.getPropertyValue('--v')!==String(fv)) v.style.setProperty('--v',fv);
+    if(x.style.getPropertyValue('--v')!==String(fx)) x.style.setProperty('--v',fx);
+    v.classList.toggle('zero',fv<=0); x.classList.toggle('zero',fx<=0); // ponta arredondada vira um ponto com 0
+    $('dayRing').classList.toggle('done',worked>=j);
+    var lbl=worked>=j?(worked>j?'+'+fmtDur(worked-j)+' extra':'8h cumpridas'):Math.floor(worked/j*100)+'% de 8:00';
+    if($('dayRingLbl').textContent!==lbl) $('dayRingLbl').textContent=lbl;
+    var aria='Trabalhado '+fmtDur(worked)+' de 8:00';
+    if($('dayRing').getAttribute('aria-label')!==aria) $('dayRing').setAttribute('aria-label',aria);
+  }
+
+  // linha do dia: entrada → saída prevista, com trabalho, intervalos e "agora"
+  function renderDayStrip(st) {
+    var host=$('dayStrip'), now=nowMins();
+    var p=punchValues().filter(Boolean).map(parseTime);
+    if(!p.length){ setHTML(host,''); return; }
+    var fim=st.saidaReal!=null, segs=[];
+    for(var i=0;i<p.length;i++){
+      var a=p[i], b=i+1<p.length?p[i+1]:(fim?null:now);
+      if(b==null||b<=a) continue;
+      segs.push({a:a,b:b,t:i%2?'brk':'work'});
+    }
+    var prev=fim?null:st.entrada+480+st.almoco;
+    var last=fim?st.saidaReal:Math.max(now,p[p.length-1]);
+    var lo=Math.floor(st.entrada/60)*60, hi=Math.ceil(Math.max(last,prev||0)/60)*60;
+    if(hi-lo<120) hi=lo+120;
+    function P(m){ return chN((m-lo)/(hi-lo)*100); }
+    var html='<div class="ds-track">';
+    // previsão: do fim do último trecho até a saída prevista
+    if(prev!=null&&prev>last) html+='<i class="ds-seg ds-fore" style="left:'+P(last)+'%;width:'+chN(P(prev)-P(last))+'%" data-cht="Previs&atilde;o <b>'+fmtTime(last)+'&ndash;'+fmtTime(prev)+'</b><small>falta '+fmtDur(prev-last)+' para 8h</small>"></i>';
+    segs.forEach(function(sg){
+      html+='<i class="ds-seg ds-'+sg.t+'" style="left:'+P(sg.a)+'%;width:'+chN(P(sg.b)-P(sg.a))+'%" data-cht="'+(sg.t==='work'?'Trabalho':'Intervalo')+' <b>'+fmtTime(sg.a)+'&ndash;'+fmtTime(sg.b)+'</b><small>'+fmtDur(sg.b-sg.a)+'</small>"></i>';
+    });
+    if(!fim&&now>=lo&&now<=hi) html+='<span class="ds-now" style="left:'+P(now)+'%"></span>';
+    if(prev!=null) html+='<span class="ds-flag'+(P(prev)>80?' r':'')+'" style="left:'+P(prev)+'%"><em>'+fmtTime(prev)+'</em></span>';
+    html+='</div><div class="ds-hours">';
+    var step=(hi-lo)>600?120:60;
+    for(var h=lo;h<=hi;h+=step) html+='<span style="left:'+P(h)+'%">'+Math.floor(h/60)+'h</span>';
+    html+='</div><div class="ch-legend"><span><i style="--c:var(--ch-1)"></i>Trabalho</span><span><i style="--c:var(--ch-2)"></i>Intervalo</span>'+
+      (prev!=null?'<span><i class="ln" style="--c:var(--text-2)"></i>Previs&atilde;o de sa&iacute;da (8h)</span>':'')+'</div>';
+    setHTML(host,html);
   }
 
   function updateClock() {

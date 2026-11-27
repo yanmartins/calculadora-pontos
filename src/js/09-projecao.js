@@ -182,8 +182,10 @@
     var weekDays=['dom','seg','ter','qua','qui','sex','sáb'];
     var html='<div class="esp-scroll proj-scroll"><table class="esp-table proj-table"><thead><tr>'+
       '<th scope="col">Dia</th><th scope="col">Entrada</th><th scope="col">Almo&ccedil;o</th><th scope="col">Sa&iacute;da</th><th scope="col">Trabalho</th><th scope="col">Saldo</th><th scope="col"></th></tr></thead><tbody>',totalAlloc=0;
+    var alvoChart=parseSaldo($('projAlvo').value)||0;
     var runningSaldo=saldoPos; // mesma régua do card Banco: saldo pós abono, meta líquida de 8h/dia
     var saldoFimPer=null;
+    var chPts=[{v:Math.round(saldoPos),t:'Agora <b>'+fmtSaldo(Math.round(saldoPos))+'</b><small>saldo de partida</small>'}];
     dayConfigs.forEach(function(dc,i){
       if(i===proj.nCur&&proj.prox){
         saldoFimPer=runningSaldo;
@@ -216,10 +218,24 @@
       var tolTxt=!dc.falta&&!dc.weekend&&vale!==work?' <small class="proj-tol" title="Dentro da toler\u00e2ncia de 10 min: conta como '+fmtDur(dc.r.jornada)+'">= '+fmtDur(dc.r.jornada)+'</small>':'';
       html+='<td class="esp-td-num">'+(dc.falta?'\u2014':(weekendOff?'folga':(work>0&&dc.weekend?'+'+fmtDur(work)+' HE':fmtDur(work))))+tolTxt+'</td>';
       html+='<td class="esp-td-num '+(runningSaldo<0?'negative':'positive')+'">'+fmtSaldo(Math.round(runningSaldo))+'</td>';
+      var pt={v:Math.round(runningSaldo),d:dc.date,t:dayName+' '+fmtDateBr(dc.date).slice(0,5)+' &middot; '+(dc.falta?'falta':(weekendOff?'folga':'sa&iacute;da <b>'+fmtTime(saida)+'</b>'))+
+        '<small>saldo '+fmtSaldo(Math.round(runningSaldo))+'</small>'};
+      if(proj.prox&&dc.date===proj.prox.zera){pt.cls='zera';pt.lbl=alvoChart===0?'zera':'alvo';}
+      else if(proj.prox&&i===proj.nCur-1){pt.cls='fim';pt.lbl='fim do per&iacute;odo';}
+      else if(isToday){pt.cls='today';}
+      chPts.push(pt);
       html+='<td>'+(!dc.weekend?'<button class="proj-falta-btn'+(dc.falta?' active':'')+'" onclick="toggleProjFalta(\''+dc.date+'\')">'+(dc.falta?'Desmarcar':'Falta')+'</button>':'')+'</td>';
       html+='</tr>';
     });
     html+='</tbody></table></div>';
+    // gráfico do saldo dia a dia (a tabela abaixo é a versão detalhada/editável)
+    var xs=[], passo=Math.max(1,Math.ceil((chPts.length-1)/6));
+    for(var xi=1;xi<chPts.length;xi+=passo) xs.push({i:xi,l:fmtDateBr(chPts[xi].d).slice(0,5)});
+    html='<div class="ch-title">Saldo projetado dia a dia<small>'+fmtSaldo(Math.round(saldoPos))+' &rarr; '+fmtSaldo(Math.round(chPts[chPts.length-1].v))+'</small></div>'+
+      chLine(chPts,{id:'chProj',ref:alvoChart,refLbl:alvoChart===0?'zero':'alvo '+fmtSaldo(alvoChart),fmt:function(v){return fmtSaldo(v).replace(/:00$/,'h');},xs:xs,
+        label:'Saldo projetado de '+fmtSaldo(Math.round(saldoPos))+' até '+fmtSaldo(Math.round(chPts[chPts.length-1].v))})+
+      '<div class="ch-legend"><span><i style="--c:var(--ch-good)"></i>Saldo positivo</span><span><i style="--c:var(--ch-bad)"></i>Saldo negativo</span><span><i class="ln" style="--c:var(--text-2)"></i>'+(alvoChart===0?'Zero':'Alvo')+'</span></div>'+
+      '<div class="ch-title">Plano por dia</div>'+html;
     var saldoFinal=Math.round(saldoPos);
     dayConfigs.forEach(function(dc,i){var w=Math.max(0,allocated[i]);saldoFinal+=Math.round((dc.weekend?w:tolWork(w,dc.r))-dc.expected);});
     var deficit=proj.deficit;
