@@ -192,7 +192,7 @@
 
     // Hero: saldo atual + de onde ele vem
     var lim=Math.abs(plrLimit());
-    var html='<div class="bank-hero '+(bank.saldoPos>=0?'pos':'neg')+'">'+
+    var html='<div class="bank-layout"><div class="bank-hero '+(bank.saldoPos>=0?'pos':'neg')+'">'+
       chGauge(bank.saldoPos,lim,{minLbl:fmtSaldo(-lim)+' PLR',maxLbl:fmtSaldo(lim)})+
       '<div class="bank-hero-row"><div class="bank-hero-val '+(bank.saldoPos>=0?'positive':'negative')+'">'+chCu('bankHero',bank.saldoPos,'saldo')+'</div>'+
       (bank.ant.pendente?'<span class="ms ant-warn" role="img" tabindex="0" aria-label="'+abonoAntTip(bank.ant)+'" title="'+abonoAntTip(bank.ant)+'">warning</span>':'')+'</div>'+
@@ -214,6 +214,7 @@
       html+='<div class="bank-stale">Saldo de '+fmtDateBr(saldoIcarusDate)+' — há dias úteis mais recentes, sincronize na aba Hoje</div>';
     html+='</div>';
 
+    html+='<div class="bank-side">';
     // Para zerar até o fim do período
     var metaDia=tolMeta(Math.max(0,480-bank.porDia)); // 8h líquidas/dia ± ajuste do saldo, respeitando a tolerância de hoje
     html+='<div class="bank-sec-title">Para zerar até '+fmtDateBr(toStr(period.fim))+'</div>';
@@ -234,7 +235,7 @@
     html+=tile(fmtSaldo(plrLimit()),'Limite do período','');
     html+=tile(fmtSaldo(bank.margemPlr),'Margem até o limite',bank.margemPlr>0?'positive':'negative');
     html+=tile(fmtSaldo(bank.plrPorDia),'Tolerância por dia',bank.plrPorDia>0?'positive':'negative');
-    html+='</div>';
+    html+='</div></div></div>';
 
     setHTML(c,html); chCount(c);
   }
@@ -316,8 +317,8 @@
     if(!fim&&now>=lo&&now<=hi) html+='<span class="ds-now" style="left:'+P(now)+'%"></span>';
     if(prev!=null) html+='<span class="ds-flag'+(P(prev)>80?' r':'')+'" style="left:'+P(prev)+'%"><em>'+fmtTime(prev)+'</em></span>';
     html+='</div><div class="ds-hours">';
-    var step=(hi-lo)>600?120:60;
-    for(var h=lo;h<=hi;h+=step) html+='<span style="left:'+P(h)+'%">'+Math.floor(h/60)+'h</span>';
+    var step=60;
+    for(var h=lo,k=0;h<=hi;h+=step,k++) html+='<span'+(k%2&&h<hi?' class="odd"':'')+' style="left:'+P(h)+'%">'+Math.floor(h/60)+'h</span>';
     html+='</div><div class="ch-legend"><span><i style="--c:var(--ch-1)"></i>Trabalho</span><span><i style="--c:var(--ch-2)"></i>Intervalo</span>'+
       (prev!=null?'<span><i class="ln" style="--c:var(--text-2)"></i>Previs&atilde;o de sa&iacute;da (8h)</span>':'')+'</div>';
     setHTML(host,html);

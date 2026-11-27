@@ -53,7 +53,7 @@
   @keyframes ch-ring-in { from { stroke-dasharray: 0 100; } }
 
   /* ===== gauge ===== */
-  .ch-gauge { position: relative; width: min(240px, 80%); margin: 0 auto -6px; }
+  .ch-gauge { position: relative; width: min(260px, 86%); margin: 0 auto 2px; }
   .ch-gauge svg { display: block; width: 100%; overflow: visible; }
   .ch-gauge path { fill: none; stroke-width: 10; stroke-linecap: round; }
   .ch-gauge-track { stroke: color-mix(in srgb, var(--text) 13%, transparent); }
@@ -62,8 +62,8 @@
   @keyframes ch-gauge-in { from { stroke-dasharray: 0 50 0 200; } }
   .ch-gauge-zero { stroke: var(--text-2); stroke-width: 2; stroke-linecap: round; }
   .ch-gauge-dot { fill: var(--text); stroke: var(--surface); stroke-width: 2.5; animation: ch-pop .5s .8s var(--spring) both; transform-box: fill-box; transform-origin: center; }
-  .ch-gauge-l, .ch-gauge-r { position: absolute; bottom: -4px; font-family: var(--mono); font-size: .6rem; font-weight: 600; color: var(--text-2); }
-  .ch-gauge-l { left: -4px; } .ch-gauge-r { right: -4px; }
+  /* rótulos das pontas numa linha própria, alinhados às pontas do arco (8% de cada lado) */
+  .ch-gauge-lbls { display: flex; justify-content: space-between; padding: 2px 0 0; font-family: var(--mono); font-size: .62rem; font-weight: 600; color: var(--text-2); }
   @keyframes ch-pop { from { transform: scale(0); opacity: 0; } }
 
   /* ===== linha / área ===== */
@@ -110,6 +110,8 @@
   .ch-bar.falta { background: var(--ch-bad); }
   .ch-bar.abono { background: var(--ch-5); }
   .ch-bar.off { background: var(--ch-neutral); }
+  .ch-bar.fut { background: none; box-shadow: inset 0 0 0 1.5px var(--ch-neutral); }
+  .ch-bar.open { background: repeating-linear-gradient(135deg, var(--ch-1) 0 4px, color-mix(in srgb, var(--ch-1) 45%, transparent) 4px 8px); }
   @keyframes ch-grow { from { transform: scaleY(0); } }
   .ch-bars .ch-ref { z-index: 1; }
   .ch-bars .ch-ref span { right: auto; left: 0; bottom: 3px; }
@@ -164,11 +166,11 @@
   .ds-fore { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ch-1) 35%, transparent) 0 4px, transparent 4px 8px); border-radius: 6px; }
   .ds-track > .ds-seg:first-child { border-top-left-radius: var(--r-full); border-bottom-left-radius: var(--r-full); }
   .ds-now { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--surface); z-index: 2; pointer-events: none; }
-  .ds-now::after { content: ''; position: absolute; left: 50%; top: -6px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--accent); animation: now-ring-dot 2.2s ease-out infinite; }
+  .ds-now::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--accent); animation: now-ring-dot 2.2s ease-out infinite; }
   @keyframes now-ring-dot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 80%, 100% { box-shadow: 0 0 0 8px transparent; } }
   .ds-flag { position: absolute; top: -20px; bottom: -3px; border-left: 2px dashed var(--text-2); pointer-events: none; }
   .ds-flag em { position: absolute; top: 0; left: 4px; font-style: normal; font-family: var(--mono); font-size: .62rem; font-weight: 800; color: var(--text-1); white-space: nowrap; }
-  .ds-hours { position: relative; height: 14px; margin-top: 4px; }
+  .ds-hours { position: relative; height: 14px; margin-top: 12px; }
   .ds-hours span { position: absolute; transform: translateX(-50%); font-family: var(--mono); font-size: .56rem; color: var(--text-3); }
   .ds-hours span:first-child { transform: none; }
   .ds-hours span:last-child { transform: translateX(-100%); }
@@ -207,3 +209,45 @@
   .cd-holiday .cd-ring .ch-ring-val { stroke: var(--orange); }
   .cd-ferias .cd-ring .ch-ring-val { stroke: var(--blue); }
   .cd-txt { min-width: 0; }
+
+
+  /* ============================================================
+     ADAPTATIVO: os gráficos se ajustam à largura do CARD (container queries),
+     não da janela — o mesmo card pode estar em coluna única ou lado a lado.
+     ============================================================ */
+  .card-body { container-type: inline-size; }
+
+  /* linha do dia: em card estreito, só as horas pares */
+  @container (max-width: 560px) { .ds-hours span.odd { display: none; } }
+
+  /* Panorama largo: anel maior */
+  @container (min-width: 640px) {
+    .dash-hero { grid-template-columns: 190px 1fr; gap: 20px; }
+    .day-ring { width: 190px; }
+    .day-ring-val { font-size: 2.4rem; }
+  }
+
+  /* Banco: hero e metas/PLR lado a lado */
+  .bank-layout { display: grid; gap: 14px; }
+  .bank-side .bank-sec-title:first-child { margin-top: 0; }
+  @container (min-width: 760px) {
+    .bank-layout { grid-template-columns: minmax(300px, 5fr) 6fr; align-items: stretch; }
+    .bank-hero { display: flex; flex-direction: column; justify-content: center; }
+  }
+
+  /* Projeção: gráfico mais alto quando há largura */
+  @container (min-width: 900px) { .ch-line-plot { height: 230px; } }
+
+  /* Resumo do período: calendário e números lado a lado */
+  @container (min-width: 760px) {
+    .resumo-wrap { display: grid; grid-template-columns: minmax(340px, 1fr) 1fr; gap: 20px; align-items: center; }
+    .resumo-wrap .cal-month { margin-bottom: 0; }
+    .resumo-wrap .cal-summary { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Espelho: os dois gráficos lado a lado; barras ganham altura */
+  .esp-charts { display: grid; gap: 4px 28px; }
+  @container (min-width: 900px) {
+    .esp-charts { grid-template-columns: 1fr 1fr; align-items: start; }
+    .esp-charts .ch-bars-plot { height: 200px; }
+  }

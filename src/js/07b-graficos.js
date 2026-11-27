@@ -34,7 +34,7 @@
         '<line class="ch-gauge-zero" x1="60" y1="2" x2="60" y2="14"/>' +
         '<circle class="ch-gauge-dot" cx="' + px + '" cy="' + py + '" r="5"/>' +
       '</svg>' +
-      '<span class="ch-gauge-l">' + chA(o.minLbl || '') + '</span><span class="ch-gauge-r">' + chA(o.maxLbl || '') + '</span>' +
+      '<div class="ch-gauge-lbls"><span>' + chA(o.minLbl || '') + '</span><span>' + chA(o.maxLbl || '') + '</span></div>' +
     '</div>';
   }
 

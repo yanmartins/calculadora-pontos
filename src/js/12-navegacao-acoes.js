@@ -13,10 +13,8 @@
     if (page === curPage) { window.scrollTo({top:0,behavior:'smooth'}); return; }
     var dir = PAGE_ORDER.indexOf(page) < PAGE_ORDER.indexOf(curPage) ? 'back' : 'fwd';
     curPage = page;
-    if (document.startViewTransition && !chReduced()) {
-      document.documentElement.setAttribute('data-vt', dir);
-      document.startViewTransition(function(){ applyPage(page); window.scrollTo(0, 0); });
-    } else { applyPage(page); window.scrollTo({top:0,behavior:'smooth'}); }
+    document.documentElement.setAttribute('data-vt', dir);
+    applyPage(page); window.scrollTo(0, 0);
     document.querySelectorAll('.nav-item').forEach(function(n){
       var on=n.getAttribute('data-page')===page;
       n.classList.toggle('active',on);

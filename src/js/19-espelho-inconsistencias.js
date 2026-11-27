@@ -100,37 +100,48 @@
     }
   }
   // motivo e tempo dos abonos (só GET): detalha apenas os dias que o espelho marca com abono/ajuste
-  // gráficos do espelho: trabalhado por dia (barras) e horário de entrada → saída (halteres)
+  // gráficos do espelho: trabalhado por dia (barras, período inteiro) e entrada → saída (halteres, dias fechados)
   function renderEspelhoCharts(days, m) {
-    var cron = days.slice().reverse(), jorn = regra(cron[cron.length - 1].d).jornada, bars = [], rows = [];
-    cron.forEach(function (dy) {
-      var dt = fromStr(dy.d), wk = dt.getDay() === 0 || dt.getDay() === 6, tot = (dy.w || 0) + (dy.e || 0);
-      if (wk && !dy.t.length) return; // fim de semana sem batida não entra
-      var lbl = dy.d.slice(8), nome = (dy.dw || '') + ' ' + fmtDateBr(dy.d), it = { v: tot, l: lbl };
-      if (dy.falta) { it.cls = 'falta'; it.v = 0; it.t = nome + ' &middot; <b>falta</b>'; }
+    var porDia = {}, ini = espelho && espelho.ini ? fromStr(espelho.ini) : espelhoPeriod().inicio, hoje = toStr(new Date()), bars = [], rows = [], i = 0;
+    days.forEach(function (dy) { porDia[dy.d] = dy; });
+    // período 26 → 25 a partir do início dos dados carregados (a navegação pode estar em outro período até o sync)
+    var per = { inicio: ini, fim: new Date(ini.getFullYear(), ini.getMonth() + 1, 25) };
+    var jorn = regra(toStr(per.fim)).jornada;
+    for (var d = new Date(per.inicio); d <= per.fim; d = addDays(d, 1), i++) {
+      var ds = toStr(d), dy = porDia[ds], wk = isWeekend(d), lbl = ds.slice(8);
+      var nome = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()] + ' ' + fmtDateBr(ds);
+      if (wk && !(dy && dy.t.length)) continue; // fim de semana sem batida não entra
+      var it = { v: 0, l: lbl };
+      if (!dy) { it.cls = ds >= hoje ? 'fut' : 'off'; it.t = nome + ' &middot; ' + (ds >= hoje ? 'ainda n&atilde;o chegou' : 'sem dados'); }
+      else if (dy.falta) { it.cls = 'falta'; it.t = nome + ' &middot; <b>falta</b>'; }
       else if (!dy.t.length) {
-        var ab = dy.ab || /abon|atest|f[e\u00e9]ri|afast|licen|folga/i.test(dy.re);
-        it.cls = ab ? 'abono' : 'off'; it.v = 0;
+        var ab = dy.ab || /abon|atest|f[eé]ri|afast|licen|folga/i.test(dy.re);
+        it.cls = ab ? 'abono' : 'off';
         it.t = nome + ' &middot; ' + (((dy.abn || []).map(function (a) { return a.m; }).join(', ')) || dy.re || 'sem batida');
       } else {
-        if (dy.e > 0) { it.cls = 'he'; it.st = '--b:' + Math.round(dy.w / tot * 100) + '%'; }
+        var tot = (dy.w || 0) + (dy.e || 0), aberto = dy.t.length % 2 === 1;
+        it.v = tot;
+        if (aberto) it.cls = 'open';
+        else if (dy.e > 0) { it.cls = 'he'; it.st = '--b:' + Math.round(dy.w / tot * 100) + '%'; }
         else if (dy.f > 0) it.cls = 'short';
-        it.t = nome + ' &middot; <b>' + fmtDur(tot) + '</b>' + (dy.e > 0 ? '<small>' + fmtDur(dy.e) + ' de hora extra</small>' : '') +
-          (dy.f > 0 ? '<small>faltaram ' + fmtDur(dy.f) + '</small>' : '');
+        it.t = nome + ' &middot; <b>' + fmtDur(tot) + '</b>' + (aberto ? '<small>dia em andamento</small>' : '') +
+          (dy.e > 0 ? '<small>' + fmtDur(dy.e) + ' de hora extra</small>' : '') + (!aberto && dy.f > 0 ? '<small>faltaram ' + fmtDur(dy.f) + '</small>' : '');
+        // halteres: só dias fechados (número par de batidas); o dia aberto ainda não tem saída
+        if (!aberto && dy.t.length >= 2)
+          rows.push({ a: parseTime(dy.t[0]), b: parseTime(dy.t[dy.t.length - 1]), l: lbl + ' <small>' + (dy.dw || '').slice(0, 3) + '</small>',
+            t: nome + ' &middot; <b>' + dy.t[0] + ' &rarr; ' + dy.t[dy.t.length - 1] + '</b><small>' + dy.t.join(' ') + '</small>' });
       }
       bars.push(it);
-      if (dy.t.length >= 2) {
-        var a = parseTime(dy.t[0]), b = parseTime(dy.t[dy.t.length - 1]);
-        rows.push({ a: a, b: b, l: lbl + ' <small>' + (dy.dw || '').slice(0, 3) + '</small>', t: nome + ' &middot; <b>' + dy.t[0] + ' &rarr; ' + dy.t[dy.t.length - 1] + '</b><small>' + dy.t.join(' ') + '</small>' });
-      }
-    });
-    var html = '<div class="ch-title">Trabalhado por dia<small>jornada ' + fmtDur(jorn) + '</small></div>' +
-      chBars(bars, { ref: jorn, refLbl: fmtDur(jorn), max: jorn + 120, label: 'Horas trabalhadas por dia no per\u00edodo' }) +
+    }
+    rows.reverse(); // mais recente em cima, como a tabela
+    var html = '<section class="esp-chart"><div class="ch-title">Trabalhado por dia<small>jornada ' + fmtDur(jorn) + '</small></div>' +
+      chBars(bars, { ref: jorn, refLbl: fmtDur(jorn), max: jorn + 120, label: 'Horas trabalhadas por dia no período' }) +
       '<div class="ch-legend"><span><i style="--c:var(--ch-1)"></i>Trabalhado</span><span><i style="--c:var(--ch-good)"></i>Hora extra</span>' +
-      '<span><i style="--c:var(--ch-warn)"></i>Faltou tempo</span><span><i style="--c:var(--ch-bad)"></i>Falta</span><span><i style="--c:var(--ch-5)"></i>Abono/atestado</span></div>';
-    if (rows.length) html += '<div class="ch-title">Entrada e sa&iacute;da<small>m&eacute;dia ' + (m.ent != null ? fmtTime(m.ent) : '--') + ' &rarr; ' + (m.sai != null ? fmtTime(m.sai) : '--') + '</small></div>' +
-      chDumbbell(rows, { refs: [{ v: m.ent, cls: 'ent' }, { v: m.sai, cls: 'sai' }], label: 'Hor\u00e1rio de entrada e sa\u00edda por dia' }) +
-      '<div class="ch-legend"><span><i style="--c:var(--ch-3)"></i>Entrada</span><span><i style="--c:var(--ch-2)"></i>Sa&iacute;da</span><span><i class="ln" style="--c:var(--text-2)"></i>M&eacute;dias</span></div>';
+      '<span><i style="--c:var(--ch-warn)"></i>Faltou tempo</span><span><i style="--c:var(--ch-bad)"></i>Falta</span><span><i style="--c:var(--ch-5)"></i>Abono/atestado</span></div></section>';
+    html += '<section class="esp-chart"><div class="ch-title">Entrada e sa&iacute;da<small>m&eacute;dia ' + (m.ent != null ? fmtTime(m.ent) : '--') + ' &rarr; ' + (m.sai != null ? fmtTime(m.sai) : '--') + '</small></div>' +
+      (rows.length ? chDumbbell(rows, { refs: [{ v: m.ent, cls: 'ent' }, { v: m.sai, cls: 'sai' }], label: 'Horário de entrada e saída por dia' }) +
+        '<div class="ch-legend"><span><i style="--c:var(--ch-3)"></i>Entrada</span><span><i style="--c:var(--ch-2)"></i>Sa&iacute;da</span><span><i class="ln" style="--c:var(--text-2)"></i>M&eacute;dias</span></div>'
+        : '<div class="empty-hint">Nenhum dia fechado ainda neste per&iacute;odo.</div>') + '</section>';
     setHTML($('espelhoCharts'), html);
   }
 
