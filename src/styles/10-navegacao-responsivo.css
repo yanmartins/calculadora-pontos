@@ -43,7 +43,6 @@
   [data-theme="contrast"] .holiday-item, [data-theme="contrast"] .abono-item, [data-theme="contrast"] .range-item,
   [data-theme="contrast"] .reverse-item { border: 2px solid var(--border); }
   [data-theme="contrast"] .field input, [data-theme="contrast"] .field select { border: 2px solid var(--border); }
-  [data-theme="contrast"] .tl-item::before, [data-theme="contrast"] .tl-now::before { width: 4px; }
   [data-theme="contrast"] .tl-time, [data-theme="contrast"] .tl-name,
   [data-theme="contrast"] .stat-value, [data-theme="contrast"] .cal-stat-val { font-weight: 800; }
 
@@ -63,7 +62,6 @@
     .punch-slot input { font-size: 1.25rem; }
     .punch-row { gap: 6px; grid-template-columns: repeat(2, 1fr); }
     .punch-lbl, .dash-tile-lbl { font-size: .52rem; }
-    .tl-item, .tl-now { padding-left: 30px; }
     .tl-time { font-size: 1rem; min-width: 52px; }
     .tl-name { font-size: .72rem; }
     .tl-badge { font-size: .56rem; padding: 3px 9px; }

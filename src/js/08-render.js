@@ -154,29 +154,37 @@
     setTimeout(function () { wrap.remove(); }, 2600);
   }
 
+  // metas de saída: lista compacta; o "agora" e a posição de cada meta ficam na linha do dia logo abaixo
   function renderBoard(st) {
     var board=$('board'), exits=calcExits(st);
     if(!exits.length){setHTML(board,'<div class="board-empty">Insira o horário de entrada</div>');return;}
-    var now=nowMins(),foundNext=false,placedNow=false;
-    var nowRow='<div class="tl-now"><span class="tl-now-dot"></span><span class="tl-now-chip">'+nowTimeStr()+' &middot; agora</span><span class="tl-now-line"></span></div>';
-    var html='<div class="tl">';
+    var now=nowMins(),foundNext=false;
+    var html='<div class="tl mt">';
     exits.forEach(function(e){
       var rem=e.exit-now,status='future';
       if(rem<=0)status='passed'; else if(!foundNext){status='next';foundNext=true;}
-      if(status!=='passed'&&!placedNow){html+=nowRow;placedNow=true;}
       var badge=status==='passed'?'LIVRE':fmtRem(rem);
       var rm=e.custom?'<button class="tl-remove" aria-label="Remover meta" onclick="removeMeta(\''+e.id+'\')" title="Remover meta">&times;</button>':'';
       var nl=e.noLunch?' <span class="nolunch-chip">sem almo&ccedil;o</span>':'';
-      html+='<div class="tl-item '+status+'" data-color="'+e.color+'">'+
+      html+='<div class="tl-item '+status+'" data-color="'+e.color+'" data-id="'+e.id+'">'+
         '<span class="tl-dot">'+(status==='passed'?'<span class="ms" aria-hidden="true">check</span>':'')+'</span>'+
         '<span class="tl-time">'+fmtTime(e.exit)+'</span>'+
         '<span class="tl-info"><span class="tl-name">'+e.label+'</span><span class="tl-dur">'+e.desc+nl+'</span></span>'+
         '<span class="tl-badge">'+badge+'</span>'+rm+'</div>';
     });
-    if(!placedNow)html+=nowRow; // todas as metas já passaram: agora fica no fim da linha
     html+='</div>';
     setHTML(board,html);
   }
+  // passar o mouse/foco numa meta da lista acende a marca dela na linha do dia
+  (function(){
+    function hl(ev,on){
+      var r=ev.target.closest&&ev.target.closest('#board .tl-item[data-id]'); if(!r) return;
+      var id=r.getAttribute('data-id');
+      document.querySelectorAll('#dayStrip .ds-meta[data-id="'+id+'"], #dayRingSvg [data-id="'+id+'"]').forEach(function(m){ m.classList.toggle('hl',on); });
+    }
+    document.addEventListener('pointerover',function(e){hl(e,true);});
+    document.addEventListener('pointerout',function(e){hl(e,false);});
+  })();
 
 
   function renderBank(st) {
@@ -259,7 +267,7 @@
       trabEl.textContent='--:--';
       restEl.textContent='--:--'; restEl.className='dash-tile-val';
       intEl.textContent='--:--';
-      dayRingSet(0);
+      dayRingSet(st,0);
       setHTML($('dayStrip'),'');
       return;
     }
@@ -272,27 +280,71 @@
     restEl.textContent=fmtDur(restante);
     restEl.className='dash-tile-val'+(restante<=0?' positive':'');
     intEl.textContent=fmtDur(lunch);
-    dayRingSet(worked);
+    dayRingSet(st,worked);
     renderDayStrip(st);
   }
 
-  // anel do Panorama: criado uma vez; depois só muda --v (a transição CSS anima o avanço)
-  function dayRingSet(worked) {
-    var host=$('dayRingSvg'), j=480;
-    if(!host.__b){ host.innerHTML=chRing({frac:0,extra:0,band:[(j-TOLERANCIA)/j,1]}); host.__b=true; }
-    var v=host.querySelector('.ch-ring-val'), x=host.querySelector('.ch-ring-extra');
-    var fv=chN(chClamp(worked/j,0,1)*100), fx=chN(chClamp((worked-j)/j,0,1)*100);
-    if(v.style.getPropertyValue('--v')!==String(fv)) v.style.setProperty('--v',fv);
-    if(x.style.getPropertyValue('--v')!==String(fx)) x.style.setProperty('--v',fx);
-    v.classList.toggle('zero',fv<=0); x.classList.toggle('zero',fx<=0); // ponta arredondada vira um ponto com 0
-    $('dayRing').classList.toggle('done',worked>=j);
-    var lbl=worked>=j?(worked>j?'+'+fmtDur(worked-j)+' extra':'8h cumpridas'):Math.floor(worked/j*100)+'% de 8:00';
+  // anéis do Panorama. Anel principal = da entrada até a saída das 8h (8h + almoço), com os trechos de trabalho e
+  // de intervalo no tempo. Em volta, um anel fino por meta que vem depois das 8h, em sequência: cada um conta só o
+  // tempo da saída da meta anterior até a dele, e só aparece quando a anterior foi atingida (metas antes das 8h ficam
+  // na lista e na barra). O conjunto é dimensionado só pelos anéis visíveis: o principal encolhe quando surge um novo.
+  // Sem animação nos traços (o SVG é refeito a cada minuto).
+  function dayRingSet(st,worked) {
+    var host=$('dayRingSvg'), j=480, done=worked>=j, now=nowMins();
+    $('dayRing').classList.toggle('done',done);
+    var lbl=done?(worked>j?'+'+fmtDur(worked-j)+' extra':'8h cumpridas'):j-worked<=30?'faltam '+fmtDur(j-worked):Math.floor(worked/j*100)+'% de 8:00';
     if($('dayRingLbl').textContent!==lbl) $('dayRingLbl').textContent=lbl;
     var aria='Trabalhado '+fmtDur(worked)+' de 8:00';
     if($('dayRing').getAttribute('aria-label')!==aria) $('dayRing').setAttribute('aria-label',aria);
+
+    var ex=calcExits(st), okr=null, outer=[];
+    ex.forEach(function(e){ if(e.id==='okr') okr=e; });
+    if(okr) ex.forEach(function(e){ if(e!==okr&&e.exit>okr.exit) outer.push(e); });
+    outer.sort(function(a,b){ return a.exit-b.exit; });
+    // só entram os anéis já liberados (meta anterior atingida); o tamanho do conjunto acompanha
+    var endV=st.saidaReal!=null?st.saidaReal:now;
+    outer=outer.filter(function(e,k){ return st.entrada!=null&&endV>=(k?outer[k-1]:okr).exit; });
+    // geometria: anel principal r0/traço 8; anéis de meta com traço 3,5 e 2 de folga, de dentro para fora
+    var r0=29, sw0=8, sw=3.5, gap=2, rr=[];
+    outer.forEach(function(e,i){ rr.push(r0+sw0/2+gap+sw/2+i*(sw+gap)); });
+    var R=(rr.length?rr[rr.length-1]+sw/2:r0+sw0/2)+1, vb=chN(-R)+' '+chN(-R)+' '+chN(2*R)+' '+chN(2*R);
+    function circ(r,cls,t0,t1,attrs){
+      var len=chN(chClamp(t1-t0,0,1)*100); if(len<=0) return '';
+      return '<circle class="'+cls+'" r="'+r+'" pathLength="100" stroke-dasharray="'+len+' 100" stroke-dashoffset="'+chN(-t0*100)+'"'+(attrs||'')+'/>';
+    }
+    var svg='<svg class="rr" viewBox="'+vb+'" aria-hidden="true"><g transform="rotate(-90)">';
+    svg+='<circle class="rr-track" r="'+r0+'" style="stroke-width:'+sw0+'"/>';
+    var fim=st.saidaReal!=null, end=fim?st.saidaReal:now;
+    if(st.entrada!=null&&okr){
+      var span=okr.exit-st.entrada, p=punchValues().filter(Boolean).map(parseTime);
+      function T(m){ return chClamp((m-st.entrada)/span,0,1); }
+      // vão mínimo no topo até as 8h fecharem, para não parecer completo antes da hora
+      var lim=done?1:0.985;
+      for(var i=0;i<p.length;i++){
+        var a=p[i], b=i+1<p.length?p[i+1]:(fim?null:now);
+        if(b==null||b<=a) continue;
+        var brk=i%2===1, t0=Math.min(T(a),lim), t1=Math.min(T(b),lim);
+        svg+=circ(r0,'rr-seg '+(brk?'rr-brk':'rr-work'),t0,t1,' style="stroke-width:'+(brk?sw0*0.55:sw0)+'" data-cht="'+(brk?'Intervalo':'Trabalho')+' <b>'+fmtTime(a)+'&ndash;'+fmtTime(b)+'</b><small>'+fmtDur(b-a)+'</small>"');
+      }
+      // anéis das metas: trilho na cor da meta + progresso da entrada até a saída dela
+      outer.forEach(function(e,k){
+        var prev=k?outer[k-1]:okr;
+        var f=chClamp((end-prev.exit)/Math.max(1,e.exit-prev.exit),0,1), passed=end>=e.exit, shown=passed?1:Math.min(f,0.97);
+        var tip='<b>'+e.label+'</b> '+fmtTime(prev.exit)+'&ndash;'+fmtTime(e.exit)+'<small>'+e.desc+' &middot; '+(passed?'atingida':'faltam '+fmtDur(e.exit-now))+'</small>';
+        svg+='<g class="rr-meta'+(passed?' passed':'')+'" data-color="'+e.color+'" data-id="'+e.id+'" data-cht="'+tip+'">'+
+          '<circle class="rr-mtrack" r="'+rr[k]+'" style="stroke-width:'+sw+'"/>'+
+          circ(rr[k],'rr-mval',0,shown,' style="stroke-width:'+sw+'"')+
+          '<circle class="rr-hit" r="'+rr[k]+'" style="stroke-width:'+(sw+gap)+'"/></g>';
+      });
+    } else {
+      outer=[];
+    }
+    svg+='</g></svg>';
+    setHTML(host,svg);
   }
 
-  // linha do dia: entrada → saída prevista, com trabalho, intervalos e "agora"
+  // linha do dia: entrada → metas de saída. Trabalho e intervalos batidos, "agora", previsão até a 1ª meta
+  // ainda não atingida, marcas de cada meta e as faixas de tolerância / hora extra / além do limite CLT
   function renderDayStrip(st) {
     var host=$('dayStrip'), now=nowMins();
     var p=punchValues().filter(Boolean).map(parseTime);
@@ -303,24 +355,39 @@
       if(b==null||b<=a) continue;
       segs.push({a:a,b:b,t:i%2?'brk':'work'});
     }
-    var prev=fim?null:st.entrada+480+st.almoco;
+    var ex=calcExits(st), by={}, maxEx=0;
+    ex.forEach(function(e){ by[e.id]=e; if(e.exit>maxEx) maxEx=e.exit; });
     var last=fim?st.saidaReal:Math.max(now,p[p.length-1]);
-    var lo=Math.floor(st.entrada/60)*60, hi=Math.ceil(Math.max(last,prev||0)/60)*60;
+    var nxt=null; if(!fim) ex.forEach(function(e){ if(!nxt&&e.exit>now) nxt=e; });
+    var lo=Math.floor(st.entrada/60)*60, hi=Math.ceil(Math.max(last,maxEx)/60)*60;
     if(hi-lo<120) hi=lo+120;
-    function P(m){ return chN((m-lo)/(hi-lo)*100); }
-    var html='<div class="ds-track">';
-    // previsão: do fim do último trecho até a saída prevista
-    if(prev!=null&&prev>last) html+='<i class="ds-seg ds-fore" style="left:'+P(last)+'%;width:'+chN(P(prev)-P(last))+'%" data-cht="Previs&atilde;o <b>'+fmtTime(last)+'&ndash;'+fmtTime(prev)+'</b><small>falta '+fmtDur(prev-last)+' para 8h</small>"></i>';
+    function P(m){ return chN(chClamp((m-lo)/(hi-lo),0,1)*100); }
+    function seg(cls,x0,x1,tip){ return '<i class="'+cls+'" style="left:'+P(x0)+'%;width:'+chN(P(x1)-P(x0))+'%"'+(tip?' data-cht="'+tip+'"':'')+'></i>'; }
+    var html='<div class="ds-track"><div class="ds-fill">';
+    var zTol=by.completo&&by.extra, zHe=by.extra&&by.limite, zOver=by.limite&&by.limite.exit<hi;
+    if(zTol) html+=seg('ds-zone z-tol',by.completo.exit,by.extra.exit,'Toler&acirc;ncia <b>'+fmtTime(by.completo.exit)+'&ndash;'+fmtTime(by.extra.exit)+'</b><small>sair aqui vale a jornada cheia</small>');
+    if(zHe) html+=seg('ds-zone z-he',by.extra.exit,by.limite.exit,'Hora extra <b>'+fmtTime(by.extra.exit)+'&ndash;'+fmtTime(by.limite.exit)+'</b>');
+    if(zOver) html+=seg('ds-zone z-over',by.limite.exit,hi,'Al&eacute;m do limite CLT <b>depois de '+fmtTime(by.limite.exit)+'</b>');
+    if(nxt&&nxt.exit>last) html+=seg('ds-seg ds-fore',last,nxt.exit,'Previs&atilde;o <b>'+fmtTime(last)+'&ndash;'+fmtTime(nxt.exit)+'</b><small>falta '+fmtDur(nxt.exit-last)+' para '+nxt.label+'</small>');
     segs.forEach(function(sg){
-      html+='<i class="ds-seg ds-'+sg.t+'" style="left:'+P(sg.a)+'%;width:'+chN(P(sg.b)-P(sg.a))+'%" data-cht="'+(sg.t==='work'?'Trabalho':'Intervalo')+' <b>'+fmtTime(sg.a)+'&ndash;'+fmtTime(sg.b)+'</b><small>'+fmtDur(sg.b-sg.a)+'</small>"></i>';
+      html+=seg('ds-seg ds-'+sg.t,sg.a,sg.b,(sg.t==='work'?'Trabalho':'Intervalo')+' <b>'+fmtTime(sg.a)+'&ndash;'+fmtTime(sg.b)+'</b><small>'+fmtDur(sg.b-sg.a)+'</small>');
+    });
+    html+='</div>';
+    ex.forEach(function(e){
+      var passed=e.exit<=(fim?st.saidaReal:now), cls='ds-meta'+(passed?' passed':'')+(nxt===e?' next':'');
+      var tip='<b>'+e.label+'</b> '+fmtTime(e.exit)+'<small>'+e.desc+' &middot; '+(passed?'atingida':'faltam '+fmtDur(e.exit-now))+'</small>';
+      html+='<span class="'+cls+'" data-color="'+e.color+'" data-id="'+e.id+'" style="left:'+P(e.exit)+'%" tabindex="0" data-cht="'+tip+'" aria-label="'+e.label+' &agrave;s '+fmtTime(e.exit)+'"></span>';
     });
     if(!fim&&now>=lo&&now<=hi) html+='<span class="ds-now" style="left:'+P(now)+'%"></span>';
-    if(prev!=null) html+='<span class="ds-flag'+(P(prev)>80?' r':'')+'" style="left:'+P(prev)+'%"><em>'+fmtTime(prev)+'</em></span>';
+    function fl(x){ return 'ds-flag'+(x>85?' r':x<12?' l':''); }
+    if(fim) html+='<span class="'+fl(P(st.saidaReal))+'" style="left:'+P(st.saidaReal)+'%"><em>sa&iacute;da '+fmtTime(st.saidaReal)+'</em></span>';
+    else if(nxt) html+='<span class="'+fl(P(nxt.exit))+'" style="left:'+P(nxt.exit)+'%"><em>'+nxt.label+' '+fmtTime(nxt.exit)+'</em></span>';
     html+='</div><div class="ds-hours">';
-    var step=60;
-    for(var h=lo,k=0;h<=hi;h+=step,k++) html+='<span'+(k%2&&h<hi?' class="odd"':'')+' style="left:'+P(h)+'%">'+Math.floor(h/60)+'h</span>';
+    for(var h=lo,k=0;h<=hi;h+=60,k++) html+='<span'+(k%2&&h<hi?' class="odd"':'')+' style="left:'+P(h)+'%">'+Math.floor(h/60)+'h</span>';
     html+='</div><div class="ch-legend"><span><i style="--c:var(--ch-1)"></i>Trabalho</span><span><i style="--c:var(--ch-2)"></i>Intervalo</span>'+
-      (prev!=null?'<span><i class="ln" style="--c:var(--text-2)"></i>Previs&atilde;o de sa&iacute;da (8h)</span>':'')+'</div>';
+      (zTol?'<span><i class="z-tol"></i>Toler&acirc;ncia</span>':'')+
+      (zHe?'<span><i class="z-he"></i>Hora extra</span>':'')+
+      (zOver?'<span><i class="z-over"></i>Al&eacute;m do limite CLT</span>':'')+'</div>';
     setHTML(host,html);
   }
 

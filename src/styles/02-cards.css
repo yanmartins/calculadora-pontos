@@ -17,7 +17,7 @@
   .card-ico svg { width: 20px; height: 20px; }
   /* cor tonal por card: âncora visual por seção (estilo Google One) */
   #secPanorama .card-ico, #secProjecao .card-ico, #secEspelhoMetricas .card-ico, #secIcarus .card-ico, #secCardFerias .card-ico { border-color: var(--blue-soft); color: var(--blue); }
-  #secMetas .card-ico, #secCardAbonos .card-ico, #secConfig .card-ico { border-color: var(--purple-soft); color: var(--purple); }
+  #secCardAbonos .card-ico, #secConfig .card-ico { border-color: var(--purple-soft); color: var(--purple); }
   #secBanco .card-ico { border-color: var(--green-soft); color: var(--green); }
   #secCardFeriados .card-ico { border-color: var(--orange-soft); color: var(--orange); }
   #secCardAtestados .card-ico { border-color: var(--red-soft); color: var(--red); }
@@ -43,7 +43,7 @@
   /* container do ícone também "acende" ao abrir: soft -> cor sólida, com pop */
   .card.collapsible.open .card-ico { background: var(--accent-soft); animation: ico-pop .4s var(--spring); }
   #secPanorama.open .card-ico, #secProjecao.open .card-ico, #secEspelhoMetricas.open .card-ico, #secCardFerias.open .card-ico { background: var(--blue-soft); }
-  #secMetas.open .card-ico, #secCardAbonos.open .card-ico { background: var(--purple-soft); }
+  #secCardAbonos.open .card-ico { background: var(--purple-soft); }
   #secBanco.open .card-ico { background: var(--green-soft); }
   #secCardFeriados.open .card-ico { background: var(--orange-soft); }
   #secCardAtestados.open .card-ico { background: var(--red-soft); }
