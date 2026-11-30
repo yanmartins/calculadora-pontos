@@ -154,37 +154,29 @@
     setTimeout(function () { wrap.remove(); }, 2600);
   }
 
-  // metas de saída: lista compacta; o "agora" e a posição de cada meta ficam na linha do dia logo abaixo
   function renderBoard(st) {
     var board=$('board'), exits=calcExits(st);
     if(!exits.length){setHTML(board,'<div class="board-empty">Insira o horário de entrada</div>');return;}
-    var now=nowMins(),foundNext=false;
-    var html='<div class="tl mt">';
+    var now=nowMins(),foundNext=false,placedNow=false;
+    var nowRow='<div class="tl-now"><span class="tl-now-dot"></span><span class="tl-now-chip">'+nowTimeStr()+' &middot; agora</span><span class="tl-now-line"></span></div>';
+    var html='<div class="tl">';
     exits.forEach(function(e){
       var rem=e.exit-now,status='future';
       if(rem<=0)status='passed'; else if(!foundNext){status='next';foundNext=true;}
+      if(status!=='passed'&&!placedNow){html+=nowRow;placedNow=true;}
       var badge=status==='passed'?'LIVRE':fmtRem(rem);
       var rm=e.custom?'<button class="tl-remove" aria-label="Remover meta" onclick="removeMeta(\''+e.id+'\')" title="Remover meta">&times;</button>':'';
       var nl=e.noLunch?' <span class="nolunch-chip">sem almo&ccedil;o</span>':'';
-      html+='<div class="tl-item '+status+'" data-color="'+e.color+'" data-id="'+e.id+'">'+
+      html+='<div class="tl-item '+status+'" data-color="'+e.color+'">'+
         '<span class="tl-dot">'+(status==='passed'?'<span class="ms" aria-hidden="true">check</span>':'')+'</span>'+
         '<span class="tl-time">'+fmtTime(e.exit)+'</span>'+
         '<span class="tl-info"><span class="tl-name">'+e.label+'</span><span class="tl-dur">'+e.desc+nl+'</span></span>'+
         '<span class="tl-badge">'+badge+'</span>'+rm+'</div>';
     });
+    if(!placedNow)html+=nowRow; // todas as metas já passaram: agora fica no fim da linha
     html+='</div>';
     setHTML(board,html);
   }
-  // passar o mouse/foco numa meta da lista acende a marca dela na linha do dia
-  (function(){
-    function hl(ev,on){
-      var r=ev.target.closest&&ev.target.closest('#board .tl-item[data-id]'); if(!r) return;
-      var id=r.getAttribute('data-id');
-      document.querySelectorAll('#dayStrip .ds-meta[data-id="'+id+'"], #dayRingSvg [data-id="'+id+'"]').forEach(function(m){ m.classList.toggle('hl',on); });
-    }
-    document.addEventListener('pointerover',function(e){hl(e,true);});
-    document.addEventListener('pointerout',function(e){hl(e,false);});
-  })();
 
 
   function renderBank(st) {
@@ -268,7 +260,6 @@
       restEl.textContent='--:--'; restEl.className='dash-tile-val';
       intEl.textContent='--:--';
       dayRingSet(st,0);
-      setHTML($('dayStrip'),'');
       return;
     }
     // fim do dia: saída batida congela o cálculo; intervalo em andamento não conta como trabalho
@@ -281,14 +272,13 @@
     restEl.className='dash-tile-val'+(restante<=0?' positive':'');
     intEl.textContent=fmtDur(lunch);
     dayRingSet(st,worked);
-    renderDayStrip(st);
   }
 
   // anéis do Panorama. Anel principal = da entrada até a saída das 8h (8h + almoço), com os trechos de trabalho e
   // de intervalo no tempo. Em volta, um anel fino por meta que vem depois das 8h, em sequência: cada um conta só o
   // tempo da saída da meta anterior até a dele, e só aparece quando a anterior foi atingida (metas antes das 8h ficam
-  // na lista e na barra). O conjunto é dimensionado só pelos anéis visíveis: o principal encolhe quando surge um novo.
-  // Sem animação nos traços (o SVG é refeito a cada minuto).
+  // no card de metas). O conjunto é dimensionado só pelos anéis visíveis: o principal encolhe quando surge um novo.
+  // Os círculos são reaproveitados entre renders, então avanço, anel novo e reescala animam pelo CSS.
   function dayRingSet(st,worked) {
     var host=$('dayRingSvg'), j=480, done=worked>=j, now=nowMins();
     $('dayRing').classList.toggle('done',done);
@@ -302,19 +292,52 @@
     if(okr) ex.forEach(function(e){ if(e!==okr&&e.exit>okr.exit) outer.push(e); });
     outer.sort(function(a,b){ return a.exit-b.exit; });
     // só entram os anéis já liberados (meta anterior atingida); o tamanho do conjunto acompanha
-    var endV=st.saidaReal!=null?st.saidaReal:now;
-    outer=outer.filter(function(e,k){ return st.entrada!=null&&endV>=(k?outer[k-1]:okr).exit; });
-    // geometria: anel principal r0/traço 8; anéis de meta com traço 3,5 e 2 de folga, de dentro para fora
+    var fim=st.saidaReal!=null, end=fim?st.saidaReal:now;
+    outer=outer.filter(function(e,k){ return st.entrada!=null&&end>=(k?outer[k-1]:okr).exit; });
+    // geometria: anel principal r0/traço 8; anéis de meta com traço 3,5 e 2 de folga, de dentro para fora.
+    // viewBox fixo; tudo é escalado por k para caber — assim raio e espessura também animam quando entra um anel.
     var r0=29, sw0=8, sw=3.5, gap=2, rr=[];
     outer.forEach(function(e,i){ rr.push(r0+sw0/2+gap+sw/2+i*(sw+gap)); });
-    var R=(rr.length?rr[rr.length-1]+sw/2:r0+sw0/2)+1, vb=chN(-R)+' '+chN(-R)+' '+chN(2*R)+' '+chN(2*R);
-    function circ(r,cls,t0,t1,attrs){
-      var len=chN(chClamp(t1-t0,0,1)*100); if(len<=0) return '';
-      return '<circle class="'+cls+'" r="'+r+'" pathLength="100" stroke-dasharray="'+len+' 100" stroke-dashoffset="'+chN(-t0*100)+'"'+(attrs||'')+'/>';
+    var R=(rr.length?rr[rr.length-1]+sw/2:r0+sw0/2)+1, k=49/R;
+
+    // elementos criados uma vez e reaproveitados por chave: as mudanças de traço passam pela transição do CSS
+    if(!host.__g){
+      host.innerHTML='<svg class="rr" viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(-90)"></g></svg>';
+      host.__g=host.querySelector('g'); host.__els={};
     }
-    var svg='<svg class="rr" viewBox="'+vb+'" aria-hidden="true"><g transform="rotate(-90)">';
-    svg+='<circle class="rr-track" r="'+r0+'" style="stroke-width:'+sw0+'"/>';
-    var fim=st.saidaReal!=null, end=fim?st.saidaReal:now;
+    var g=host.__g, els=host.__els, want={};
+    function put(key,cls,r,w,t0,t1,o){
+      o=o||{};
+      var len=chN(chClamp(t1-t0,0,1)*100), off=chN(-t0*100), el=els[key], fresh=!el;
+      if(fresh){
+        el=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        el.setAttribute('pathLength','100');
+        el.style.r=chN(r*k); el.style.strokeWidth=chN(w*k);
+        el.style.strokeDasharray='0 100'; el.style.strokeDashoffset=off;
+        if(o.delay) el.style.transitionDelay=o.delay+'s';
+        g.appendChild(el); els[key]=el;
+      }
+      want[key]=1;
+      var c=cls+(len<=0?' zero':'');
+      if(el.getAttribute('class')!==c) el.setAttribute('class',c);
+      if(o.color&&el.getAttribute('data-color')!==o.color) el.setAttribute('data-color',o.color);
+      if(o.tip!=null&&el.getAttribute('data-cht')!==o.tip) el.setAttribute('data-cht',o.tip);
+      // alvo sempre guardado no elemento: se outro render vier antes do quadro inicial, vale o mais recente
+      el.__t={r:chN(r*k),w:chN(w*k),len:len,off:off};
+      var apply=function(){
+        var t=el.__t, v=t.r+'|'+t.w+'|'+t.len+'|'+t.off;
+        if(el.__v===v) return; el.__v=v;
+        el.style.r=t.r; el.style.strokeWidth=t.w; el.style.strokeDasharray=t.len+' 100'; el.style.strokeDashoffset=t.off;
+      };
+      if(fresh){
+        el.__wait=true;
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){
+          el.__wait=false; apply();
+          if(o.delay) setTimeout(function(){ el.style.transitionDelay=''; },(o.delay+1.2)*1000);
+        }); });
+      } else if(!el.__wait) apply();
+    }
+    put('track','rr-track',r0,sw0,0,1);
     if(st.entrada!=null&&okr){
       var span=okr.exit-st.entrada, p=punchValues().filter(Boolean).map(parseTime);
       function T(m){ return chClamp((m-st.entrada)/span,0,1); }
@@ -324,71 +347,22 @@
         var a=p[i], b=i+1<p.length?p[i+1]:(fim?null:now);
         if(b==null||b<=a) continue;
         var brk=i%2===1, t0=Math.min(T(a),lim), t1=Math.min(T(b),lim);
-        svg+=circ(r0,'rr-seg '+(brk?'rr-brk':'rr-work'),t0,t1,' style="stroke-width:'+(brk?sw0*0.55:sw0)+'" data-cht="'+(brk?'Intervalo':'Trabalho')+' <b>'+fmtTime(a)+'&ndash;'+fmtTime(b)+'</b><small>'+fmtDur(b-a)+'</small>"');
+        // ao surgir, cada trecho começa quando o anterior chegaria nele: o anel "desenha" em sequência
+        put('seg'+i,'rr-seg '+(brk?'rr-brk':'rr-work'),r0,brk?sw0*0.55:sw0,t0,t1,{delay:chN(t0*0.9),
+          tip:(brk?'Intervalo':'Trabalho')+' <b>'+fmtTime(a)+'&ndash;'+fmtTime(b)+'</b><small>'+fmtDur(b-a)+'</small>'});
       }
-      // anéis das metas: trilho na cor da meta + progresso da entrada até a saída dela
-      outer.forEach(function(e,k){
-        var prev=k?outer[k-1]:okr;
+      // anéis das metas: trilho na cor da meta + progresso da saída da meta anterior até a dela
+      outer.forEach(function(e,q){
+        var prev=q?outer[q-1]:okr;
         var f=chClamp((end-prev.exit)/Math.max(1,e.exit-prev.exit),0,1), passed=end>=e.exit, shown=passed?1:Math.min(f,0.97);
         var tip='<b>'+e.label+'</b> '+fmtTime(prev.exit)+'&ndash;'+fmtTime(e.exit)+'<small>'+e.desc+' &middot; '+(passed?'atingida':'faltam '+fmtDur(e.exit-now))+'</small>';
-        svg+='<g class="rr-meta'+(passed?' passed':'')+'" data-color="'+e.color+'" data-id="'+e.id+'" data-cht="'+tip+'">'+
-          '<circle class="rr-mtrack" r="'+rr[k]+'" style="stroke-width:'+sw+'"/>'+
-          circ(rr[k],'rr-mval',0,shown,' style="stroke-width:'+sw+'"')+
-          '<circle class="rr-hit" r="'+rr[k]+'" style="stroke-width:'+(sw+gap)+'"/></g>';
+        var d=chN(0.6+q*0.25);
+        put('mt'+e.id,'rr-meta rr-mtrack',rr[q],sw,0,1,{color:e.color,delay:d});
+        put('mv'+e.id,'rr-meta rr-mval',rr[q],sw,0,shown,{color:e.color,delay:d});
+        put('mh'+e.id,'rr-meta rr-hit',rr[q],sw+gap,0,1,{color:e.color,tip:tip});
       });
-    } else {
-      outer=[];
     }
-    svg+='</g></svg>';
-    setHTML(host,svg);
-  }
-
-  // linha do dia: entrada → metas de saída. Trabalho e intervalos batidos, "agora", previsão até a 1ª meta
-  // ainda não atingida, marcas de cada meta e as faixas de tolerância / hora extra / além do limite CLT
-  function renderDayStrip(st) {
-    var host=$('dayStrip'), now=nowMins();
-    var p=punchValues().filter(Boolean).map(parseTime);
-    if(!p.length){ setHTML(host,''); return; }
-    var fim=st.saidaReal!=null, segs=[];
-    for(var i=0;i<p.length;i++){
-      var a=p[i], b=i+1<p.length?p[i+1]:(fim?null:now);
-      if(b==null||b<=a) continue;
-      segs.push({a:a,b:b,t:i%2?'brk':'work'});
-    }
-    var ex=calcExits(st), by={}, maxEx=0;
-    ex.forEach(function(e){ by[e.id]=e; if(e.exit>maxEx) maxEx=e.exit; });
-    var last=fim?st.saidaReal:Math.max(now,p[p.length-1]);
-    var nxt=null; if(!fim) ex.forEach(function(e){ if(!nxt&&e.exit>now) nxt=e; });
-    var lo=Math.floor(st.entrada/60)*60, hi=Math.ceil(Math.max(last,maxEx)/60)*60;
-    if(hi-lo<120) hi=lo+120;
-    function P(m){ return chN(chClamp((m-lo)/(hi-lo),0,1)*100); }
-    function seg(cls,x0,x1,tip){ return '<i class="'+cls+'" style="left:'+P(x0)+'%;width:'+chN(P(x1)-P(x0))+'%"'+(tip?' data-cht="'+tip+'"':'')+'></i>'; }
-    var html='<div class="ds-track"><div class="ds-fill">';
-    var zTol=by.completo&&by.extra, zHe=by.extra&&by.limite, zOver=by.limite&&by.limite.exit<hi;
-    if(zTol) html+=seg('ds-zone z-tol',by.completo.exit,by.extra.exit,'Toler&acirc;ncia <b>'+fmtTime(by.completo.exit)+'&ndash;'+fmtTime(by.extra.exit)+'</b><small>sair aqui vale a jornada cheia</small>');
-    if(zHe) html+=seg('ds-zone z-he',by.extra.exit,by.limite.exit,'Hora extra <b>'+fmtTime(by.extra.exit)+'&ndash;'+fmtTime(by.limite.exit)+'</b>');
-    if(zOver) html+=seg('ds-zone z-over',by.limite.exit,hi,'Al&eacute;m do limite CLT <b>depois de '+fmtTime(by.limite.exit)+'</b>');
-    if(nxt&&nxt.exit>last) html+=seg('ds-seg ds-fore',last,nxt.exit,'Previs&atilde;o <b>'+fmtTime(last)+'&ndash;'+fmtTime(nxt.exit)+'</b><small>falta '+fmtDur(nxt.exit-last)+' para '+nxt.label+'</small>');
-    segs.forEach(function(sg){
-      html+=seg('ds-seg ds-'+sg.t,sg.a,sg.b,(sg.t==='work'?'Trabalho':'Intervalo')+' <b>'+fmtTime(sg.a)+'&ndash;'+fmtTime(sg.b)+'</b><small>'+fmtDur(sg.b-sg.a)+'</small>');
-    });
-    html+='</div>';
-    ex.forEach(function(e){
-      var passed=e.exit<=(fim?st.saidaReal:now), cls='ds-meta'+(passed?' passed':'')+(nxt===e?' next':'');
-      var tip='<b>'+e.label+'</b> '+fmtTime(e.exit)+'<small>'+e.desc+' &middot; '+(passed?'atingida':'faltam '+fmtDur(e.exit-now))+'</small>';
-      html+='<span class="'+cls+'" data-color="'+e.color+'" data-id="'+e.id+'" style="left:'+P(e.exit)+'%" tabindex="0" data-cht="'+tip+'" aria-label="'+e.label+' &agrave;s '+fmtTime(e.exit)+'"></span>';
-    });
-    if(!fim&&now>=lo&&now<=hi) html+='<span class="ds-now" style="left:'+P(now)+'%"></span>';
-    function fl(x){ return 'ds-flag'+(x>85?' r':x<12?' l':''); }
-    if(fim) html+='<span class="'+fl(P(st.saidaReal))+'" style="left:'+P(st.saidaReal)+'%"><em>sa&iacute;da '+fmtTime(st.saidaReal)+'</em></span>';
-    else if(nxt) html+='<span class="'+fl(P(nxt.exit))+'" style="left:'+P(nxt.exit)+'%"><em>'+nxt.label+' '+fmtTime(nxt.exit)+'</em></span>';
-    html+='</div><div class="ds-hours">';
-    for(var h=lo,k=0;h<=hi;h+=60,k++) html+='<span'+(k%2&&h<hi?' class="odd"':'')+' style="left:'+P(h)+'%">'+Math.floor(h/60)+'h</span>';
-    html+='</div><div class="ch-legend"><span><i style="--c:var(--ch-1)"></i>Trabalho</span><span><i style="--c:var(--ch-2)"></i>Intervalo</span>'+
-      (zTol?'<span><i class="z-tol"></i>Toler&acirc;ncia</span>':'')+
-      (zHe?'<span><i class="z-he"></i>Hora extra</span>':'')+
-      (zOver?'<span><i class="z-over"></i>Al&eacute;m do limite CLT</span>':'')+'</div>';
-    setHTML(host,html);
+    Object.keys(els).forEach(function(key){ if(!want[key]){ els[key].remove(); delete els[key]; } });
   }
 
   function updateClock() {

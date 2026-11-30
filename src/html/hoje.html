@@ -41,67 +41,78 @@
   </section>
 
   <!-- Card 2: Panorama -->
-  <section class="card collapsible open page-active" id="secPanorama" data-page="hoje">
+  <section class="card lg-half collapsible open page-active" id="secPanorama" data-page="hoje">
     <header class="card-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleCard('secPanorama')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secPanorama');}">
       <span class="card-ico">
         <span class="ms" aria-hidden="true">monitoring</span>
       </span>
       <div class="card-titles">
         <h2>Panorama</h2>
-        <p class="card-sub">Progresso do dia e metas de sa&iacute;da</p>
+        <p class="card-sub">Progresso do dia e previs&atilde;o de sa&iacute;da</p>
       </div>
       <span class="ms card-caret" aria-hidden="true">expand_more</span>
     </header>
     <div class="card-body">
-      <div class="pano">
-        <div class="dash-hero">
-          <div class="day-ring" id="dayRing" role="img" aria-label="Progresso do dia">
-            <div class="day-ring-svg" id="dayRingSvg"></div>
-            <div class="day-ring-center">
-              <div class="day-ring-val" id="trabalhado">--:--</div>
-              <div class="day-ring-lbl" id="dayRingLbl">trabalhado</div>
-            </div>
-          </div>
-          <div class="dash-tiles">
-            <div class="dash-tile t-rest">
-              <span class="ms dash-tile-ico" aria-hidden="true">hourglass_top</span>
-              <div class="dash-tile-val" id="dashRestante">--:--</div>
-              <div class="dash-tile-lbl">Restante</div>
-            </div>
-            <div class="dash-tile t-lunch">
-              <span class="ms dash-tile-ico" aria-hidden="true">restaurant</span>
-              <div class="dash-tile-val" id="dashIntervalo">--:--</div>
-              <div class="dash-tile-lbl">Intervalo</div>
-            </div>
-            <div class="dash-tile t-bank">
-              <span class="ms dash-tile-ico" aria-hidden="true">savings</span>
-              <div class="dash-tile-val" id="dashBanco">--:--</div>
-              <div class="dash-tile-lbl">Banco <span class="ms ant-warn" id="dashBancoWarn" role="img" tabindex="0" hidden>warning</span></div>
-            </div>
-            <label class="dash-tile t-saldo" for="saldoIcarus" title="Saldo do banco no fim de ontem, direto do &Iacute;carus">
-              <span class="ms dash-tile-ico" aria-hidden="true">monitoring</span>
-              <input type="text" id="saldoIcarus" class="dash-tile-val" placeholder="-12:10" inputmode="text">
-              <div class="dash-tile-lbl">Saldo &Iacute;carus ontem</div>
-            </label>
+      <div class="dash-hero">
+        <div class="day-ring" id="dayRing" role="img" aria-label="Progresso do dia">
+          <div class="day-ring-svg" id="dayRingSvg"></div>
+          <div class="day-ring-center">
+            <div class="day-ring-val" id="trabalhado">--:--</div>
+            <div class="day-ring-lbl" id="dayRingLbl">trabalhado</div>
           </div>
         </div>
-        <div class="pano-metas">
-          <div class="pano-sec"><span class="ms" aria-hidden="true">flag</span>Metas de sa&iacute;da</div>
-          <div id="board">
-            <div class="board-empty">Insira o hor&aacute;rio de entrada</div>
+        <div class="dash-tiles">
+          <div class="dash-tile t-rest">
+            <span class="ms dash-tile-ico" aria-hidden="true">hourglass_top</span>
+            <div class="dash-tile-val" id="dashRestante">--:--</div>
+            <div class="dash-tile-lbl">Restante</div>
           </div>
-          <div class="meta-add">
-            <input type="text" id="metaNome" placeholder="Nome (opcional)" maxlength="22" aria-label="Nome da meta">
-            <input type="text" id="metaDur" placeholder="6:00" inputmode="text" aria-label="Horas trabalhadas da meta" onkeydown="if(event.key==='Enter')addMeta()">
-            <button class="btn-add" onclick="addMeta()">
-              <span class="ms" aria-hidden="true">add</span>
-              Adicionar
-            </button>
+          <div class="dash-tile t-lunch">
+            <span class="ms dash-tile-ico" aria-hidden="true">restaurant</span>
+            <div class="dash-tile-val" id="dashIntervalo">--:--</div>
+            <div class="dash-tile-lbl">Intervalo</div>
           </div>
-          <div class="meta-add-hint">Horas trabalhadas (ex.: <b>6:00</b> ou <b>6.5</b>). At&eacute; <b>6h</b> n&atilde;o soma o almo&ccedil;o.</div>
+          <div class="dash-tile t-bank">
+            <span class="ms dash-tile-ico" aria-hidden="true">savings</span>
+            <div class="dash-tile-val" id="dashBanco">--:--</div>
+            <div class="dash-tile-lbl">Banco <span class="ms ant-warn" id="dashBancoWarn" role="img" tabindex="0" hidden>warning</span></div>
+          </div>
+          <label class="dash-tile t-saldo" for="saldoIcarus" title="Saldo do banco no fim de ontem, direto do &Iacute;carus">
+            <span class="ms dash-tile-ico" aria-hidden="true">monitoring</span>
+            <input type="text" id="saldoIcarus" class="dash-tile-val" placeholder="-12:10" inputmode="text">
+            <div class="dash-tile-lbl">Saldo &Iacute;carus ontem</div>
+          </label>
         </div>
-        <div class="day-strip" id="dayStrip"></div>
       </div>
       <div class="icarus-status" id="icarusSyncStatus" role="status"></div>
     </div>
   </section>
+
+  <!-- Card 3: Metas de saída -->
+  <section class="card lg-half collapsible open page-active" id="secMetas" data-page="hoje">
+    <header class="card-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleCard('secMetas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secMetas');}">
+      <span class="card-ico">
+        <span class="ms" aria-hidden="true">flag</span>
+      </span>
+      <div class="card-titles">
+        <h2>Metas de sa&iacute;da</h2>
+        <p class="card-sub">Hor&aacute;rios-alvo a partir da sua entrada</p>
+      </div>
+      <span class="ms card-caret" aria-hidden="true">expand_more</span>
+    </header>
+    <div class="card-body">
+      <div id="board">
+        <div class="board-empty">Insira o hor&aacute;rio de entrada</div>
+      </div>
+      <div class="meta-add">
+        <input type="text" id="metaNome" placeholder="Nome (opcional)" maxlength="22">
+        <input type="text" id="metaDur" placeholder="6:00" inputmode="text" onkeydown="if(event.key==='Enter')addMeta()">
+        <button class="btn-add" onclick="addMeta()">
+          <span class="ms" aria-hidden="true">add</span>
+          Adicionar
+        </button>
+      </div>
+      <div class="meta-add-hint">Informe as horas trabalhadas (ex.: <b>6:00</b> ou <b>6.5</b>) para ver a que horas voc&ecirc; atinge essa meta. Jornadas de at&eacute; <b>6h</b> n&atilde;o somam o almo&ccedil;o.</div>
+    </div>
+  </section>
+

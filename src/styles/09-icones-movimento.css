@@ -65,6 +65,7 @@
   .punch-slot.next .ms { animation: gentle-bob 2.6s ease-in-out infinite; }
   @keyframes gentle-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
   /* playhead da timeline pulsa */
+  .tl-now-dot::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--accent); animation: now-ring 2.2s ease-out infinite; }
   @keyframes now-ring { 0% { transform: scale(.55); opacity: .7; } 75%, 100% { transform: scale(1.5); opacity: 0; } }
   /* botões maleáveis: crescem no hover, mudam de forma no press */
   .btn-primary, .btn-add { transition: opacity .15s, transform .3s var(--spring), border-radius .3s var(--spring); }
