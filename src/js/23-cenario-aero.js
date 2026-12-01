@@ -81,17 +81,49 @@
     }
     // peixes: nadam na água do rodapé e saltam de vez em quando; fogem do mouse
     var O = '#1e3a5f';
-    var PEIXES = [
-      ['#ffbf5e', '#ff6f0f', '#ff8a1f', '<path d="M24 5q-4 12 0 24M38 4.5q3 12.5 0 25" stroke="#fff" stroke-width="4.5" fill="none"/><path d="M24 5q-4 12 0 24M38 4.5q3 12.5 0 25" stroke="' + O + '" stroke-width=".8" fill="none" opacity=".5"/>'],
-      ['#6fb3ff', '#1f55b8', '#ffd23a', '<path d="M18 9q14 4 26-1" stroke="#0d2a5c" stroke-width="3" fill="none"/>'],
-      ['#fff27a', '#f5c400', '#f5c400', '<path d="M30 6l3 22" stroke="#e0a800" stroke-width="1.5"/>']
-    ].map(function (p) {
-      return '<svg viewBox="0 0 60 34" width="60" height="34"><defs><linearGradient id="pb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[1] + '"/></linearGradient></defs>' +
-        '<g class="cauda"><path d="M12 17L1 5l3 12-3 12z" fill="' + p[2] + '" stroke="' + O + '" stroke-width="1" stroke-linejoin="round"/></g>' +
-        '<g class="nad"><path d="M26 6q8-8 16 1M28 28q6 6 12-1" fill="' + p[2] + '" stroke="' + O + '" stroke-width="1"/></g>' +
-        '<ellipse cx="33" cy="17" rx="23" ry="12.5" fill="url(#pb)" stroke="' + O + '" stroke-width="1"/>' + p[3] +
-        '<ellipse cx="33" cy="11" rx="15" ry="4" fill="#fff" opacity=".45"/><circle cx="48" cy="14" r="3.2" fill="#fff" stroke="' + O + '" stroke-width=".8"/><circle cx="49" cy="14" r="1.6" fill="' + O + '"/></svg>';
-    });
+    // peixes desenhados em partes que se mexem: pedúnculo + rabo (dobram como uma onda), dorsal, anal e peitoral.
+    // O pedúnculo fica atrás do corpo, então a emenda some sob o contorno. Ids "ID_" viram únicos por peixe.
+    var CORPO = 'M18 20C18 11 30 6 42 6C55 6 66 13 67 20C66 27 55 34 42 34C30 34 18 29 18 20Z';
+    var ESPECIES = [
+      { // palhaço: laranja com três faixas brancas contornadas de preto
+        c: ['#ffc06a', '#ff7a12', '#e85d00', '#ffd9a0'], nad: '#ff8a1f', borda: '#1a1a1a', rabo: '#ff8a1f', ped: '#ff7a12',
+        extra: '<g clip-path="url(#ID_c)" fill="none"><path d="M53 3Q48 20 53 37M37 3Q33 20 37 37" stroke="#1a1a1a" stroke-width="7"/><path d="M53 3Q48 20 53 37M37 3Q33 20 37 37" stroke="#fff" stroke-width="5"/></g>',
+        pedExtra: '<path d="M18 15V25" stroke="#1a1a1a" stroke-width="5"/><path d="M18 15V25" stroke="#fff" stroke-width="3.2"/>' },
+      { // cirurgião-patela: azul com o desenho preto e o rabo amarelo
+        c: ['#7cc2ff', '#2d72d9', '#1747a6', '#9fd2ff'], nad: '#1f55b8', borda: '#0b1d3d', rabo: '#ffd23a', ped: '#ffd23a',
+        extra: '<g clip-path="url(#ID_c)"><path d="M24 15C32 8 46 7 58 12C50 12 44 15 41 21C36 16 30 14 24 15Z" fill="#0b1d3d"/><path d="M30 26C38 22 48 23 54 27C46 27 40 29 30 26Z" fill="#0b1d3d" opacity=".85"/></g>',
+        pedExtra: '' },
+      { // cirurgião-amarelo: todo amarelo, nadadeiras altas e a marquinha branca no pedúnculo
+        c: ['#fff6a0', '#ffd400', '#f0b800', '#fffbd0'], nad: '#f5c400', borda: '#7a5a00', rabo: '#f5c400', ped: '#ffd400', alta: 1,
+        extra: '', pedExtra: '<ellipse cx="22" cy="20" rx="2.2" ry="1.2" fill="#fff"/>' }
+    ];
+    function peixeSvg(k, uid) {
+      var e = ESPECIES[k], O = '#1e3a5f', alta = e.alta ? 5 : 0;
+      return ('<svg viewBox="0 0 70 40" width="70" height="40"><defs>' +
+        '<linearGradient id="ID_b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + e.c[2] + '"/><stop offset=".35" stop-color="' + e.c[1] + '"/><stop offset=".7" stop-color="' + e.c[0] + '"/><stop offset="1" stop-color="' + e.c[3] + '"/></linearGradient>' +
+        '<linearGradient id="ID_n" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + e.nad + '" stop-opacity=".95"/><stop offset="1" stop-color="' + e.nad + '" stop-opacity=".7"/></linearGradient>' +
+        '<clipPath id="ID_c"><path d="' + CORPO + '"/></clipPath>' +
+        '<pattern id="ID_e" width="5" height="4" patternUnits="userSpaceOnUse"><path d="M0 4Q2.5 .5 5 4" fill="none" stroke="#fff" stroke-width=".6"/></pattern></defs>' +
+        // pedúnculo + rabo (atrás do corpo)
+        '<g class="tras"><g class="cauda"><path d="M14 20C10 14 6 8 1.5 5.5C3.5 12 3.5 28 1.5 34.5C6 32 10 26 14 20Z" fill="' + e.rabo + '" stroke="' + e.borda + '" stroke-width="1"/>' +
+        '<path d="M12 20L4 10M12 20L3.5 20M12 20L4 30" stroke="' + e.borda + '" stroke-width=".5" opacity=".35"/></g>' +
+        '<path d="M12 16Q20 14.5 28 12.5V27.5Q20 25.5 12 24Z" fill="' + e.ped + '" stroke="' + e.borda + '" stroke-width="1"/>' + e.pedExtra + '</g>' +
+        // dorsal e anal (atrás do corpo, a base some)
+        '<g class="dors"><path d="M28 10Q36 ' + (-1 - alta) + ' 50 3Q49 7 47 9Z" fill="url(#ID_n)" stroke="' + e.borda + '" stroke-width="1"/><path d="M33 8L36 2M39 7L42 1.5M45 7L47 3" stroke="' + e.borda + '" stroke-width=".5" opacity=".4"/></g>' +
+        '<g class="anal"><path d="M30 30Q37 ' + (40 + alta) + ' 47 34Q45 32 44 30Z" fill="url(#ID_n)" stroke="' + e.borda + '" stroke-width="1"/></g>' +
+        // corpo: degradê, escamas, desenho da espécie, guelra, brilho
+        '<path d="' + CORPO + '" fill="url(#ID_b)"/>' +
+        '<rect x="18" y="6" width="38" height="28" fill="url(#ID_e)" opacity=".22" clip-path="url(#ID_c)"/>' + e.extra +
+        '<path d="M52 10Q46.5 20 52 30" fill="none" stroke="' + e.borda + '" stroke-width=".9" opacity=".45"/>' +
+        '<path d="' + CORPO + '" fill="none" stroke="' + e.borda + '" stroke-width="1.1"/>' +
+        '<ellipse cx="42" cy="11" rx="15" ry="3.2" fill="#fff" opacity=".5"/>' +
+        // olho e boca
+        '<circle cx="57.5" cy="16" r="3.8" fill="#fff" stroke="' + O + '" stroke-width=".8"/><circle cx="58.4" cy="16.2" r="2.1" fill="' + O + '"/><circle cx="59.1" cy="15.3" r=".8" fill="#fff"/>' +
+        '<path d="M66.5 21.5q-2 1.2 -4 .2" fill="none" stroke="' + e.borda + '" stroke-width=".9" stroke-linecap="round"/>' +
+        // peitoral (na frente, rema)
+        '<g class="peit"><path d="M49 21Q42 24 40 30Q47 30 51 23Z" fill="url(#ID_n)" stroke="' + e.borda + '" stroke-width=".9" opacity=".92"/></g>' +
+        '</svg>').replace(/ID_/g, uid + '_');
+    }
     // água no rodapé (atrás da grama) com física de molas: a superfície é uma fileira de pontos, cada um preso
     // a uma mola que o puxa de volta ao nível; a cada passo cada ponto também puxa os vizinhos, e é isso que faz
     // a onda viajar para os lados e refletir nas bordas. Peixe saindo/caindo e o mouse rente à água empurram
@@ -218,10 +250,10 @@
     function nivel(x, H) { var i = Math.max(0, Math.min(NP - 1, Math.round(x / PASSO))); return H - CV + REPOUSO + alt[i]; }
     aguaTam();
     var cardume = [0, 1, 2].map(function (i) {
-      var e = el('aero-peixe fundo'); e.innerHTML = PEIXES[i].replace(/\b(pb)\b/g, '$1f' + i);
-      var cauda = e.querySelector('.cauda'), nad = e.querySelector('.nad');
-      cauda.style.transformOrigin = '12px 17px'; nad.style.transformOrigin = '33px 17px';
-      return { e: e, cauda: cauda, nad: nad, x: innerWidth * (.15 + i * .3), dir: i % 2 ? -1 : 1, lado: i % 2 ? -1 : 1, v: 38 + i * 10,
+      var e = el('aero-peixe fundo'); e.innerHTML = peixeSvg(i, 'pf' + i);
+      function parte(sel, ori) { var p = e.querySelector(sel); p.style.transformOrigin = ori; return p; }
+      return { e: e, tras: parte('.tras', '27px 20px'), cauda: parte('.cauda', '13px 20px'), dors: parte('.dors', '40px 9px'),
+        anal: parte('.anal', '38px 31px'), peit: parte('.peit', '49px 22px'), x: innerWidth * (.15 + i * .3), dir: i % 2 ? -1 : 1, lado: i % 2 ? -1 : 1, v: 38 + i * 10,
         prof: 40 + i * 20, alvoProf: 40 + i * 20, proxProf: 2 + i * 2, y: 0, vy: 0, ph: i * 2.1, fase: 0, ciclo: i * 1.3, fx: 0, susto: 0,
         pulo: null, proxPulo: 5 + i * 6 + Math.random() * 6, proxBolha: 2 + i * 1.5 };
     });
@@ -232,13 +264,43 @@
     });
     var rajada = 0, pmx = -9999, pmxA = -9999, ultAgua = -1;
 
-    var BORBOLETAS = [['#a8e4ff', '#1567d6', '#0b2f6b'], ['#ffd08a', '#ff8a12', '#3a1a00']].map(function (c) {
-      var asa = '<path d="M21 17C14 2 2 2 3 10s9 9 18 7z" fill="url(#ba)" stroke="' + c[2] + '" stroke-width="1.6"/><path d="M21 19C12 20 6 26 9 31s10-4 12-12z" fill="url(#ba)" stroke="' + c[2] + '" stroke-width="1.6"/>' +
-        '<circle cx="7" cy="8" r="1.3" fill="#fff"/><circle cx="10" cy="28" r="1" fill="#fff"/>';
-      return '<svg viewBox="0 0 42 36" width="42" height="36"><defs><linearGradient id="ba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs>' +
-        '<g class="asa-e">' + asa + '</g><g class="asa-d"><g transform="translate(42 0) scale(-1 1)">' + asa + '</g></g>' +
-        '<ellipse cx="21" cy="19" rx="1.8" ry="9" fill="#3a2414"/><path d="M20 10q-3-6-6-7M22 10q3-6 6-7" stroke="#3a2414" stroke-width=".9" fill="none"/></svg>';
-    });
+    // borboletas desenhadas em partes: asa dianteira e traseira de cada lado (a traseira bate um pouco atrasada),
+    // avesso da asa (aparece quando ela fecha), antenas e abdômen. O lado direito é o esquerdo espelhado.
+    var TIPOS_B = [
+      { // morfo-azul: azul iridescente com borda preta e pintas brancas; avesso marrom com olhos
+        cf: ['#bff4ff', '#3aa8ff', '#1050d0'], borda: '#0a1a3a', veia: '#0a2a6a', av: ['#c9a477', '#8a6236'], olho: 1,
+        pintas: '<circle cx="8" cy="7" r="1.1"/><circle cx="5.5" cy="10.5" r=".9"/><circle cx="11" cy="5" r=".8"/><circle cx="12" cy="38" r=".8"/>' },
+      { // monarca: laranja com veias pretas, borda preta e bolinhas brancas; avesso laranja-claro
+        cf: ['#ffd08a', '#ff9a1f', '#e86a00'], borda: '#1a0d00', veia: '#1a0d00', av: ['#ffe0a8', '#f0a64a'], olho: 0, grossa: 1,
+        pintas: '<circle cx="5" cy="6" r=".9"/><circle cx="3.6" cy="9.5" r=".8"/><circle cx="7.8" cy="4.2" r=".8"/><circle cx="9" cy="39" r=".7"/><circle cx="13" cy="40.4" r=".7"/><circle cx="7.5" cy="35.5" r=".7"/>' }
+    ];
+    var ASA_F = 'M27 20C24 12 15 4 7 3C3 3 1 7 2 11C3 16 9 21 27 23Z';
+    var ASA_T = 'M27 23C20 22 11 24 8 30C6 36 10 42 16 41C21 40 25 33 27 26Z';
+    function borboletaSvg(k, uid) {
+      var b = TIPOS_B[k], vw = b.grossa ? 1 : .55;
+      var lado =
+        '<g class="asa-t"><path d="' + ASA_T + '" fill="url(#ID_f)" stroke="' + b.borda + '" stroke-width="' + (b.grossa ? 2.4 : 1.8) + '" stroke-linejoin="round"/>' +
+          '<path d="M27 24L10 32M27 25L14 39M27 25L21 40" stroke="' + b.veia + '" stroke-width="' + vw + '" opacity=".55"/>' +
+          '<g class="avesso"><path d="' + ASA_T + '" fill="url(#ID_a)" stroke="' + b.borda + '" stroke-width="1.4"/>' +
+            (b.olho ? '<circle cx="14" cy="34" r="3" fill="#ffcf5a" stroke="#3a2414" stroke-width=".8"/><circle cx="14" cy="34" r="1.4" fill="#3a2414"/>' : '<path d="M27 24L10 32M27 25L14 39" stroke="#3a2414" stroke-width=".8"/>') + '</g></g>' +
+        '<g class="asa-f"><path d="' + ASA_F + '" fill="url(#ID_f)" stroke="' + b.borda + '" stroke-width="' + (b.grossa ? 2.4 : 1.8) + '" stroke-linejoin="round"/>' +
+          '<path d="M27 20L6 6M27 21L3.5 12M27 22L10 18M27 20L14 5" stroke="' + b.veia + '" stroke-width="' + vw + '" opacity=".55"/>' +
+          '<path d="M24 16C19 11 13 7 8 6" stroke="#fff" stroke-width="1.6" opacity=".45" fill="none" stroke-linecap="round"/>' +
+          '<g fill="#fff">' + b.pintas + '</g>' +
+          '<g class="avesso"><path d="' + ASA_F + '" fill="url(#ID_a)" stroke="' + b.borda + '" stroke-width="1.4"/>' +
+            (b.olho ? '<circle cx="10" cy="9" r="2.4" fill="#ffcf5a" stroke="#3a2414" stroke-width=".7"/><circle cx="10" cy="9" r="1.1" fill="#3a2414"/>' : '<path d="M27 20L6 6M27 21L3.5 12" stroke="#3a2414" stroke-width=".8"/>') + '</g></g>';
+      return ('<svg viewBox="0 0 56 46" width="56" height="46"><defs>' +
+        '<radialGradient id="ID_f" cx="27" cy="22" r="26" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="' + b.cf[0] + '"/><stop offset=".45" stop-color="' + b.cf[1] + '"/><stop offset="1" stop-color="' + b.cf[2] + '"/></radialGradient>' +
+        '<linearGradient id="ID_a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + b.av[0] + '"/><stop offset="1" stop-color="' + b.av[1] + '"/></linearGradient>' +
+        '<linearGradient id="ID_c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a1a0e"/><stop offset=".5" stop-color="#6a4a2e"/><stop offset="1" stop-color="#2a1a0e"/></linearGradient></defs>' +
+        '<g class="lado-e">' + lado + '</g><g transform="translate(56 0) scale(-1 1)"><g class="lado-d">' + lado + '</g></g>' +
+        // abdômen (segmentado), tórax peludo, cabeça e antenas com a pontinha grossa
+        '<g class="abd"><ellipse cx="28" cy="29" rx="2.1" ry="8" fill="url(#ID_c)"/><path d="M26.2 26h3.6M26.1 29h3.8M26.3 32h3.4" stroke="#1a0f06" stroke-width=".5" opacity=".6"/></g>' +
+        '<ellipse cx="28" cy="19" rx="2.9" ry="4.2" fill="url(#ID_c)" stroke="#1a0f06" stroke-width=".6" stroke-dasharray="1 .8"/>' +
+        '<circle cx="28" cy="13.6" r="2.3" fill="#2a1a0e"/><circle cx="27.1" cy="13" r=".6" fill="#fff" opacity=".7"/>' +
+        '<g class="ant" fill="none" stroke="#2a1a0e" stroke-width=".8" stroke-linecap="round"><path d="M27.2 12Q24 5 20 2.2"/><path d="M28.8 12Q32 5 36 2.2"/><circle cx="20" cy="2.2" r="1.1" fill="#2a1a0e"/><circle cx="36" cy="2.2" r="1.1" fill="#2a1a0e"/></g>' +
+        '</svg>').replace(/ID_/g, uid + '_');
+    }
     var bichos = [], proxBicho = 4, seq = 0;
     // borboletas voam numa camada por cima dos cards (para poder pousar neles), sem bloquear cliques
     var ceu = document.createElement('div'); ceu.className = 'aero-pouso'; ceu.setAttribute('aria-hidden', 'true');
@@ -246,10 +308,10 @@
     function novoBicho(W, H) {
       var dir = Math.random() < .5 ? 1 : -1, e = document.createElement('div');
       e.className = 'aero-borboleta'; ceu.appendChild(e);
-      e.innerHTML = BORBOLETAS[Math.floor(Math.random() * BORBOLETAS.length)].replace(/\b(ba)\b/g, '$1' + (++seq)); // ids de degradê únicos
-      var ae = e.querySelector('.asa-e'), ad = e.querySelector('.asa-d');
-      ae.style.transformOrigin = ad.style.transformOrigin = '21px 18px';
-      bichos.push({ e: e, ae: ae, ad: ad, dir: dir, x: dir > 0 ? -60 : W + 60, y: H * (.1 + Math.random() * .45),
+      e.innerHTML = borboletaSvg(Math.floor(Math.random() * TIPOS_B.length), 'bb' + (++seq)); // ids de degradê únicos
+      function partes(sel, ori) { return [].map.call(e.querySelectorAll(sel), function (p) { p.style.transformOrigin = ori; return p; }); }
+      bichos.push({ e: e, af: partes('.asa-f', '27px 21px'), at: partes('.asa-t', '27px 24px'), av: [].slice.call(e.querySelectorAll('.avesso')),
+        ant: partes('.ant', '28px 12px')[0], abd: partes('.abd', '28px 22px')[0], dir: dir, x: dir > 0 ? -60 : W + 60, y: H * (.1 + Math.random() * .45),
         v: 42 + Math.random() * 30, fx: 0, fy: 0, ph: Math.random() * 6, vy: 0, fase: 0, rot: 0,
         // bater (rajada de batidas) ↔ planar (asas abertas, descendo de leve)
         bate: true, troca: 1 + Math.random(),
@@ -263,7 +325,7 @@
       });
       return cs.length ? cs[Math.floor(Math.random() * cs.length)] : null;
     }
-    function pontoPouso(c) { var r = c.card.getBoundingClientRect(); return r.width ? { x: r.left + c.cx * r.width, y: r.top - 11 } : null; }
+    function pontoPouso(c) { var r = c.card.getBoundingClientRect(); return r.width ? { x: r.left + c.cx * r.width, y: r.top - 13 } : null; }
 
     var mx = -9999, my = -9999, lx = innerWidth * .6, ly = innerHeight * .5, raf = 0, t0 = 0;
     function quadro(t, dt) {
@@ -319,11 +381,11 @@
         c.lado += (c.dir - c.lado) * Math.min(1, dt * 5);          // curva suave: passa de perfil a perfil
         var vel = c.v * (.4 + 1.1 * forca) * (.3 + .7 * Math.abs(c.lado));
         var vx = c.lado * vel, ang;
-        c.fase += dt * 6.283 * (2 + 8 * forca);
-        var rabo = Math.sin(c.fase) * (8 + 16 * forca);
+        c.fase += dt * 6.283 * (1.2 + 3.3 * forca);              // 1,2 a 4,5 batidas por segundo
+        var rabo = Math.sin(c.fase) * (10 + 14 * forca);
         if (c.pulo) {
-          vx = c.dir * c.v * 1.7; c.pulo.vy += 900 * dt; c.y += c.pulo.vy * dt;
-          ang = Math.atan2(c.pulo.vy, Math.abs(vx)) * 57.3; rabo = Math.sin(c.fase * 1.6) * 22;
+          vx = c.dir * (c.v * 1.6 + 150); c.pulo.vy += 900 * dt;   // salto em arco, não reto para cima c.y += c.pulo.vy * dt;
+          ang = Math.atan2(c.pulo.vy, Math.abs(vx)) * 57.3; rabo = Math.sin(c.fase * 1.4) * 24;
           if (c.pulo.vy > 0 && c.y > nivel(c.x, H)) {
             respingo(c.x, nivel(c.x, H)); marola(c.x, Math.min(16, c.pulo.vy * .022), 2); c.pulo = null; c.proxPulo = 8 + Math.random() * 14;
             for (var q = 0; q < 5; q++) bolhaAgua(c.x + (Math.random() - .5) * 24, c.y + 10 + Math.random() * 14, 1.5 + Math.random() * 2.5);
@@ -337,7 +399,7 @@
           c.vy = dt ? (c.y - y0) / dt : 0;
           ang = Math.max(-22, Math.min(22, Math.atan2(c.vy, Math.max(20, Math.abs(vx))) * 57.3));
           if (dt) { c.proxPulo -= dt; c.proxBolha -= dt; }
-          if (c.proxBolha <= 0) { c.proxBolha = 3 + Math.random() * 5; for (var b = 0; b < 2 + (Math.random() * 2 | 0); b++) bolhaAgua(c.x + c.lado * 24, c.y - 4 + b * 4, 1.2 + Math.random() * 1.8); }
+          if (c.proxBolha <= 0) { c.proxBolha = 3 + Math.random() * 5; for (var b = 0; b < 2 + (Math.random() * 2 | 0); b++) bolhaAgua(c.x + c.lado * 31, c.y - 2 + b * 4, 1.2 + Math.random() * 1.8); }
           if (c.proxPulo <= 0 && c.x > 90 && c.x < W - 90 && Math.abs(c.lado) > .9 && Math.abs(c.y - alvo) < 8) {
             c.y = nivel(c.x, H); c.pulo = { vy: -Math.sqrt(2 * 900 * (110 + Math.random() * H * .22)) }; respingo(c.x, c.y); marola(c.x, -9, 2);
           }
@@ -345,9 +407,19 @@
         c.x += vx * dt;
         if ((c.x < -70 && c.dir < 0) || (c.x > W + 70 && c.dir > 0)) c.dir = -c.dir; // dá a volta fora da tela
         var sx = Math.abs(c.lado) < .12 ? (c.lado < 0 ? -.12 : .12) : c.lado;  // de frente fica fininho
-        c.e.style.transform = 'translate3d(' + (c.x - 30).toFixed(1) + 'px,' + (c.y - 17).toFixed(1) + 'px,0) scaleX(' + sx.toFixed(2) + ') rotate(' + ang.toFixed(1) + 'deg)';
-        c.cauda.style.transform = 'rotate(' + rabo.toFixed(1) + 'deg)';
-        c.nad.style.transform = 'scaleY(' + (1 + Math.sin(c.fase + 1) * .12 * (0.4 + forca)).toFixed(3) + ')';
+        // onda pelo corpo: a cabeça guina de leve para um lado, o pedúnculo para o outro e o rabo atrasado, mais forte
+        var guina = -Math.sin(c.fase) * (2 + 2 * forca);
+        c.e.style.transform = 'translate3d(' + (c.x - 35).toFixed(1) + 'px,' + (c.y - 20).toFixed(1) + 'px,0) scaleX(' + sx.toFixed(2) + ') rotate(' + (ang + guina).toFixed(1) + 'deg)';
+        // partes articuladas: 30 vezes por segundo e só com o peixe na tela (cada mudança repinta o SVG)
+        if (dt && (c.x < -40 || c.x > W + 40 || t - (c.ultParte || 0) < 1 / 31)) return;
+        c.ultParte = t;
+        c.tras.style.transform = 'rotate(' + (rabo * .45).toFixed(1) + 'deg)';
+        c.cauda.style.transform = 'rotate(' + (Math.sin(c.fase - .9) * (14 + 16 * forca)).toFixed(1) + 'deg)';
+        // peitoral rema (rápida no deslize, colada no corpo na arrancada); dorsal e anal ondulam atrasadas
+        var rema = Math.sin(t * 5.5 + c.ph) * (1 - forca * .7);
+        c.peit.style.transform = 'rotate(' + (-8 + rema * 22).toFixed(1) + 'deg) scaleY(' + (.85 + .15 * Math.abs(rema)).toFixed(2) + ')';
+        c.dors.style.transform = 'skewX(' + (Math.sin(c.fase - 1.6) * 8).toFixed(1) + 'deg)';
+        c.anal.style.transform = 'skewX(' + (Math.sin(c.fase - 1.9) * -8).toFixed(1) + 'deg)';
       });
       // grama: balanço contínuo + rajada quando o mouse passa rápido perto do chão
       if (dt && my > H - 220 && pmx > -9000) rajada += Math.max(-1, Math.min(1, (mx - pmx) / 40)) * 3;
@@ -369,7 +441,7 @@
               var ond = Math.sin(t * 4 + c.ph) * Math.min(1, pd / 70) * 22 * dt;
               c.x += px / pd * Math.min(vv, pd) - py / pd * ond; c.y += py / pd * Math.min(vv, pd) + px / pd * ond;
             }
-            freq = pd > 60 ? 9 : 4; c.fase += dt * 6.283 * freq;
+            freq = pd > 60 ? 4 : 2.6; c.fase += dt * 6.283 * freq;
             abre = pd > 25 ? .2 + .8 * (.5 + .5 * Math.cos(c.fase)) : .9;   // chegando: asas abertas, planando
             alvoRot = (px >= 0 ? 1 : -1) * 12 * Math.min(1, pd / 80);
           } else { // pousada: acompanha o card; asas fechadas para cima, abrindo devagar de vez em quando
@@ -386,7 +458,7 @@
           if (dd < 170) { var ff = (1 - dd / 170) * 1100; c.fx += ex / dd * ff * dt; c.vy += ey / dd * ff * dt; c.bate = true; }
           c.fx *= Math.pow(0.2, dt);
           var bate = c.bate || c.st === 'saindo';
-          freq = bate ? 8 + (c.st === 'saindo' || dd < 170 ? 4 : 0) : 0;
+          freq = bate ? 4 + (c.st === 'saindo' || dd < 170 ? 1.5 : 0) : 0;
           if (bate) c.fase += dt * 6.283 * freq;
           // asa descendo (cos crescendo para o fechado) dá sustentação: a borboleta sobe a cada batida e cai planando
           var desce = Math.sin(c.fase);
@@ -400,10 +472,17 @@
           if (c.x < -160 || c.x > W + 160) { c.e.remove(); bichos.splice(k, 1); continue; }
         }
         c.rot += (alvoRot - c.rot) * Math.min(1, dt * 6);
-        var bob = c.st === 'pousada' ? 0 : -Math.sin(c.fase) * 2;
-        c.e.style.transform = 'translate3d(' + (c.x - 21).toFixed(1) + 'px,' + (c.y - 18 + bob).toFixed(1) + 'px,0) rotate(' + c.rot.toFixed(1) + 'deg)';
-        var asa = 'scaleX(' + abre.toFixed(3) + ')';
-        c.ae.style.transform = asa; c.ad.style.transform = asa;
+        var pousada = c.st === 'pousada', bob = pousada ? 0 : -Math.sin(c.fase) * 3;
+        c.e.style.transform = 'translate3d(' + (c.x - 28).toFixed(1) + 'px,' + (c.y - 23 + bob).toFixed(1) + 'px,0) rotate(' + c.rot.toFixed(1) + 'deg)';
+        // asa traseira acompanha a dianteira com atraso; a dianteira varre um pouco para a frente ao subir
+        var bat = !pousada && abre < .93, abreT = bat ? .15 + .85 * (.5 + .5 * Math.cos(c.fase - .55)) : abre;
+        var varre = bat ? Math.sin(c.fase) * 7 : 0, F = 'rotate(' + varre.toFixed(1) + 'deg) scaleX(' + abre.toFixed(3) + ')', T = 'scaleX(' + abreT.toFixed(3) + ')';
+        c.af[0].style.transform = c.af[1].style.transform = F; c.at[0].style.transform = c.at[1].style.transform = T;
+        // fechada, aparece o avesso da asa
+        var av = Math.max(0, Math.min(1, (.42 - Math.min(abre, abreT)) / .25)).toFixed(2);
+        for (var q = 0; q < c.av.length; q++) c.av[q].style.opacity = av;
+        c.ant.style.transform = 'rotate(' + (Math.sin(t * 2.3 + c.ph) * 4 + (bat ? Math.sin(c.fase + 1) * 3 : 0)).toFixed(1) + 'deg)';
+        c.abd.style.transform = 'rotate(' + (bat ? Math.sin(c.fase - .8) * 5 : Math.sin(t * 1.2 + c.ph) * 2).toFixed(1) + 'deg)';
       }
       // bolhas
       for (var i = 0; i < bs.length; i++) {
