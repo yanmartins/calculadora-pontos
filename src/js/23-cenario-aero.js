@@ -29,10 +29,35 @@
     var auroras = [['aero-aurora', .15, 0, 22, .26], ['aero-aurora a2', .24, 1.7, 30, .18], ['aero-aurora a3', .08, 3.1, 40, .12]].map(function (a) {
       return { e: el(a[0]), y: a[1], ph: a[2], per: a[3], h: a[4] }; // h = altura em fração da tela (CSS: 26/18/12vh)
     });
+    // faixas curvas de luz: SVG com um período por tela (largura 200vw) — deslizar uma tela fecha o laço sem emenda
+    var FITA_D = 'M0 150C200 40 400 40 600 150S1000 260 1200 150S1600 40 1800 150S2200 260 2400 150';
+    function fita(c1, c2, n) {
+      var id = 'fg' + c1.slice(1), ls = '';
+      for (var i = 0; i < n; i++) {
+        var k = 1 - i * .09, w = i === 2 ? 22 : i === 3 ? 9 : 1.2 + (i % 3);
+        ls += '<path d="' + FITA_D + '" transform="translate(0 ' + (150 * (1 - k) + i * 5).toFixed(1) + ') scale(1 ' + k.toFixed(2) + ')" stroke-width="' + w + '" opacity="' + (i === 2 ? .3 : i === 3 ? .45 : .95) + '"/>';
+      }
+      var d = document.createElement('div'); d.className = 'aero-fita'; cena.appendChild(d);
+      d.innerHTML = '<svg viewBox="0 0 2400 300" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" x2="1200" spreadMethod="repeat">' +
+        '<stop offset="0" stop-color="' + c1 + '" stop-opacity="0"/><stop offset=".35" stop-color="' + c1 + '" stop-opacity=".9"/><stop offset=".6" stop-color="' + c2 + '" stop-opacity=".8"/><stop offset="1" stop-color="' + c2 + '" stop-opacity="0"/></linearGradient></defs>' +
+        '<g fill="none" stroke="url(#' + id + ')" stroke-linecap="round">' + ls + '</g></svg>';
+      return d;
+    }
+    var fitas = [{ e: fita('#b8f56a', '#ffffff', 7), y: .24, v: 16, ph: 0 }, { e: fita('#7fe3ff', '#e9fff4', 6), y: .74, v: -11, ph: 2 }];
+    fitas[1].e.className += ' fb';
     var nuvens = [[.06, .7, 9], [.17, 1, 6], [.11, .55, 12]].map(function (n, i) {
       return { e: el('aero-nuvem'), y: n[0], s: n[1], v: n[2], x: (i * .41 + .15) % 1 };
     });
     var flares = [['f1', .35, 70], ['f2', .55, 26], ['f3', .8, 120], ['f4', 1.05, 44]].map(function (f) { return { e: el('aero-flare ' + f[0]), k: f[1], m: f[2] / 2 }; });
+    // partículas de luz (bokeh) que sobem devagar perto do sol, acendendo e apagando
+    var bokeh = [34, 16, 26, 12, 42, 20, 30, 14, 22].map(function (d, i) {
+      var e = el('aero-bokeh'); e.style.width = e.style.height = d + 'px';
+      return { e: e, r: d / 2, idade: 0, vida: 1, x: 0, y: 0, vx: 0, vy: 0, nasce: i * 1.3 };
+    });
+    function renasce(p, W, H) {
+      p.x = W * (.04 + Math.random() * .36); p.y = H * (.06 + Math.random() * .42);
+      p.vx = 3 + Math.random() * 9; p.vy = -(6 + Math.random() * 12); p.idade = 0; p.vida = 6 + Math.random() * 7;
+    }
     var TAM = [150, 64, 120, 80, 40, 100, 56, 90, 30], RAIO_MOUSE = 140;
     var bs = TAM.map(function (d, i) {
       var e = el('aero-bubble'); e.style.width = e.style.height = d + 'px';
@@ -54,13 +79,7 @@
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="' + alt + '"><defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs><path d="' + d + '" fill="url(#g)"/></svg>';
       return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
     }
-    var gramas = [[92, 46, '#3f9a22', '#9fe06a', 7, .9, 3], [66, 40, '#56b52e', '#c4f590', 23, 1.25, 4.5]].map(function (g, i) {
-      var e = el('aero-grama g' + (i + 1)); e.style.backgroundImage = folhas(g[0], g[1], g[2], g[3], g[4]); e.style.height = g[0] + 'px';
-      return { e: e, w: g[5], a: g[6], ph: i * 1.7 };
-    });
-    var rajada = 0, pmx = -9999;
-
-    // peixes e borboletas: passam de tempos em tempos (no máximo 2 juntos) e fogem do mouse
+    // peixes: nadam na água do rodapé e saltam de vez em quando; fogem do mouse
     var O = '#1e3a5f';
     var PEIXES = [
       ['#ffbf5e', '#ff6f0f', '#ff8a1f', '<path d="M24 5q-4 12 0 24M38 4.5q3 12.5 0 25" stroke="#fff" stroke-width="4.5" fill="none"/><path d="M24 5q-4 12 0 24M38 4.5q3 12.5 0 25" stroke="' + O + '" stroke-width=".8" fill="none" opacity=".5"/>'],
@@ -73,6 +92,30 @@
         '<ellipse cx="33" cy="17" rx="23" ry="12.5" fill="url(#pb)" stroke="' + O + '" stroke-width="1"/>' + p[3] +
         '<ellipse cx="33" cy="11" rx="15" ry="4" fill="#fff" opacity=".45"/><circle cx="48" cy="14" r="3.2" fill="#fff" stroke="' + O + '" stroke-width=".8"/><circle cx="49" cy="14" r="1.6" fill="' + O + '"/></svg>';
     });
+    // água no rodapé (atrás da grama): onda em SVG repetida na horizontal; as camadas deslizam em sentidos opostos
+    function onda(c1, c2, a) {
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="40"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
+        '<path d="M0 ' + (20 - a) + 'Q60 ' + (20 - 3 * a) + ' 120 ' + (20 - a) + 'T240 ' + (20 - a) + 'V40H0Z" fill="url(#w)"/>' +
+        '<path d="M0 ' + (20 - a) + 'Q60 ' + (20 - 3 * a) + ' 120 ' + (20 - a) + 'T240 ' + (20 - a) + '" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2"/></svg>';
+      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '") 0 0 / 240px 40px, linear-gradient(180deg, ' + c2 + ', #1f8fd6 70%, #1272c2) 0 39px / 100% calc(100% - 39px)';
+    }
+    var aguas = [['#9be3ff', '#5cc4f2', 5, 22, ''], ['#d4f5ff', '#8fd8f7', 3.5, -15, ' w2']].map(function (a) {
+      var e = el('aero-agua' + a[4]); e.style.background = onda(a[0], a[1], a[2]); e.style.backgroundRepeat = 'repeat-x, no-repeat';
+      return { e: e, v: a[3] };
+    });
+    aguas.reverse().forEach(function (a) { cena.appendChild(a.e); }); // a camada clara fica atrás
+    var AGUA = 128; // altura da linha d'água acima do rodapé
+    var cardume = [0, 1, 2].map(function (i) {
+      var e = el('aero-peixe fundo'); e.innerHTML = PEIXES[i].replace(/\b(pb)\b/g, '$1f' + i);
+      return { e: e, x: innerWidth * (.15 + i * .3), dir: i % 2 ? -1 : 1, v: 35 + i * 12, prof: 34 + i * 22, y: 0, ph: i * 2.1, fx: 0,
+        pulo: null, proxPulo: 5 + i * 6 + Math.random() * 6 };
+    });
+    var gramas = [[92, 46, '#3f9a22', '#9fe06a', 7, .9, 3], [66, 40, '#56b52e', '#c4f590', 23, 1.25, 4.5]].map(function (g, i) {
+      var e = el('aero-grama g' + (i + 1)); e.style.backgroundImage = folhas(g[0], g[1], g[2], g[3], g[4]); e.style.height = g[0] + 'px';
+      return { e: e, w: g[5], a: g[6], ph: i * 1.7 };
+    });
+    var rajada = 0, pmx = -9999;
+
     var BORBOLETAS = [['#a8e4ff', '#1567d6', '#0b2f6b'], ['#ffd08a', '#ff8a12', '#3a1a00']].map(function (c) {
       var asa = '<path d="M21 17C14 2 2 2 3 10s9 9 18 7z" fill="url(#ba)" stroke="' + c[2] + '" stroke-width="1.6"/><path d="M21 19C12 20 6 26 9 31s10-4 12-12z" fill="url(#ba)" stroke="' + c[2] + '" stroke-width="1.6"/>' +
         '<circle cx="7" cy="8" r="1.3" fill="#fff"/><circle cx="10" cy="28" r="1" fill="#fff"/>';
@@ -85,7 +128,7 @@
     var ceu = document.createElement('div'); ceu.className = 'aero-pouso'; ceu.setAttribute('aria-hidden', 'true');
     document.body.appendChild(ceu);
     function novoBicho(W, H) {
-      var peixe = Math.random() < .55, dir = Math.random() < .5 ? 1 : -1, e = document.createElement('div');
+      var peixe = false, dir = Math.random() < .5 ? 1 : -1, e = document.createElement('div');
       e.className = peixe ? 'aero-peixe' : 'aero-borboleta'; (peixe ? cena : ceu).appendChild(e);
       var lista = peixe ? PEIXES : BORBOLETAS; e.innerHTML = lista[Math.floor(Math.random() * lista.length)].replace(/\b(pb|ba)\b/g, '$1' + (++seq)); // ids de degradê únicos por bicho
       bichos.push({ e: e, peixe: peixe, dir: dir, x: dir > 0 ? -90 : W + 90, y: H * (peixe ? .5 + Math.random() * .38 : .1 + Math.random() * .45),
@@ -122,12 +165,51 @@
         if (n.x >= 1) n.x -= 1;
         tr(n.e, n.x * (W + larg) - larg, n.y * H + Math.sin(t * .2 + n.y * 40) * 4, n.s);
       });
+      // faixas de luz: deslizam e ondulam de leve
+      fitas.forEach(function (f) {
+        var x = ((t * f.v) % W + W) % W;
+        tr(f.e, -x, f.y * H - H * .17 + Math.sin(t * .23 + f.ph) * 16, 1, 1 + Math.sin(t * .31 + f.ph) * .18);
+      });
+      // partículas de luz: sobem perto do sol acendendo e apagando
+      bokeh.forEach(function (p) {
+        if (p.nasce > 0) { p.nasce -= dt; if (p.nasce > 0 || !dt) { p.e.style.opacity = 0; return; } renasce(p, W, H); }
+        p.idade += dt; if (p.idade >= p.vida) renasce(p, W, H);
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.e.style.opacity = (Math.sin(Math.PI * p.idade / p.vida) * .9).toFixed(2);
+        tr(p.e, p.x - p.r, p.y - p.r);
+      });
+      // água: as ondas deslizam (240 px = um período do desenho)
+      aguas.forEach(function (a) { tr(a.e, -(((t * a.v) % 240) + 240) % 240, 0); });
+      // peixes: nadam na água; de tempos em tempos saltam num arco e voltam com respingo
+      var sup = H - AGUA + 12;
+      cardume.forEach(function (c) {
+        var ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1;
+        if (dd < 150) c.fx += ex / dd * (1 - dd / 150) * 900 * dt;
+        c.fx *= Math.pow(0.2, dt);
+        var vx = c.dir * c.v + c.fx, ang = Math.sin(t * 9 + c.ph) * 5;
+        if (c.pulo) {
+          vx *= 1.5; c.pulo.vy += 900 * dt; c.y += c.pulo.vy * dt;
+          ang = Math.atan2(c.pulo.vy, Math.abs(vx)) * 57.3;
+          if (c.pulo.vy > 0 && c.y > sup) { respingo(c.x, sup); c.pulo = null; c.proxPulo = 8 + Math.random() * 14; }
+        } else {
+          var alvo = H - c.prof + Math.sin(t * 1.1 + c.ph) * 5;
+          c.y = dt ? c.y + (alvo - c.y) * Math.min(1, dt * 2.5) : alvo;
+          if (dt) c.proxPulo -= dt;
+          if (c.proxPulo <= 0 && c.x > 90 && c.x < W - 90 && Math.abs(c.y - alvo) < 6) {
+            c.y = sup; c.pulo = { vy: -Math.sqrt(2 * 900 * (110 + Math.random() * H * .22)) }; respingo(c.x, sup);
+          }
+        }
+        c.x += vx * dt;
+        if ((c.x < -70 && c.dir < 0) || (c.x > W + 70 && c.dir > 0)) c.dir = -c.dir; // dá a volta fora da tela
+        var lado = vx >= 0 ? 1 : -1;
+        c.e.style.transform = 'translate3d(' + (c.x - 30).toFixed(1) + 'px,' + (c.y - 17).toFixed(1) + 'px,0) scaleX(' + lado + ') rotate(' + ang.toFixed(1) + 'deg)';
+      });
       // grama: balanço contínuo + rajada quando o mouse passa rápido perto do chão
       if (dt && my > H - 220 && pmx > -9000) rajada += Math.max(-1, Math.min(1, (mx - pmx) / 40)) * 3;
       pmx = mx; rajada = Math.max(-10, Math.min(10, rajada)) * Math.pow(0.25, dt);
       gramas.forEach(function (g) { g.e.style.transform = 'skewX(' + (Math.sin(t * g.w + g.ph) * g.a + Math.sin(t * g.w * 2.3) * g.a * .3 - rajada * (g.w)).toFixed(2) + 'deg)'; });
       // peixes e borboletas
-      if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2) novoBicho(W, H); proxBicho = 12 + Math.random() * 18; } }
+      if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2) novoBicho(W, H); proxBicho = 10 + Math.random() * 14; } }
       for (var k = bichos.length - 1; k >= 0; k--) {
         var c = bichos[k], ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1, lado;
         if (!c.peixe && c.st !== 'voo' && c.st !== 'saindo') {
@@ -185,6 +267,86 @@
       quadro(ts / 1000, dt);
     }
 
+    // respingo: anel achatado na linha d'água + gotinhas pulando
+    function respingo(x, y) {
+      if (!raf) return;
+      var o = el('aero-respingo'); o.style.setProperty('--x', x + 'px'); o.style.setProperty('--y', y + 'px');
+      o.addEventListener('animationend', function () { o.remove(); });
+      for (var i = 0; i < 4; i++) {
+        var g = el('aero-gotinha'); g.style.setProperty('--x', x + 'px'); g.style.setProperty('--y', y + 'px');
+        g.style.setProperty('--dx', ((i - 1.5) * 16 + (Math.random() - .5) * 8).toFixed(0) + 'px'); g.style.setProperty('--dy', (22 + Math.random() * 26).toFixed(0) + 'px');
+        g.addEventListener('animationend', function () { this.remove(); });
+      }
+    }
+
+    // gotas d'água no vidro dos cards (posições fixas por card, perto das bordas); de vez em quando uma escorre
+    var gotas = [];
+    [].forEach.call(document.querySelectorAll('.card:not(.page-back-bar)'), function (card, ci) {
+      var r = ci * 7919 + 13, box = document.createElement('div');
+      function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
+      box.className = 'aero-gotas'; box.setAttribute('aria-hidden', 'true');
+      var n = 2 + Math.floor(rnd() * 3);
+      for (var i = 0; i < n; i++) {
+        var g = document.createElement('i'), canto = rnd() < .65;
+        g.style.setProperty('--s', (5 + rnd() * 7).toFixed(1) + 'px');
+        g.style.left = (canto ? 86 + rnd() * 11 : 2 + rnd() * 10).toFixed(1) + '%';
+        g.style.top = canto ? (6 + rnd() * 34).toFixed(0) + 'px' : (55 + rnd() * 40).toFixed(0) + '%';
+        box.appendChild(g); gotas.push(g);
+        g.addEventListener('animationend', function () {
+          if (this.classList.contains('escorre')) { this.classList.remove('escorre'); this.classList.add('volta'); }
+          else this.classList.remove('volta');
+        });
+      }
+      card.appendChild(box);
+    });
+    function escorre() {
+      if (!raf) return;
+      var vis = gotas.filter(function (g) {
+        if (g.classList.contains('escorre') || g.classList.contains('volta')) return false;
+        var r = g.getBoundingClientRect(); return r.width > 0 && r.top > 0 && r.bottom < innerHeight;
+      });
+      if (vis.length) vis[Math.floor(Math.random() * vis.length)].classList.add('escorre');
+    }
+
+    // brilho que segue o mouse (como o "hot-track" do Windows 7): o card e o botão sob o ponteiro
+    // recebem a posição em --mx/--my; o CSS desenha um halo ali. Um ajuste por quadro, no máximo.
+    var QUENTE = '.dash-tile, .cal-stat, .punch-slot, .btn-primary, .btn-add, .btn-config, .theme-btn, .nav-pill';
+    var quentes = [], evQ = null, rafQ = 0;
+    function marca(alvos, e) {
+      quentes.forEach(function (q) { if (alvos.indexOf(q) < 0) { q.style.removeProperty('--mx'); q.style.removeProperty('--my'); } });
+      alvos.forEach(function (q) {
+        var r = q.getBoundingClientRect();
+        q.style.setProperty('--mx', (e.clientX - r.left).toFixed(0) + 'px'); q.style.setProperty('--my', (e.clientY - r.top).toFixed(0) + 'px');
+      });
+      quentes = alvos;
+    }
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch' || html.getAttribute('data-theme') !== 'aero') return;
+      evQ = e;
+      if (!rafQ) rafQ = requestAnimationFrame(function () {
+        rafQ = 0; var t = evQ.target, alvos = [];
+        if (t && t.closest) {
+          var a = t.closest(QUENTE), c = t.closest('.card:not(.page-back-bar)');
+          if (a) alvos.push(a); if (c) alvos.push(c);
+        }
+        marca(alvos, evQ);
+      });
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', function () { marca([], {}); });
+
+    // barra de progresso gel enquanto sincroniza com o Ícarus (o botão ganha .spinning)
+    var prog = document.createElement('div'); prog.className = 'aero-progresso'; prog.setAttribute('aria-hidden', 'true');
+    prog.innerHTML = '<i></i>'; document.body.appendChild(prog);
+    var bSync = document.getElementById('btnIcarusSync');
+    if (bSync) new MutationObserver(function () {
+      var on = bSync.classList.contains('spinning');
+      if (on) {
+        var bolha = bSync.closest('.hdr-bubble') || bSync, r = bolha.getBoundingClientRect();
+        prog.style.top = (r.bottom + 8) + 'px'; prog.style.left = Math.max(8, Math.min(innerWidth - 178, r.right - 170)) + 'px';
+      }
+      html.classList.toggle('aero-sinc', on);
+    }).observe(bSync, { attributes: true, attributeFilter: ['class'] });
+
     // ondinha ao clicar no fundo (fora de cards, botões, campos e barras) — empurra as bolhas perto
     document.addEventListener('pointerdown', function (e) {
       if (html.getAttribute('data-theme') !== 'aero' || reduz.matches || e.button > 0) return;
@@ -205,7 +367,7 @@
     var GRAF = '.rr, .ch-ring, .ch-line-plot svg, .ch-bars-plot, .ch-saldo-bar, .ch-stack, .ch-dumb-plot';
     var MARCAS_SVG = '.rr-seg:not(.zero), .rr-mval:not(.zero), .ch-ring-val:not(.zero), .ch-ring-extra:not(.zero), .ch-stroke, .ch-area';
     var MARCAS = '.ch-bar:not(.fut), .ch-saldo-fill, .ch-stack i, .ch-dumb-bar';
-    var NS = 'http://www.w3.org/2000/svg', shineT = 0, vez = 0, gseq = 0;
+    var NS = 'http://www.w3.org/2000/svg', shineT = 0, gotaT = 0, vez = 0, gseq = 0;
     function visiveis(sel) {
       return [].filter.call(document.querySelectorAll(sel), function (x) {
         var r = x.getBoundingClientRect();
@@ -286,8 +448,8 @@
 
     function sync() {
       var on = html.getAttribute('data-theme') === 'aero' && !document.hidden && !reduz.matches;
-      if (on && !raf) { t0 = 0; raf = requestAnimationFrame(passo); shineT = setInterval(brilho, 7000); }
-      else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; clearInterval(shineT); }
+      if (on && !raf) { t0 = 0; raf = requestAnimationFrame(passo); shineT = setInterval(brilho, 7000); gotaT = setInterval(escorre, 9000); }
+      else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; clearInterval(shineT); clearInterval(gotaT); }
       if (!on && html.getAttribute('data-theme') === 'aero') quadro(0, 0); // parado, mas no lugar
     }
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-theme', 'class'] });
