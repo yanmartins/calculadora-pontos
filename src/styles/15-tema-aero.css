@@ -74,20 +74,52 @@
       /* colina de grama com brilho */
       radial-gradient(ellipse 70% 30% at 30% 112%, #b9f07a 0%, #6fcf3d 38%, rgba(79,183,46,.0) 72%),
       radial-gradient(ellipse 60% 26% at 85% 110%, #a4e86a 0%, #4fb72e 40%, rgba(79,183,46,0) 72%),
-      /* aurora / faixa de luz atravessando o céu */
-      radial-gradient(ellipse 90% 14% at 40% 38%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
-      radial-gradient(ellipse 60% 10% at 70% 46%, rgba(190,255,230,.45), rgba(190,255,230,0) 70%),
-      /* sol */
-      radial-gradient(circle at 12% 4%, rgba(255,255,255,.95) 0, rgba(255,255,240,.6) 10%, rgba(255,255,255,0) 32%),
       /* céu */
       linear-gradient(180deg, oklch(0.671 0.136 var(--aero-h)) 0%, oklch(0.783 0.107 calc(var(--aero-h) - 7)) 30%, oklch(0.899 0.061 calc(var(--aero-h) - 10)) 62%, oklch(0.969 0.019 calc(var(--aero-h) - 14)) 100%);
   }
 
-  /* ===== bolhas vivas (src/js/23-bolhas-aero.js): flutuam e fogem do mouse ===== */
-  .aero-bubbles { display: none; }
-  [data-theme="aero"] .aero-bubbles { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-  .aero-bubble { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform;
+  /* ===== cenário vivo (src/js/23-cenario-aero.js) =====
+     sol + reflexo de lente que segue o mouse, faixas de aurora ondulando, nuvens de vidro,
+     bolhas que fogem do mouse e ondinha no clique. Tudo posicionado só por transform. */
+  .aero-cena { display: none; }
+  [data-theme="aero"] .aero-cena { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .aero-lente { display: none; }
+  [data-theme="aero"] .aero-lente { display: block; position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; opacity: .7; }
+  .aero-cena > *, .aero-lente > * { position: absolute; left: 0; top: 0; will-change: transform; }
+  .aero-sol { width: 760px; height: 760px; margin: -380px 0 0 -380px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,255,255,.95) 0, rgba(255,255,240,.62) 28%, rgba(255,255,255,.18) 62%, rgba(255,255,255,0) 100%); }
+  .aero-flare { border-radius: 50%; mix-blend-mode: screen; }
+  .aero-flare.f1 { width: 70px; height: 70px; background: radial-gradient(closest-side, rgba(255,255,255,0) 55%, rgba(200,255,240,.7) 82%, rgba(255,255,255,0)); }
+  .aero-flare.f2 { width: 26px; height: 26px; background: radial-gradient(closest-side, rgba(255,255,255,.85), rgba(255,255,255,0)); }
+  .aero-flare.f3 { width: 120px; height: 120px; background: radial-gradient(closest-side, oklch(0.9 0.08 calc(var(--aero-h) - 30) / .3) 0, oklch(0.92 0.09 calc(var(--aero-h) - 30) / .45) 70%, rgba(255,255,255,0)); }
+  .aero-flare.f4 { width: 44px; height: 44px; clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+    background: radial-gradient(closest-side, rgba(255,245,210,.55), rgba(255,245,210,.22)); }
+  .aero-aurora { width: 150vw; height: 26vh; margin-left: -25vw; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,255,255,.6), rgba(255,255,255,.2) 55%, rgba(255,255,255,0)); }
+  .aero-aurora.a2 { height: 18vh; background: radial-gradient(closest-side, rgba(190,255,230,.5), rgba(190,255,230,.15) 55%, rgba(190,255,230,0)); }
+  .aero-aurora.a3 { height: 12vh; background: radial-gradient(closest-side, oklch(0.95 0.06 calc(var(--aero-h) - 40) / .45), rgba(255,255,255,0)); }
+  .aero-nuvem { width: 240px; height: 96px;
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.95) 55%, rgba(255,255,255,0)) 4% 78% / 40% 62% no-repeat,
+      radial-gradient(closest-side, rgba(255,255,255,.98) 58%, rgba(255,255,255,0)) 42% 20% / 46% 92% no-repeat,
+      radial-gradient(closest-side, rgba(255,255,255,.95) 55%, rgba(255,255,255,0)) 90% 70% / 38% 66% no-repeat,
+      radial-gradient(closest-side, oklch(0.93 0.03 var(--aero-h) / .95) 55%, rgba(255,255,255,0)) 50% 96% / 92% 48% no-repeat;
+    filter: drop-shadow(0 6px 10px oklch(0.45 0.1 var(--aero-h) / .12)); }
+  .aero-bubble { border-radius: 50%;
     background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.18) 20%, oklch(0.9 0.05 calc(var(--aero-h) - 15) / .10) 52%, rgba(255,255,255,.6) 66%, transparent 70%); }
+  .aero-onda { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
+    box-shadow: 0 0 0 1px oklch(0.6 0.12 var(--aero-h) / .25), inset 0 0 12px rgba(255,255,255,.6);
+    animation: aero-onda 1.1s cubic-bezier(.1, .6, .3, 1) forwards; }
+  .aero-onda.o2 { animation-delay: .15s; opacity: 0; }
+  @keyframes aero-onda { from { transform: translate(var(--x), var(--y)) scale(.2); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(9); opacity: 0; } }
+
+  /* ===== brilho que atravessa os botões gel de tempos em tempos ===== */
+  [data-theme="aero"] .brand, [data-theme="aero"] .clock { position: relative; overflow: hidden; }
+  .aero-shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 1; }
+  .aero-shine::before { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%;
+    background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 100%);
+    transform: translateX(-120%) skewX(-18deg); animation: aero-shine .9s cubic-bezier(.4, 0, .2, 1) forwards; }
+  @keyframes aero-shine { to { transform: translateX(330%) skewX(-18deg); } }
 
   /* ===== cards de vidro: borda clara, brilho no topo, sombra azulada ===== */
   [data-theme="aero"] .card:not(.page-back-bar) {
