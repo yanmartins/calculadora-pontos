@@ -1,0 +1,30 @@
+  /* ============================================================
+     MOVIMENTO ENTRE TELAS (M3 Expressive, nível moderado)
+     - troca de aba: os cards da nova tela entram deslizando do lado da aba
+       escolhida (data-vt no <html>, definido no switchPage), em cascata (--i)
+     - sem View Transitions: a "foto" da página inteira distorcia quando as
+       abas têm alturas diferentes e cobria o relógio/barra inferior
+     ============================================================ */
+  @keyframes page-in-r { from { opacity: 0; transform: translateX(48px); } }
+  @keyframes page-in-l { from { opacity: 0; transform: translateX(-48px); } }
+  html[data-vt="fwd"] .card[data-page].page-active { animation-name: page-in-r; }
+  html[data-vt="back"] .card[data-page].page-active { animation-name: page-in-l; }
+  .card[data-page].page-active { animation-delay: calc(var(--i, 0) * 50ms); }
+
+  /* ============================================================
+     TELAS GRANDES (M3: Large ≥ 1200px) — duas colunas e largura limitada
+     Cards marcados com .lg-half ficam lado a lado; os de tabela larga
+     (Registro, Banco, Projeção, Espelho) seguem na largura toda.
+     ============================================================ */
+  @media (min-width: 1200px) {
+    .app { max-width: 1440px; }
+    .card-grid > .card.lg-half { flex-basis: calc(50% - 9px); }
+    /* colapsado não estica até a altura do vizinho aberto */
+    .card-grid > .card.collapsible:not(.open) { align-self: flex-start; }
+  }
+
+  /* o deslize lateral não pode criar rolagem horizontal */
+  html, body { overflow-x: clip; }
+
+  /* cards abaixo da dobra na troca de aba: aparecem direto (ver applyPage) */
+  .card[data-page].page-active.no-enter { animation: none; }
