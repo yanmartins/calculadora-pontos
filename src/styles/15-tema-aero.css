@@ -43,8 +43,10 @@
   }
   [data-theme="aero"] body {
     background: var(--ground);
-    font-family: 'Frutiger', 'Frutiger LT Std', 'Segoe UI', 'Myriad Pro', 'Ubuntu', 'Trebuchet MS', 'Lucida Grande', 'Roboto Flex', sans-serif;
+    font-family: 'Nunito', 'Frutiger', 'Segoe UI', 'Myriad Pro', 'Trebuchet MS', sans-serif;
   }
+  /* números também arredondados (Nunito tem algarismos tabulares) */
+  [data-theme="aero"] { --mono: 'Nunito', 'Segoe UI', sans-serif; }
 
   /* ===== cenário: céu, sol, aurora, bolhas e colina de grama (camada fixa única) ===== */
   [data-theme="aero"] body::before {
@@ -73,11 +75,6 @@
     background: linear-gradient(180deg, rgba(255,255,255,.95) 0, rgba(255,255,255,0) 58px), var(--surface);
     border: 1px solid rgba(255,255,255,.95);
     outline: 1px solid rgba(80,160,215,.35); outline-offset: 0;
-  }
-  [data-theme="aero"] .card-ico {
-    border: 1px solid rgba(0,90,150,.25); border-radius: 50%;
-    background: var(--aero-gloss), radial-gradient(circle at 50% 100%, var(--raised), #fff);
-    box-shadow: 0 1px 3px rgba(0,70,120,.2);
   }
 
   /* ===== botões "gel" ===== */
@@ -115,6 +112,40 @@
     border: 1px solid rgba(255,255,255,.95);
     box-shadow: inset 0 1px 0 #fff, 0 -2px 18px rgba(0,80,140,.18);
   }
+
+  /* ===== relógio do topo: cápsula de vidro com algarismos em gel ===== */
+  [data-theme="aero"] .clock {
+    display: table; position: relative; padding: 0 30px 4px; margin: 2px auto 4px; border-radius: 999px;
+    font-weight: 900; letter-spacing: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.45) 49%, rgba(255,255,255,.18) 50%, rgba(255,255,255,.4) 100%);
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -6px 14px rgba(120,200,255,.35), 0 4px 18px rgba(0,80,150,.25), 0 0 0 1px rgba(60,150,215,.35);
+  }
+  [data-theme="aero"] .clock .od {
+    background: linear-gradient(180deg, #a6e4ff 0%, #2ea8ea 47%, #0062a8 52%, #004a86 82%, #1680c6 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  }
+  [data-theme="aero"] #clockMain, [data-theme="aero"] #clockSec {
+    display: inline-block; filter: drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 2px 2px rgba(0,50,100,.35));
+  }
+  [data-theme="aero"] .clock-sec { font-weight: 800; }
+  [data-theme="aero"] .timer { color: #0b3a5c; text-shadow: 0 1px 0 rgba(255,255,255,.8); font-weight: 700; }
+
+  /* ===== ícones no jeito do Windows XP: cheios, coloridos com brilho, contorno escuro e sombra ===== */
+  [data-theme="aero"] .ms {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    background: linear-gradient(180deg, color-mix(in srgb, currentColor 18%, #fff) 0%, color-mix(in srgb, currentColor 62%, #fff) 38%, currentColor 72%, color-mix(in srgb, currentColor 78%, #000) 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: .045em color-mix(in srgb, currentColor 45%, #001020);
+    filter: drop-shadow(0 1px 1px rgba(0,40,80,.35));
+  }
+  /* dentro de botões gel o ícone segue branco, só com sombra */
+  [data-theme="aero"] :is(.btn-primary, .btn-add, .brand, .btn-config.active) .ms {
+    background: none; -webkit-text-fill-color: currentColor; -webkit-text-stroke: 0; filter: drop-shadow(0 1px 1px rgba(0,50,90,.5));
+  }
+  /* ícone do card solto, grande, como os ícones do XP (sem a bolha) */
+  [data-theme="aero"] .card-ico, [data-theme="aero"] .card.collapsible.open .card-ico { background: none !important; border: none; box-shadow: none; border-radius: 0; animation: none; } /* !important: as regras por #id do 02-cards */
+  [data-theme="aero"] .card-ico .ms { font-size: 32px; }
 
   /* a cor do tema não vale no Aero */
   [data-theme="aero"] .config-row:has(.accent-switcher) { display: none; }
