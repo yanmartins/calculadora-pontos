@@ -6,7 +6,7 @@
   .dialog { width: 100%; max-width: 360px; background: var(--surface); border-radius: var(--r-xl); padding: 24px;
     box-shadow: var(--shadow-hover); text-align: center; animation: dialog-in .35s var(--spring); }
   @keyframes dialog-in { from { opacity: 0; transform: scale(.85) translateY(12px); } }
-  .dialog-ico { font-size: 28px; color: var(--on-accent-c); background: var(--accent-soft); width: 56px; height: 56px;
+  .ms.dialog-ico { font-size: 28px; color: var(--on-accent-c); background: var(--accent-soft); width: 56px; height: 56px;
     display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-full); margin-bottom: 12px;
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
   .dialog-title { font-size: 1.3rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }

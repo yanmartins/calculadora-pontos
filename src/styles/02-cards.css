@@ -53,11 +53,11 @@
   /* ===== ARRASTAR CARDS (reordenar; soltar na borda esq/dir = lado a lado) ===== */
   /* metade do grid: -10px cobre o maior gap usado (18px em >=680px); sozinho na linha, o flex-grow devolve a largura total */
   .card.w-half { flex-basis: calc(50% - 10px); min-width: min(100%, 300px); }
-  .drag-handle { color: var(--text-3); font-size: 20px; cursor: grab; opacity: 0; margin-left: 2px; border-radius: var(--r-full); padding: 2px; transition: opacity .2s, color .2s; }
+  .ms.drag-handle { color: var(--text-3); font-size: 20px; cursor: grab; opacity: 0; margin-left: 2px; border-radius: var(--r-full); padding: 2px; transition: opacity .2s, color .2s; }
   .drag-handle:active { cursor: grabbing; }
   .card:hover .drag-handle { opacity: 1; }
   .drag-handle:hover { color: var(--accent); }
-  @media (hover: none) { .drag-handle { display: none; } } /* sem HTML5 dnd no touch */
+  @media (hover: none) { .ms.drag-handle { display: none; } } /* sem HTML5 dnd no touch */
   .card.dragging { opacity: .45; }
   /* indicador de onde o card vai cair (barra na borda do alvo) */
   .card.drop-top    { box-shadow: inset 0 4px 0 0 var(--accent), var(--shadow); }

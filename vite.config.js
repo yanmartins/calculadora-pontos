@@ -47,8 +47,10 @@ function pontosApp() {
         if (isBuild) js = (await minifyJs(js, { compress: true, mangle: true })).code;
         // ícone embutido como data URI (o Vite não inlina o href de <link rel=icon>)
         const icon = 'data:image/svg+xml;base64,' + readFileSync(resolve(SRC, 'icon.svg')).toString('base64');
+        const touchIcon = 'data:image/png;base64,' + readFileSync(resolve(SRC, 'icon-192.png')).toString('base64');
         return expandIncludes(html)
           .replaceAll('href="./icon.svg"', `href="${icon}"`)
+          .replaceAll('href="./icon-192.png"', `href="${touchIcon}"`)
           .replace('<!-- @app-script -->', () => `<script>${js}</script>` + (isBuild ? '' : devIconCheck()));
       },
     },

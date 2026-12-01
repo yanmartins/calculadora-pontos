@@ -43,11 +43,11 @@
   punchRow.addEventListener('input', function(){ punchesDate=toStr(new Date()); render(); });
   punchRow.addEventListener('change', function(e){ if(e.target.tagName==='INPUT') punchEdited(e.target); renderProjection(); });
   // tocar num slot vazio bate o ponto com a hora atual (ajustável em seguida)
-  punchRow.addEventListener('focusin', function(e){
+  punchRow.addEventListener('focus', function(e){
     var t=e.target;
     if(t.tagName==='INPUT') t.dataset.orig=t.value;
     if(t.tagName==='INPUT'&&!t.value){ t.value=nowTimeStr(); punchesDate=toStr(new Date()); render(); renderProjection(); }
-  });
+  }, true);
 
   // versões antigas (servidas pelo abrir-app) registravam um service worker; o arquivo único não usa mais
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

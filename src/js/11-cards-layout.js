@@ -76,14 +76,17 @@
       h.setAttribute('aria-hidden', 'true');
       h.addEventListener('click', function (e) { e.stopPropagation(); }); // clique na alça não colapsa o card
       // draggable só enquanto o mouse está na alça: não interfere na seleção/inputs do card
-      h.addEventListener('mousedown', function () { card.draggable = true; });
+      h.addEventListener('mousedown', function () {
+        card.draggable = true;
+        document.addEventListener('mouseup', function () { if (dragCard !== card) card.draggable = false; }, { once: true });
+      });
       head.appendChild(h);
 
       card.addEventListener('dragstart', function (e) {
         dragCard = card;
         card.classList.add('dragging');
         e.dataTransfer.effectAllowed = 'move';
-        try { e.dataTransfer.setData('text/plain', card.id); } catch (err) {}
+        try { e.dataTransfer.setData('application/x-calc-card', card.id); } catch (err) {}
       });
       card.addEventListener('dragend', function () {
         card.classList.remove('dragging');
