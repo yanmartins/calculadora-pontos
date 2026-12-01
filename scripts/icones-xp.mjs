@@ -1,4 +1,5 @@
-// Ícones multicoloridos estilo Windows XP para o tema Frutiger Aero.
+// Ícones multicoloridos estilo Windows XP para o tema Frutiger Aero: cores chapadas, contorno escuro
+// e sem antialiasing (crispEdges) — o leve serrilhado de pixel dos ícones do XP.
 // Gera src/styles/16-icones-xp.css com cada ícone como SVG embutido (data URI).
 // Rode de novo (npm run icons-xp) depois de mexer num desenho. O build não depende disto.
 //
@@ -8,16 +9,16 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const O = '#1e3a5f'; // contorno escuro, marca do XP
-const G = {
-  gB: ['#d6f0ff', '#5aaef0', '#1360b8'], gG: ['#e4fbb8', '#74c93e', '#2c8512'], gR: ['#ffc2b3', '#ea4a33', '#a3160a'],
-  gY: ['#fff7c2', '#ffd53d', '#d98e00'], gO: ['#ffe0b0', '#ff9c2e', '#c45a00'], gW: ['#ffffff', '#f2f6fb', '#d9e3ee'],
-  gS: ['#ffffff', '#cbd5e1', '#7f8fa6'], gP: ['#ffe0ee', '#ff9cc8', '#d6488a'], gBr: ['#f0c48e', '#b8742f', '#7a4212'],
-  gT: ['#e8fbff', '#9fe0f5', '#4aa8d0'], gK: ['#ffffff', '#ffe2c8', '#f0a878'],
+const G = { // planos: só um leve degradê de 2 tons, como o XP (sem reflexo de vidro)
+  gB: ['#6fb6f2', '#2f7fd6'], gG: ['#8fd25a', '#4ea52a'], gR: ['#f2705a', '#cf3420'],
+  gY: ['#ffe066', '#f5b800'], gO: ['#ffb04d', '#ee8410'], gW: ['#ffffff', '#e8eef5'],
+  gS: ['#e6ebf1', '#a9b6c6'], gP: ['#ffb6d6', '#f07cb0'], gBr: ['#cf8f4c', '#9c5a22'],
+  gT: ['#d9f3ff', '#a8dcf2'], gK: ['#ffe0c4', '#f3bb8c'],
 };
 function defs(body) {
   const used = Object.keys(G).filter((k) => body.includes(`url(#${k})`));
   return (used.length || body.includes('#hl') ? '<defs>' : '') +
-    used.map((k) => `<linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${G[k][0]}"/><stop offset=".55" stop-color="${G[k][1]}"/><stop offset="1" stop-color="${G[k][2]}"/></linearGradient>`).join('') +
+    used.map((k) => `<linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${G[k][0]}"/><stop offset="1" stop-color="${G[k][1]}"/></linearGradient>`).join('') +
     (body.includes('#hl') ? '<linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' : '') +
     (used.length || body.includes('#hl') ? '</defs>' : '');
 }
@@ -104,13 +105,15 @@ const ICONES = {
     seta('M9.5 16h5V9h3.5L12 2.5 6 9h3.5z', 'url(#gB)'),
 };
 
+// sem os reflexos de vidro: o XP é plano
+for (const k of Object.keys(ICONES)) ICONES[k] = ICONES[k].replace(/<(ellipse|rect)[^>]*url\(#hl\)[^>]*\/>/g, '');
 const uri = (svg) => 'data:image/svg+xml,' + svg.replace(/"/g, "'").replace(/[<>#%\n]/g, (c) => encodeURIComponent(c));
 let css = `/* GERADO por \`npm run icons-xp\` (scripts/icones-xp.mjs) — não editar à mão.
    Tema Aero: ícones multicoloridos estilo Windows XP no lugar do glifo da fonte. */
 `;
 const BASE = '-webkit-background-clip: border-box; background-clip: border-box; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: 0;';
 for (const [nome, corpo] of Object.entries(ICONES)) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${defs(corpo)}${corpo}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">${defs(corpo)}${corpo}</svg>`;
   css += `[data-theme="aero"] .ms[data-ic="${nome}"] { background-image: url("${uri(svg)}"); ${BASE} }\n`;
 }
 writeFileSync(resolve(import.meta.dirname, '..', 'src', 'styles', '16-icones-xp.css'), css);

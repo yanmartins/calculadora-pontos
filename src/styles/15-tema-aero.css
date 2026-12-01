@@ -162,6 +162,8 @@
   [data-theme="aero"] :is(.btn-primary, .btn-add, .brand, .btn-config.active) .ms {
     background: none; -webkit-text-fill-color: currentColor; -webkit-text-stroke: 0; filter: drop-shadow(0 1px 1px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .5));
   }
+  /* ícones desenhados (16-icones-xp.css): sombra curta e dura, como no XP */
+  [data-theme="aero"] .ms[data-ic] { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.16)); }
   /* ícone do card solto, grande, como os ícones do XP (sem a bolha) */
   [data-theme="aero"] .card-ico, [data-theme="aero"] .card.collapsible.open .card-ico { background: none !important; border: none; box-shadow: none; border-radius: 0; animation: none; } /* !important: as regras por #id do 02-cards */
   [data-theme="aero"] .card-ico .ms { font-size: 32px; }
