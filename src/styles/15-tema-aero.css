@@ -123,3 +123,74 @@
   @media (prefers-reduced-transparency: reduce) {
     [data-theme="aero"] body::before { background: linear-gradient(180deg, #6cc4f2, #e8f8ff); }
   }
+
+  /* ============================================================
+     GRÁFICOS NO AERO — mesmas cores de série (validadas), com volume:
+     marcas viram "gel" (reflexo na metade de cima), pontos viram orbes de
+     vidro, trilhos viram canaletas de vidro. Tudo estático (sem custo por frame).
+     ============================================================ */
+  [data-theme="aero"] {
+    --aero-sheen: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.2) 49%, rgba(255,255,255,0) 50%, rgba(255,255,255,0) 82%, rgba(255,255,255,.28) 100%);
+    --aero-sheen-x: linear-gradient(90deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 45%, rgba(255,255,255,0) 55%, rgba(0,40,80,.10) 100%);
+    --aero-orb: radial-gradient(circle at 35% 28%, rgba(255,255,255,.95) 0 16%, rgba(255,255,255,.25) 34%, rgba(255,255,255,0) 52%);
+    --aero-groove: linear-gradient(180deg, rgba(0,60,110,.16), rgba(255,255,255,.55));
+  }
+
+  /* tooltip: balão de vidro claro com borda azul (estilo Vista) */
+  [data-theme="aero"] .ch-tip {
+    background: linear-gradient(180deg, #ffffff 0%, #eef7fd 50%, #ddeffb 51%, #e9f5fd 100%); color: var(--text);
+    border: 1px solid #7fb4d9; border-radius: 6px; box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(0,70,130,.28);
+  }
+  [data-theme="aero"] .ch-legend i:not(.ln) { background: var(--aero-sheen), var(--c); box-shadow: inset 0 0 0 1px rgba(0,40,80,.18); }
+
+  /* barras (Espelho): tubos de gel, com brilho vertical */
+  [data-theme="aero"] .ch-bar:not(.fut) { position: relative; box-shadow: inset 0 0 0 1px rgba(0,40,80,.16), 0 1px 2px rgba(0,60,110,.18); }
+  [data-theme="aero"] .ch-bar:not(.fut)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--aero-sheen-x); pointer-events: none; }
+  [data-theme="aero"] .ch-bar.fut { box-shadow: inset 0 0 0 1.5px rgba(0,90,150,.3); background: rgba(255,255,255,.5); }
+
+  /* halteres: linha em canaleta, pontas em orbe */
+  [data-theme="aero"] .ch-dumb-bar { height: 4px; margin-top: -2px; background: linear-gradient(180deg, rgba(0,70,120,.45), rgba(0,70,120,.25)); }
+  [data-theme="aero"] .ch-dumb-a, [data-theme="aero"] .ch-dumb-b { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0,60,110,.4); }
+  [data-theme="aero"] .ch-dumb-a { background: var(--aero-orb), var(--ch-3); }
+  [data-theme="aero"] .ch-dumb-b { background: var(--aero-orb), var(--ch-2); }
+
+  /* calendário do Resumo: cada dia é uma pastilha de gel */
+  [data-theme="aero"] .cal-day:not(.blank):not(.t-wkd) {
+    background: var(--aero-sheen), var(--c, transparent);
+    box-shadow: inset 0 0 0 1px rgba(0,40,80,.14), inset 0 1px 0 rgba(255,255,255,.7), 0 1px 2px rgba(0,60,110,.14);
+  }
+  [data-theme="aero"] .cal-day.t-rest { --c: linear-gradient(180deg, #ffffff, #dcebf6); }
+  [data-theme="aero"] .cal-day.today { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent), 0 2px 8px rgba(0,110,190,.45); }
+  [data-theme="aero"] .ch-stack i { background: var(--aero-sheen), var(--c); box-shadow: inset 0 0 0 1px rgba(0,40,80,.14); }
+
+  /* régua do saldo (Banco): tubo de vidro com o preenchimento em gel e ponteiro em orbe */
+  [data-theme="aero"] .ch-saldo-bar { height: 14px; }
+  [data-theme="aero"] .ch-saldo-zone { top: 2px; bottom: 2px; box-shadow: inset 0 1px 2px rgba(0,50,90,.22); }
+  [data-theme="aero"] .ch-saldo-fill { background: var(--aero-sheen), var(--aero-gel-green); border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(30,90,10,.4), 0 1px 3px rgba(30,90,10,.3); }
+  [data-theme="aero"] .ch-saldo.neg .ch-saldo-fill { background: var(--aero-sheen), linear-gradient(180deg, #ffd98a, #f29b1c 50%, #e3850a 51%, #f7b545); box-shadow: inset 0 0 0 1px rgba(140,70,0,.4); }
+  [data-theme="aero"] .ch-saldo.risco .ch-saldo-fill { background: var(--aero-sheen), linear-gradient(180deg, #ff9d9d, #e43a3a 50%, #c91f1f 51%, #ee5d5d); box-shadow: inset 0 0 0 1px rgba(130,0,0,.4); }
+  [data-theme="aero"] .ch-saldo-dot { width: 18px; height: 18px; left: -9px; margin-top: -9px; background: var(--aero-orb), radial-gradient(circle at 50% 70%, #2aa9e8, #0a5f99);
+    box-shadow: 0 0 0 2px #fff, 0 2px 5px rgba(0,60,110,.45); }
+  [data-theme="aero"] .bank-hero {
+    background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 45%), linear-gradient(135deg, #e6f7ff 0%, #d8f5c4 100%);
+    border: 1px solid rgba(255,255,255,.95); box-shadow: inset 0 1px 0 #fff, 0 2px 10px rgba(0,80,140,.14);
+  }
+
+  /* anéis (Panorama e contagem): sombra de volume nos arcos e miolo de vidro (orbe) */
+  [data-theme="aero"] .rr-track { stroke: #e3f0f9; }
+  [data-theme="aero"] .rr { filter: drop-shadow(0 2px 3px rgba(0,60,110,.25)); }
+  [data-theme="aero"] .day-ring-center::before {
+    content: ''; position: absolute; inset: 22%; border-radius: 50%; z-index: -1;
+    background: radial-gradient(circle at 50% 18%, rgba(255,255,255,.98) 0 22%, rgba(255,255,255,0) 60%), radial-gradient(circle at 50% 85%, #d5eefc, #f6fbff 70%);
+    box-shadow: inset 0 -2px 6px rgba(0,90,150,.15), 0 1px 3px rgba(0,60,110,.18);
+  }
+  [data-theme="aero"] .day-ring-center { z-index: 0; }
+  [data-theme="aero"] .ch-ring { filter: drop-shadow(0 1px 2px rgba(0,60,110,.28)); }
+  [data-theme="aero"] .ch-ring-track { stroke: #dcebf6; }
+
+  /* linha do saldo projetado: traço azul Aero com brilho; pontos em orbe */
+  [data-theme="aero"] .ch-stroke { stroke: var(--accent); stroke-width: 2.5; filter: drop-shadow(0 2px 2px rgba(0,100,180,.3)); }
+  [data-theme="aero"] .ch-mark, [data-theme="aero"] .ch-pt { background: var(--aero-orb), var(--accent); box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0,60,110,.4); }
+  [data-theme="aero"] .ch-mark.zera { background: var(--aero-orb), var(--ch-good); }
+  [data-theme="aero"] .ch-mark.fim { background: var(--aero-orb), var(--text-2); }
+  [data-theme="aero"] .ch-ref span { background: #fff; border-radius: 4px; }
