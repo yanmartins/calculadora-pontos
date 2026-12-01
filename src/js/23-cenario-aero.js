@@ -187,18 +187,89 @@
       });
     });
 
-    // brilho nos botões gel: a cada ~7 s passa por um (visível na tela), sem animação contínua
+    // brilho nos botões gel e nos gráficos: a cada ~7 s passa por um (visível na tela), alternando
+    // entre botões e gráficos. Nos gráficos o reflexo fica recortado nas marcas (barras, anéis, linha).
     var SHINE = '.brand, .clock, .btn-primary, .btn-add, .btn-config, .theme-btn.active, .nav-item.active .nav-pill';
-    var shineT = 0;
-    function brilho() {
-      if (!raf) return;
-      var alvos = [].filter.call(document.querySelectorAll(SHINE), function (x) {
-        var r = x.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && !x.querySelector('.aero-shine');
+    var GRAF = '.rr, .ch-ring, .ch-line-plot svg, .ch-bars-plot, .ch-saldo-bar, .ch-stack, .ch-dumb-plot';
+    var MARCAS_SVG = '.rr-seg:not(.zero), .rr-mval:not(.zero), .ch-ring-val:not(.zero), .ch-ring-extra:not(.zero), .ch-stroke, .ch-area';
+    var MARCAS = '.ch-bar:not(.fut), .ch-saldo-fill, .ch-stack i, .ch-dumb-bar';
+    var NS = 'http://www.w3.org/2000/svg', shineT = 0, vez = 0, gseq = 0;
+    function visiveis(sel) {
+      return [].filter.call(document.querySelectorAll(sel), function (x) {
+        var r = x.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && !x.__luz;
       });
-      if (!alvos.length) return;
+    }
+    function luzSvg(svg) {
+      var vb = svg.viewBox.baseVal, W = vb.width, ms = svg.querySelectorAll(MARCAS_SVG);
+      if (!ms.length || !W) return false;
+      var raiz = svg.getCTM(), feitos = [];
+      [].forEach.call(ms, function (m) {
+        var pai = m.parentNode, M = raiz && pai.getCTM ? raiz.inverse().multiply(pai.getCTM()).inverse() : null;
+        var id = 'aeroLuz' + (++gseq), gr = document.createElementNS(NS, 'linearGradient');
+        gr.id = id; gr.setAttribute('gradientUnits', 'userSpaceOnUse');
+        gr.setAttribute('x1', vb.x); gr.setAttribute('x2', vb.x + W * .4);
+        gr.setAttribute('y1', vb.y); gr.setAttribute('y2', vb.y + W * .12);
+        if (M) gr.setAttribute('gradientTransform', 'matrix(' + [M.a, M.b, M.c, M.d, M.e, M.f].join(' ') + ')');
+        gr.innerHTML = '<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>';
+        var an = document.createElementNS(NS, 'animateTransform');
+        an.setAttribute('attributeName', 'gradientTransform'); an.setAttribute('type', 'translate');
+        an.setAttribute('additive', 'sum'); an.setAttribute('from', (-W * .45) + ' 0'); an.setAttribute('to', (W * 1.1) + ' 0');
+        an.setAttribute('dur', '1s'); an.setAttribute('begin', 'indefinite'); an.setAttribute('fill', 'freeze');
+        an.setAttribute('calcMode', 'spline'); an.setAttribute('keyTimes', '0;1'); an.setAttribute('keySplines', '.4 0 .2 1');
+        gr.appendChild(an);
+        var c = m.cloneNode(false), area = m.classList.contains('ch-area');
+        c.removeAttribute('data-cht'); c.removeAttribute('id');
+        c.style.setProperty(area ? 'fill' : 'stroke', 'url(#' + id + ')', 'important');
+        if (area) { c.style.setProperty('stroke', 'none', 'important'); c.style.opacity = '.55'; }
+        else c.style.setProperty('fill', 'none', 'important');
+        c.style.animation = 'none'; c.style.transition = 'none'; c.style.pointerEvents = 'none'; c.style.filter = 'none';
+        pai.appendChild(gr); pai.appendChild(c); feitos.push(gr, c);
+        an.beginElement();
+      });
+      setTimeout(function () { feitos.forEach(function (n) { n.remove(); }); }, 1100);
+      return true;
+    }
+    function luzHtml(box) {
+      var cr = box.getBoundingClientRect(), ms = box.querySelectorAll(MARCAS), feitos = [], fim = 0;
+      [].forEach.call(ms, function (m) {
+        var r = m.getBoundingClientRect(); if (!r.width || !r.height) return;
+        var d = Math.max(0, (r.left - cr.left) / cr.width) * .6, s = document.createElement('span');
+        fim = Math.max(fim, d);
+        s.className = 'aero-shine'; s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--d', d.toFixed(2) + 's');
+        var pos = getComputedStyle(m).position === 'static';
+        if (pos) m.style.position = 'relative';
+        m.classList.add('aero-luz'); m.appendChild(s); feitos.push([m, s, pos]);
+      });
+      if (!feitos.length) return false;
+      setTimeout(function () {
+        feitos.forEach(function (f) { f[1].remove(); f[0].classList.remove('aero-luz'); if (f[2]) f[0].style.position = ''; });
+      }, (fim + 1) * 1000);
+      return true;
+    }
+    function luzGrafico() {
+      var gs = visiveis(GRAF).filter(function (g) {
+        var r = g.getBoundingClientRect(), meio = (r.top + r.bottom) / 2;   // inteiro o bastante na tela (fora da nav)
+        return meio > 40 && meio < innerHeight - 110 && !g.closest('.card.collapsible:not(.open), .card:not(.page-active)');
+      });
+      while (gs.length) {
+        var g = gs.splice(Math.floor(Math.random() * gs.length), 1)[0];
+        if (g.namespaceURI === NS ? luzSvg(g) : luzHtml(g)) { g.__luz = 1; setTimeout(function () { g.__luz = 0; }, 1700); return true; }
+      }
+      return false;
+    }
+    function luzBotao() {
+      var alvos = visiveis(SHINE).filter(function (x) { return !x.querySelector('.aero-shine'); });
+      if (!alvos.length) return false;
       var a = alvos[Math.floor(Math.random() * alvos.length)], s = document.createElement('span');
       s.className = 'aero-shine'; s.setAttribute('aria-hidden', 'true'); a.appendChild(s);
       setTimeout(function () { s.remove(); }, 1000);
+      return true;
+    }
+    function brilho() {
+      if (!raf) return;
+      vez ^= 1;
+      if (vez) luzGrafico() || luzBotao(); else luzBotao() || luzGrafico();
     }
 
     function sync() {
