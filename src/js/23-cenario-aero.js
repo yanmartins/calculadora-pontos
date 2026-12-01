@@ -20,10 +20,7 @@
     var nuvens = [[.06, .7, 9], [.17, 1, 6], [.11, .55, 12]].map(function (n, i) {
       return { e: el('aero-nuvem'), y: n[0], s: n[1], v: n[2], x: (i * .41 + .15) % 1 };
     });
-    // reflexo de lente fica por cima dos cards (é "da lente", não do fundo), sem bloquear cliques
-    var lente = document.createElement('div'); lente.className = 'aero-lente'; lente.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(lente);
-    var flares = [['f1', .35, 70], ['f2', .55, 26], ['f3', .8, 120], ['f4', 1.05, 44]].map(function (f) { var e = document.createElement('div'); e.className = 'aero-flare ' + f[0]; lente.appendChild(e); return { e: e, k: f[1], m: f[2] / 2 }; });
+    var flares = [['f1', .35, 70], ['f2', .55, 26], ['f3', .8, 120], ['f4', 1.05, 44]].map(function (f) { return { e: el('aero-flare ' + f[0]), k: f[1], m: f[2] / 2 }; });
     var TAM = [150, 64, 120, 80, 40, 100, 56, 90, 30], RAIO_MOUSE = 140;
     var bs = TAM.map(function (d, i) {
       var e = el('aero-bubble'); e.style.width = e.style.height = d + 'px';
@@ -48,8 +45,8 @@
       });
       // nuvens: atravessam da esquerda para a direita e voltam pelo outro lado
       nuvens.forEach(function (n) {
-        var larg = 240 * n.s; n.x += n.v * dt / (W + larg);
-        if (n.x > 1) n.x -= 1;
+        var larg = 240 * n.s + 30; n.x += n.v * dt / (W + larg); // some inteira à direita e reentra inteira pela esquerda
+        if (n.x >= 1) n.x -= 1;
         tr(n.e, n.x * (W + larg) - larg, n.y * H + Math.sin(t * .2 + n.y * 40) * 4, n.s);
       });
       // bolhas
