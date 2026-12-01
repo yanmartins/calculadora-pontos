@@ -1,5 +1,14 @@
   // ===== PERSISTENCE =====
   var _lastSave='';
+  // ajustes da tabela da Projeção (falta, entrada, almoço, saída por dia): só os de hoje em diante valem
+  function projOverridesVivos(){
+    var hoje=toStr(new Date()),o={};
+    Object.keys(projOverrides).forEach(function(d){
+      var v=projOverrides[d];
+      if(d>=hoje&&v&&Object.keys(v).length) o[d]=v;
+    });
+    return o;
+  }
   function save() {
     try {
       var _s=JSON.stringify({
@@ -12,7 +21,7 @@
         notificationsEnabled:notificationsEnabled,
         customTargets:customTargets, abonoAntBase:abonoAntBase,
         projEntrada:$('projEntrada').value, projSaidaMax:$('projSaidaMax').value, projAlmoco:$('projAlmoco').value,
-        projPrior:$('projPrior').checked, projPiso:$('projPiso').value, projArred:$('projArred').value, projProx:$('projProx').checked
+        projPrior:$('projPrior').checked, projPiso:$('projPiso').value, projArred:$('projArred').value, projProx:$('projProx').checked, projOverrides:projOverridesVivos()
       });
       if(_s!==_lastSave){ _lastSave=_s; localStorage.setItem('calc-pontos',_s); }
     } catch(e){}
@@ -50,6 +59,7 @@
       if(data.projPrior){ $('projPrior').checked=true; $('projPriorOpts').hidden=false; }
       if(data.projPiso) $('projPiso').value=data.projPiso;
       if(data.projProx) $('projProx').checked=true;
+      if(data.projOverrides&&typeof data.projOverrides==='object'){ projOverrides=data.projOverrides; projOverrides=projOverridesVivos(); }
       if(data.projArred!=null&&data.projArred!=='') $('projArred').value=data.projArred;
       if(data.notificationsEnabled) {
         notificationsEnabled=true;

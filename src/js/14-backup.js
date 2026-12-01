@@ -5,7 +5,7 @@
     { id: 'layout', ico: 'dashboard', lbl: 'Layout dos cards', sub: 'ordem, largura e cards abertos', keys: ['calc-layout', 'calc-cards'] },
     { id: 'aniver', ico: 'cake', lbl: 'Aniversariantes', keys: ['icarus-aniver'] },
     { id: 'feriados', ico: 'trip', lbl: 'Feriados', sub: 'adicionados, desmarcados e datas alteradas', pontos: ['customHolidays', 'disabledHolidays', 'holidayOverrides'] },
-    { id: 'projecao', ico: 'schedule', lbl: 'Projeção', sub: 'entrada, saída máxima, almoço, priorizar piso e próximo período', pontos: ['projEntrada', 'projSaidaMax', 'projAlmoco', 'projPrior', 'projPiso', 'projArred', 'projProx'] },
+    { id: 'projecao', ico: 'schedule', lbl: 'Projeção', sub: 'entrada, saída máxima, almoço, priorizar piso, próximo período e faltas/ajustes por dia', pontos: ['projEntrada', 'projSaidaMax', 'projAlmoco', 'projPrior', 'projPiso', 'projArred', 'projProx', 'projOverrides'] },
     { id: 'metas', ico: 'flag', lbl: 'Metas', pontos: ['customTargets'], pessoal: true },
     { id: 'ausencias', ico: 'beach_access', lbl: 'Férias, atestados e abonos', pontos: ['ferias', 'atestados', 'abonos'], pessoal: true },
     { id: 'batidas', ico: 'fingerprint', lbl: 'Batidas do dia e saldo', pontos: ['punches', 'punchesDate', 'punchesManual', 'saldoIcarus', 'saldoIcarusDate', 'abonoAntBase'], pessoal: true }

@@ -105,10 +105,12 @@
       // hoje herda entrada e almoço reais da aba Hoje (a menos que haja override na projeção)
       var entrada=(hoje&&entradaHoje!=null&&ov.entrada==null)?entradaHoje:(ov.entrada!=null?ov.entrada:entradaDef);
       var almoco=ov.almoco!=null?ov.almoco:(hoje?almocoHoje:almocoDef);
-      var maxWork=falta?0:Math.max(0,saidaMaxMins-entrada-almoco);
+      var r=regra(ds);
+      // teto do dia: a saída máxima e o limite legal de 2h extras (10h na jornada de 8h)
+      var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,r.maxDia));
       var saidaLock=ov.saida!=null?ov.saida:null;
       var expected=weekend?0:480; // meta líquida: 8h/dia (44h: jornada 8h48 − 48min de abono; 40h: jornada 8h); FDS não tem meta
-      return {date:ds,r:regra(ds),weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
+      return {date:ds,r:r,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
     }
     var dayConfigs=days.map(dayConfig);
     var totalExpected=0;
@@ -243,7 +245,7 @@
     var metaTxt=alvoFinal===0?'zerar':'atingir '+fmtSaldo(alvoFinal);
     html+='<div class="proj-summary">';
     var fimTxt=fmtDateBr(toStr(period.fim));
-    if(deficit>1&&!proj.prox)html+='<div class="proj-warn">Não é possível '+metaTxt+' até '+fimTxt+' com a saída máxima atual. Déficit: '+fmtDur(deficit)+
+    if(deficit>1&&!proj.prox)html+='<div class="proj-warn">Não é possível '+metaTxt+' até '+fimTxt+' com a saída máxima atual e o limite de 10h por dia. Déficit: '+fmtDur(deficit)+
       '. Ative “Continuar no próximo período” para ver quando dá.</div>';
     if(proj.prox){
       html+='<div class="proj-final proj-final-sub"><span>Saldo em '+fimTxt+' (fim do período)</span><span class="negative">'+fmtSaldo(Math.round(saldoFimPer))+'</span></div>';
@@ -261,18 +263,18 @@
     if(field==='entrada')projOverrides[date].entrada=parseTime(value);
     else if(field==='almoco')projOverrides[date].almoco=parseInt(value)||60;
     else if(field==='saida')projOverrides[date].saida=parseTime(value);
-    renderProjection();
+    renderProjection(); save();
   };
   window.resetProjSaida=function(date){
     if(projOverrides[date])delete projOverrides[date].saida;
-    renderProjection();
+    renderProjection(); save();
   };
   window.toggleProjFalta=function(date){
     if(projRendering)return;
     if(!projOverrides[date])projOverrides[date]={};
     projOverrides[date].falta=!projOverrides[date].falta;
     if(!projOverrides[date].falta)delete projOverrides[date].falta;
-    renderProjection();
+    renderProjection(); save();
   };
 
 
