@@ -105,6 +105,9 @@
     filter: drop-shadow(0 6px 10px oklch(0.45 0.1 var(--aero-h) / .12)); }
   .aero-grama { top: auto !important; bottom: -6px; left: -6% !important; width: 112%; background-repeat: repeat-x; background-position: 0 100%; transform-origin: 50% 100%; }
   .aero-grama.g1 { opacity: .9; }
+  .aero-pouso { display: none; }
+  [data-theme="aero"] .aero-pouso { display: block; position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; } /* acima dos cards, abaixo da nav (50) e do topo (55) */
+  .aero-pouso > * { position: absolute; left: 0; top: 0; will-change: transform; }
   .aero-peixe, .aero-borboleta { line-height: 0; filter: drop-shadow(0 3px 3px oklch(0.4 0.1 var(--aero-h) / .25)); }
   .aero-peixe svg, .aero-borboleta svg { display: block; }
   .aero-bubble { border-radius: 50%;

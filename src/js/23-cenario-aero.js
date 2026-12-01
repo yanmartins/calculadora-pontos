@@ -69,12 +69,26 @@
         '<ellipse cx="21" cy="19" rx="1.8" ry="9" fill="#3a2414"/><path d="M20 10q-3-6-6-7M22 10q3-6 6-7" stroke="#3a2414" stroke-width=".9" fill="none"/></svg>';
     });
     var bichos = [], proxBicho = 4, seq = 0;
+    // borboletas voam numa camada por cima dos cards (para poder pousar neles), sem bloquear cliques
+    var ceu = document.createElement('div'); ceu.className = 'aero-pouso'; ceu.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(ceu);
     function novoBicho(W, H) {
-      var peixe = Math.random() < .55, dir = Math.random() < .5 ? 1 : -1, e = el(peixe ? 'aero-peixe' : 'aero-borboleta');
+      var peixe = Math.random() < .55, dir = Math.random() < .5 ? 1 : -1, e = document.createElement('div');
+      e.className = peixe ? 'aero-peixe' : 'aero-borboleta'; (peixe ? cena : ceu).appendChild(e);
       var lista = peixe ? PEIXES : BORBOLETAS; e.innerHTML = lista[Math.floor(Math.random() * lista.length)].replace(/\b(pb|ba)\b/g, '$1' + (++seq)); // ids de degradê únicos por bicho
       bichos.push({ e: e, peixe: peixe, dir: dir, x: dir > 0 ? -90 : W + 90, y: H * (peixe ? .5 + Math.random() * .38 : .1 + Math.random() * .45),
-        v: (peixe ? 55 : 45) + Math.random() * 35, fx: 0, fy: 0, ph: Math.random() * 6 });
+        v: (peixe ? 55 : 45) + Math.random() * 35, fx: 0, fy: 0, ph: Math.random() * 6,
+        // borboleta: 'voo' → (decide) 'indo' até a borda de um card → 'pousada' → 'saindo' (e não pousa de novo)
+        st: 'voo', decide: peixe || Math.random() > .75 ? -1 : 1.2 + Math.random() * 2, card: null, cx: 0, fim: 0 });
     }
+    // card visível (aba atual, aberto o bastante e com a borda de cima na tela) onde dá para pousar
+    function cardParaPousar(H) {
+      var cs = [].filter.call(document.querySelectorAll('.card.page-active'), function (c) {
+        var r = c.getBoundingClientRect(); return r.width > 160 && r.top > 70 && r.top < H - 160;
+      });
+      return cs.length ? cs[Math.floor(Math.random() * cs.length)] : null;
+    }
+    function pontoPouso(c) { var r = c.card.getBoundingClientRect(); return r.width ? { x: r.left + c.cx * r.width, y: r.top - 11 } : null; }
 
     var mx = -9999, my = -9999, lx = innerWidth * .6, ly = innerHeight * .5, raf = 0, t0 = 0;
     function quadro(t, dt) {
@@ -103,10 +117,32 @@
       // peixes e borboletas
       if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2) novoBicho(W, H); proxBicho = 12 + Math.random() * 18; } }
       for (var k = bichos.length - 1; k >= 0; k--) {
-        var c = bichos[k], ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1;
+        var c = bichos[k], ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1, lado;
+        if (!c.peixe && c.st !== 'voo' && c.st !== 'saindo') {
+          var P = pontoPouso(c);
+          if (!P || P.y < 50 || P.y > H - 100 || dd < 120) { c.st = 'saindo'; c.dir = ex >= 0 ? 1 : -1; c.fy = -140; c.fx = c.dir * 80; }
+          else if (c.st === 'indo') { // voa até o ponto, ondulando e freando na chegada
+            var px = P.x - c.x, py = P.y - c.y, pd = Math.sqrt(px * px + py * py) || 1, vel = Math.min(120, 30 + pd * 1.2) * dt;
+            if (pd < 4) { c.st = 'pousada'; c.fim = t + 4 + Math.random() * 5; c.x = P.x; c.y = P.y; }
+            else { c.x += px / pd * Math.min(vel, pd) - py / pd * Math.sin(t * 5 + c.ph) * Math.min(1, pd / 60); c.y += py / pd * Math.min(vel, pd) + px / pd * Math.sin(t * 5 + c.ph) * Math.min(1, pd / 60); }
+            lado = px >= 0 ? 1 : -1;
+            c.e.style.transform = 'translate3d(' + (c.x - 21).toFixed(1) + 'px,' + (c.y - 18).toFixed(1) + 'px,0) rotate(' + (lado * 14 * Math.min(1, pd / 80)).toFixed(1) + 'deg) scaleX(' + (.3 + .7 * Math.abs(Math.sin(t * 13 + c.ph))).toFixed(2) + ')';
+            continue;
+          } else { // pousada: acompanha o card e abre/fecha as asas devagar, com pausas
+            c.x = P.x; c.y = P.y;
+            if (t > c.fim) { c.st = 'saindo'; c.dir = Math.random() < .5 ? 1 : -1; c.fy = -120; c.fx = c.dir * 40; }
+            var bat = Math.max(0, Math.sin(t * 1.6 + c.ph)), abre = .55 + .45 * (1 - bat * bat);
+            c.e.style.transform = 'translate3d(' + (c.x - 21).toFixed(1) + 'px,' + (c.y - 18).toFixed(1) + 'px,0) scaleX(' + abre.toFixed(2) + ')';
+            continue;
+          }
+        }
+        if (!c.peixe && c.st === 'voo' && c.decide > 0) { // hora de escolher onde pousar
+          c.decide -= dt;
+          if (c.decide <= 0) { c.card = cardParaPousar(H); if (c.card) { c.st = 'indo'; c.cx = .12 + Math.random() * .76; } }
+        }
         if (dd < 170) { var ff = (1 - dd / 170) * 1100; c.fx += ex / dd * ff * dt; c.fy += ey / dd * ff * dt; }
         c.fx *= Math.pow(0.2, dt); c.fy *= Math.pow(0.2, dt);
-        var vx = c.dir * c.v + c.fx, lado = vx >= 0 ? 1 : -1;
+        var vx = c.dir * c.v + c.fx; lado = vx >= 0 ? 1 : -1;
         c.x += vx * dt;
         c.y += ((c.peixe ? Math.sin(t * 1.1 + c.ph) * 14 : Math.sin(t * 2.4 + c.ph) * 45) + c.fy) * dt;
         c.y = Math.max(20, Math.min(H - 40, c.y));
