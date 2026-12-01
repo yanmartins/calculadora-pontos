@@ -29,6 +29,53 @@
         bvx: Math.cos(ang) * vel, bvy: Math.sin(ang) * vel, vx: 0, vy: 0, ph: i, sq: 0 };
     });
 
+    // grama: duas faixas de folhas (SVG gerado uma vez) balançando com o "vento"; o mouse passando
+    // rápido perto do chão dá uma rajada
+    function folhas(alt, n, c1, c2, sem) {
+      var r = sem, d = '';
+      function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
+      for (var i = 0; i < n; i++) {
+        var x = i * 240 / n + rnd() * 6, h = alt * (.45 + rnd() * .55), cv = (rnd() - .5) * 18, w = 3 + rnd() * 3;
+        d += 'M' + x.toFixed(1) + ' ' + alt + 'Q' + (x + cv * .3).toFixed(1) + ' ' + (alt - h * .6).toFixed(1) + ' ' + (x + cv + w / 2).toFixed(1) + ' ' + (alt - h).toFixed(1) +
+          'Q' + (x + w + cv * .3).toFixed(1) + ' ' + (alt - h * .5).toFixed(1) + ' ' + (x + w).toFixed(1) + ' ' + alt + 'Z';
+      }
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="' + alt + '"><defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs><path d="' + d + '" fill="url(#g)"/></svg>';
+      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+    }
+    var gramas = [[92, 46, '#3f9a22', '#9fe06a', 7, .9, 3], [66, 40, '#56b52e', '#c4f590', 23, 1.25, 4.5]].map(function (g, i) {
+      var e = el('aero-grama g' + (i + 1)); e.style.backgroundImage = folhas(g[0], g[1], g[2], g[3], g[4]); e.style.height = g[0] + 'px';
+      return { e: e, w: g[5], a: g[6], ph: i * 1.7 };
+    });
+    var rajada = 0, pmx = -9999;
+
+    // peixes e borboletas: passam de tempos em tempos (no máximo 2 juntos) e fogem do mouse
+    var O = '#1e3a5f';
+    var PEIXES = [
+      ['#ffbf5e', '#ff6f0f', '#ff8a1f', '<path d="M24 5q-4 12 0 24M38 4.5q3 12.5 0 25" stroke="#fff" stroke-width="4.5" fill="none"/><path d="M24 5q-4 12 0 24M38 4.5q3 12.5 0 25" stroke="' + O + '" stroke-width=".8" fill="none" opacity=".5"/>'],
+      ['#6fb3ff', '#1f55b8', '#ffd23a', '<path d="M18 9q14 4 26-1" stroke="#0d2a5c" stroke-width="3" fill="none"/>'],
+      ['#fff27a', '#f5c400', '#f5c400', '<path d="M30 6l3 22" stroke="#e0a800" stroke-width="1.5"/>']
+    ].map(function (p) {
+      return '<svg viewBox="0 0 60 34" width="60" height="34"><defs><linearGradient id="pb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[1] + '"/></linearGradient></defs>' +
+        '<path d="M11 17L1 5l3 12-3 12z" fill="' + p[2] + '" stroke="' + O + '" stroke-width="1" stroke-linejoin="round"/>' +
+        '<path d="M26 6q8-8 16 1M28 28q6 6 12-1" fill="' + p[2] + '" stroke="' + O + '" stroke-width="1"/>' +
+        '<ellipse cx="33" cy="17" rx="23" ry="12.5" fill="url(#pb)" stroke="' + O + '" stroke-width="1"/>' + p[3] +
+        '<ellipse cx="33" cy="11" rx="15" ry="4" fill="#fff" opacity=".45"/><circle cx="48" cy="14" r="3.2" fill="#fff" stroke="' + O + '" stroke-width=".8"/><circle cx="49" cy="14" r="1.6" fill="' + O + '"/></svg>';
+    });
+    var BORBOLETAS = [['#a8e4ff', '#1567d6', '#0b2f6b'], ['#ffd08a', '#ff8a12', '#3a1a00']].map(function (c) {
+      var asa = '<path d="M21 17C14 2 2 2 3 10s9 9 18 7z" fill="url(#ba)" stroke="' + c[2] + '" stroke-width="1.6"/><path d="M21 19C12 20 6 26 9 31s10-4 12-12z" fill="url(#ba)" stroke="' + c[2] + '" stroke-width="1.6"/>' +
+        '<circle cx="7" cy="8" r="1.3" fill="#fff"/><circle cx="10" cy="28" r="1" fill="#fff"/>';
+      return '<svg viewBox="0 0 42 36" width="42" height="36"><defs><linearGradient id="ba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs>' +
+        '<g class="asa-e">' + asa + '</g><g class="asa-d" transform="translate(42 0) scale(-1 1)">' + asa + '</g>' +
+        '<ellipse cx="21" cy="19" rx="1.8" ry="9" fill="#3a2414"/><path d="M20 10q-3-6-6-7M22 10q3-6 6-7" stroke="#3a2414" stroke-width=".9" fill="none"/></svg>';
+    });
+    var bichos = [], proxBicho = 4, seq = 0;
+    function novoBicho(W, H) {
+      var peixe = Math.random() < .55, dir = Math.random() < .5 ? 1 : -1, e = el(peixe ? 'aero-peixe' : 'aero-borboleta');
+      var lista = peixe ? PEIXES : BORBOLETAS; e.innerHTML = lista[Math.floor(Math.random() * lista.length)].replace(/\b(pb|ba)\b/g, '$1' + (++seq)); // ids de degradê únicos por bicho
+      bichos.push({ e: e, peixe: peixe, dir: dir, x: dir > 0 ? -90 : W + 90, y: H * (peixe ? .5 + Math.random() * .38 : .1 + Math.random() * .45),
+        v: (peixe ? 55 : 45) + Math.random() * 35, fx: 0, fy: 0, ph: Math.random() * 6 });
+    }
+
     var mx = -9999, my = -9999, lx = innerWidth * .6, ly = innerHeight * .5, raf = 0, t0 = 0;
     function quadro(t, dt) {
       var W = innerWidth, H = innerHeight;
@@ -49,6 +96,24 @@
         if (n.x >= 1) n.x -= 1;
         tr(n.e, n.x * (W + larg) - larg, n.y * H + Math.sin(t * .2 + n.y * 40) * 4, n.s);
       });
+      // grama: balanço contínuo + rajada quando o mouse passa rápido perto do chão
+      if (dt && my > H - 220 && pmx > -9000) rajada += Math.max(-1, Math.min(1, (mx - pmx) / 40)) * 3;
+      pmx = mx; rajada = Math.max(-10, Math.min(10, rajada)) * Math.pow(0.25, dt);
+      gramas.forEach(function (g) { g.e.style.transform = 'skewX(' + (Math.sin(t * g.w + g.ph) * g.a + Math.sin(t * g.w * 2.3) * g.a * .3 - rajada * (g.w)).toFixed(2) + 'deg)'; });
+      // peixes e borboletas
+      if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2) novoBicho(W, H); proxBicho = 12 + Math.random() * 18; } }
+      for (var k = bichos.length - 1; k >= 0; k--) {
+        var c = bichos[k], ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1;
+        if (dd < 170) { var ff = (1 - dd / 170) * 1100; c.fx += ex / dd * ff * dt; c.fy += ey / dd * ff * dt; }
+        c.fx *= Math.pow(0.2, dt); c.fy *= Math.pow(0.2, dt);
+        var vx = c.dir * c.v + c.fx, lado = vx >= 0 ? 1 : -1;
+        c.x += vx * dt;
+        c.y += ((c.peixe ? Math.sin(t * 1.1 + c.ph) * 14 : Math.sin(t * 2.4 + c.ph) * 45) + c.fy) * dt;
+        c.y = Math.max(20, Math.min(H - 40, c.y));
+        if (c.peixe) c.e.style.transform = 'translate3d(' + (c.x - 30).toFixed(1) + 'px,' + (c.y - 17).toFixed(1) + 'px,0) scaleX(' + lado + ') rotate(' + (Math.sin(t * (9 + Math.abs(c.fx) / 40) + c.ph) * 5).toFixed(1) + 'deg)';
+        else c.e.style.transform = 'translate3d(' + (c.x - 21).toFixed(1) + 'px,' + (c.y - 18).toFixed(1) + 'px,0) rotate(' + (lado * 18 + Math.sin(t * 3 + c.ph) * 8).toFixed(1) + 'deg) scaleX(' + (.3 + .7 * Math.abs(Math.sin(t * 13 + c.ph))).toFixed(2) + ')';
+        if (c.x < -160 || c.x > W + 160) { c.e.remove(); bichos.splice(k, 1); }
+      }
       // bolhas
       for (var i = 0; i < bs.length; i++) {
         var b = bs[i], dx = b.x - mx, dy = b.y - my, d = Math.sqrt(dx * dx + dy * dy) || 1, lim = b.r + RAIO_MOUSE;

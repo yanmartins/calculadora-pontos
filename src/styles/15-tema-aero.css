@@ -103,6 +103,10 @@
       radial-gradient(closest-side, rgba(255,255,255,.95) 55%, rgba(255,255,255,0)) 90% 70% / 38% 66% no-repeat,
       radial-gradient(closest-side, oklch(0.93 0.03 var(--aero-h) / .95) 55%, rgba(255,255,255,0)) 50% 96% / 92% 48% no-repeat;
     filter: drop-shadow(0 6px 10px oklch(0.45 0.1 var(--aero-h) / .12)); }
+  .aero-grama { top: auto !important; bottom: -6px; left: -6% !important; width: 112%; background-repeat: repeat-x; background-position: 0 100%; transform-origin: 50% 100%; }
+  .aero-grama.g1 { opacity: .9; }
+  .aero-peixe, .aero-borboleta { line-height: 0; filter: drop-shadow(0 3px 3px oklch(0.4 0.1 var(--aero-h) / .25)); }
+  .aero-peixe svg, .aero-borboleta svg { display: block; }
   .aero-bubble { border-radius: 50%;
     background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.18) 20%, oklch(0.9 0.05 calc(var(--aero-h) - 15) / .10) 52%, rgba(255,255,255,.6) 66%, transparent 70%); }
   .aero-onda { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
