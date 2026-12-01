@@ -22,19 +22,28 @@
   }
 
   // ---- gauge semicircular divergente: v em [-lim, +lim], zero no topo ----
-  function chGauge(v, lim, o) {
+  // ---- régua do saldo: onde o saldo está em relação ao zero e ao limite da PLR ----
+  // escala automática (nunca corta o valor), faixas: abaixo do limite | entre limite e zero | positivo
+  function chSaldo(v, lim, o) {
     o = o || {};
-    var f = chClamp(v / lim, -1, 1), x = chN(f * 50), pos = v >= 0;
-    var dash = pos ? '0 50 ' + x + ' 200' : '0 ' + chN(50 + x) + ' ' + chN(-x) + ' 200';
-    var ang = Math.PI * (1 - (f + 1) / 2), px = chN(60 + 50 * Math.cos(ang)), py = chN(58 - 50 * Math.sin(ang));
-    return '<div class="ch-gauge' + (pos ? ' pos' : ' neg') + '">' +
-      '<svg viewBox="0 0 120 66" aria-hidden="true">' +
-        '<path class="ch-gauge-track" d="M10 58 A50 50 0 0 1 110 58" pathLength="100"/>' +
-        '<path class="ch-gauge-val" d="M10 58 A50 50 0 0 1 110 58" pathLength="100" style="--d:' + dash + '"/>' +
-        '<line class="ch-gauge-zero" x1="60" y1="2" x2="60" y2="14"/>' +
-        '<circle class="ch-gauge-dot" cx="' + px + '" cy="' + py + '" r="5"/>' +
-      '</svg>' +
-      '<div class="ch-gauge-lbls"><span>' + chA(o.minLbl || '') + '</span><span>' + chA(o.maxLbl || '') + '</span></div>' +
+    var plr = -Math.abs(lim), lo = Math.min(plr, v, 0), hi = Math.max(v, 0, Math.abs(plr) * 0.25);
+    var pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+    function X(m) { return chN((m - lo) / (hi - lo) * 100); }
+    var P = X(plr), Z = X(0), V = X(v), st = v >= 0 ? 'pos' : v >= plr ? 'neg' : 'risco';
+    var a = Math.min(Z, V), w = chN(Math.abs(V - Z));
+    return '<div class="ch-saldo ' + st + '" role="img" aria-label="' + chA(o.label || '') + '">' +
+      '<div class="ch-saldo-bar">' +
+        '<span class="ch-saldo-zone z-risco" style="left:0;width:' + P + '%"></span>' +
+        '<span class="ch-saldo-zone z-neg" style="left:' + P + '%;width:' + chN(Z - P) + '%"></span>' +
+        '<span class="ch-saldo-zone z-pos" style="left:' + Z + '%;right:0"></span>' +
+        '<span class="ch-saldo-tick" style="left:' + P + '%"></span><span class="ch-saldo-tick" style="left:' + Z + '%"></span>' +
+        '<span class="ch-saldo-fill' + (v < 0 ? ' rev' : '') + '" style="left:' + a + '%;width:' + w + '%"></span>' +
+        '<span class="ch-saldo-run" style="--v:' + V + '%;--z:' + Z + '%"><i class="ch-saldo-dot" tabindex="0" data-cht="' + chA(o.tip || '') + '"></i></span>' +
+      '</div>' +
+      '<div class="ch-saldo-lbls">' +
+        '<span class="' + (P >= 22 ? 'end' : '') + '" style="left:' + P + '%">' + chA(o.plrLbl || '') + '</span>' +
+        '<span class="' + (Z > 78 ? 'end' : '') + '" style="left:' + Z + '%">' + chA(o.zeroLbl || '') + '</span>' +
+      '</div>' +
     '</div>';
   }
 
@@ -84,7 +93,7 @@
   function chBars(items, o) {
     o = o || {};
     var max = Math.max(o.max || 0, o.ref || 0, Math.max.apply(null, items.map(function (i) { return i.v; }).concat([1]))) * 1.08;
-    var html = '<div class="ch-bars" role="img" aria-label="' + chA(o.label || '') + '"><div class="ch-bars-plot">';
+    var html = '<div class="ch-bars" role="img" aria-label="' + chA(o.label || '') + '"><div class="ch-bars-plot ch-reveal">';
     if (o.ref) html += '<div class="ch-ref" style="top:' + chN((1 - o.ref / max) * 100) + '%"><span>' + chA(o.refLbl || '') + '</span></div>';
     items.forEach(function (it, i) {
       var h = chN(chClamp(it.v / max, 0, 1) * 100);
@@ -104,7 +113,7 @@
     if (o.refs) o.refs.forEach(function (r) { if (r.v != null) all.push(r.v); });
     var lo = Math.floor((Math.min.apply(null, all) - 20) / 60) * 60, hi = Math.ceil((Math.max.apply(null, all) + 20) / 60) * 60;
     function P(m) { return chN((m - lo) / (hi - lo) * 100); }
-    var html = '<div class="ch-dumb" role="img" aria-label="' + chA(o.label || '') + '"><div class="ch-dumb-plot"><div class="ch-dumb-grid">';
+    var html = '<div class="ch-dumb" role="img" aria-label="' + chA(o.label || '') + '"><div class="ch-dumb-plot ch-reveal"><div class="ch-dumb-grid">';
     for (var h = lo; h <= hi; h += 60) html += '<span class="ch-vgrid" style="left:' + P(h) + '%"><em>' + Math.floor(h / 60) + 'h</em></span>';
     (o.refs || []).forEach(function (r) {
       if (r.v != null) html += '<span class="ch-vref ' + (r.cls || '') + '" style="left:' + P(r.v) + '%"></span>';

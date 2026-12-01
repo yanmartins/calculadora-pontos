@@ -188,7 +188,7 @@
 
   function icarusApply(data) {
     // guarda a resposta crua para diagnóstico (console + localStorage)
-    try { console.log('[icarus] resposta consultarRegistrosPonto:', data); localStorage.setItem('icarus-debug', JSON.stringify(data)); } catch (e) {}
+    try { localStorage.setItem('icarus-debug', JSON.stringify(data)); } catch (e) {}
     var pontos = (data && data.pontos) || [];
     if (!pontos.length && data && typeof data === 'object') {
       // fallback: procura um array de dias em qualquer nível da resposta

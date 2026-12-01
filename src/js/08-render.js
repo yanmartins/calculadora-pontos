@@ -40,7 +40,7 @@
     var hd=getActiveHolidayDates(), abInt=getAbonoIntegralDates(), todayStr=toStr(new Date()), nomes={}, cont={};
     holidays.concat(customHolidays).forEach(function(h){ nomes[h.date]=h.name; });
     var meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-    var html='<div class="cal-grid">'+['D','S','T','Q','Q','S','S'].map(function(w){return '<span class="cal-wd">'+w+'</span>';}).join('');
+    var html='<div class="cal-grid ch-reveal">'+['D','S','T','Q','Q','S','S'].map(function(w){return '<span class="cal-wd">'+w+'</span>';}).join('');
     var d=new Date(period.inicio), i=0;
     for(var b=0;b<d.getDay();b++) html+='<span class="cal-day blank"></span>';
     while(d<=period.fim){
@@ -192,10 +192,14 @@
 
     // Hero: saldo atual + de onde ele vem
     var lim=Math.abs(plrLimit());
+    var margem=bank.saldoPos+lim;
     var html='<div class="bank-layout"><div class="bank-hero '+(bank.saldoPos>=0?'pos':'neg')+'">'+
-      chGauge(bank.saldoPos,lim,{minLbl:fmtSaldo(-lim)+' PLR',maxLbl:fmtSaldo(lim)})+
       '<div class="bank-hero-row"><div class="bank-hero-val '+(bank.saldoPos>=0?'positive':'negative')+'">'+chCu('bankHero',bank.saldoPos,'saldo')+'</div>'+
       (bank.ant.pendente?'<span class="ms ant-warn" role="img" tabindex="0" aria-label="'+abonoAntTip(bank.ant)+'" title="'+abonoAntTip(bank.ant)+'">warning</span>':'')+'</div>'+
+      chSaldo(bank.saldoPos,lim,{
+        plrLbl:'limite PLR '+fmtSaldo(-lim), zeroLbl:'zerado',
+        tip:'Saldo <b>'+fmtSaldo(bank.saldoPos)+'</b><small>'+(margem>=0?fmtSaldo(margem)+' acima do limite da PLR':fmtSaldo(margem)+' abaixo do limite da PLR')+'</small>',
+        label:'Saldo '+fmtSaldo(bank.saldoPos)+', limite da PLR '+fmtSaldo(-lim)+', margem '+fmtSaldo(margem)})+
       '<div class="bank-hero-src">Icarus <b>'+fmtSaldo(st.saldoIcarus)+'</b>'+
         (saldoIcarusDate?' ('+fmtDateBr(saldoIcarusDate)+')':'')+
         (st.diasTrabAbono?' + abono <b>'+fmtDur(48)+'</b> × <b>'+st.diasTrabAbono+'</b> dias trabalhados':'')+

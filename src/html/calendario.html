@@ -7,7 +7,7 @@
       </span>
       <div class="card-titles">
         <h2>Resumo do per&iacute;odo</h2>
-        <p class="card-sub">Dias &uacute;teis, trabalhados e aus&ecirc;ncias</p>
+        <p class="card-sub">Dias do per&iacute;odo e pr&oacute;ximas folgas</p>
       </div>
       <span class="chip" id="periodLabel"></span>
       <span class="ms card-caret" aria-hidden="true">expand_more</span>
@@ -15,22 +15,11 @@
     <div class="card-body">
       <div class="resumo-wrap">
         <div class="cal-month" id="calMonth"></div>
-        <div class="cal-summary" id="calSummary"></div>
+        <div class="resumo-side">
+          <div class="cal-summary" id="calSummary"></div>
+          <div class="cd-grid" id="hojeCountdown"></div>
+        </div>
       </div>
-    </div>
-  </section>
-
-  <section class="card collapsible" id="secCountdown" data-page="calendario">
-    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCountdown')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCountdown');}">
-      <span class="card-ico"><span class="ms" aria-hidden="true">event_upcoming</span></span>
-      <div class="card-titles">
-        <h2>Contagem regressiva</h2>
-        <p class="card-sub">Pr&oacute;ximo feriado e f&eacute;rias</p>
-      </div>
-      <span class="ms card-caret" aria-hidden="true">expand_more</span>
-    </header>
-    <div class="card-body">
-      <div class="cd-grid" id="hojeCountdown"></div>
     </div>
   </section>
 

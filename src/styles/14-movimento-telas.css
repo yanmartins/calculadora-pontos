@@ -25,3 +25,6 @@
 
   /* o deslize lateral não pode criar rolagem horizontal */
   html, body { overflow-x: clip; }
+
+  /* cards abaixo da dobra na troca de aba: aparecem direto (ver applyPage) */
+  .card[data-page].page-active.no-enter { animation: none; }
