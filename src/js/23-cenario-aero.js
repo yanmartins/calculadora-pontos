@@ -92,19 +92,61 @@
         '<ellipse cx="33" cy="17" rx="23" ry="12.5" fill="url(#pb)" stroke="' + O + '" stroke-width="1"/>' + p[3] +
         '<ellipse cx="33" cy="11" rx="15" ry="4" fill="#fff" opacity=".45"/><circle cx="48" cy="14" r="3.2" fill="#fff" stroke="' + O + '" stroke-width=".8"/><circle cx="49" cy="14" r="1.6" fill="' + O + '"/></svg>';
     });
-    // água no rodapé (atrás da grama): onda em SVG repetida na horizontal; as camadas deslizam em sentidos opostos
-    function onda(c1, c2, a) {
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="40"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
-        '<path d="M0 ' + (20 - a) + 'Q60 ' + (20 - 3 * a) + ' 120 ' + (20 - a) + 'T240 ' + (20 - a) + 'V40H0Z" fill="url(#w)"/>' +
-        '<path d="M0 ' + (20 - a) + 'Q60 ' + (20 - 3 * a) + ' 120 ' + (20 - a) + 'T240 ' + (20 - a) + '" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2"/></svg>';
-      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '") 0 0 / 240px 40px, linear-gradient(180deg, ' + c2 + ', #1f8fd6 70%, #1272c2) 0 39px / 100% calc(100% - 39px)';
+    // água no rodapé (atrás da grama) com física de molas: a superfície é uma fileira de pontos, cada um preso
+    // a uma mola que o puxa de volta ao nível; a cada passo cada ponto também puxa os vizinhos, e é isso que faz
+    // a onda viajar para os lados e refletir nas bordas. Peixe saindo/caindo e o mouse rente à água empurram
+    // os pontos. Custo: ~100 pontos por passo + um polígono num <canvas> só da faixa. Água calma = só o desenho.
+    var CV = 150, REPOUSO = 34, AGUA = CV - REPOUSO + 12;   // canvas de 150 px no rodapé; linha d'água a 34 px do topo dele
+    var cv = document.createElement('canvas'); cv.className = 'aero-agua-cv'; cena.appendChild(cv);
+    var cx = cv.getContext('2d'), PASSO = 16, NP = 0, alt = [], vel = [], acum = 0, agW = 0, dpr = 1, grad = null, grad2 = null;
+    var MOLA = .03, ATRITO = .04, ESPALHA = .22;
+    function aguaTam() {
+      var W = innerWidth; if (W === agW) return; agW = W;
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(CV * dpr);
+      NP = Math.ceil(W / PASSO) + 2;
+      while (alt.length < NP) { alt.push(0); vel.push(0); } alt.length = vel.length = NP;
+      grad = cx.createLinearGradient(0, REPOUSO - 12, 0, CV);
+      grad.addColorStop(0, 'rgba(126,214,250,.95)'); grad.addColorStop(.3, 'rgba(56,170,232,.95)'); grad.addColorStop(1, '#0f63b3');
+      grad2 = cx.createLinearGradient(0, REPOUSO - 20, 0, CV);
+      grad2.addColorStop(0, 'rgba(214,246,255,.9)'); grad2.addColorStop(1, 'rgba(120,205,245,.8)');
     }
-    var aguas = [['#9be3ff', '#5cc4f2', 5, 22, ''], ['#d4f5ff', '#8fd8f7', 3.5, -15, ' w2']].map(function (a) {
-      var e = el('aero-agua' + a[4]); e.style.background = onda(a[0], a[1], a[2]); e.style.backgroundRepeat = 'repeat-x, no-repeat';
-      return { e: e, v: a[3] };
-    });
-    aguas.reverse().forEach(function (a) { cena.appendChild(a.e); }); // a camada clara fica atrás
-    var AGUA = 128; // altura da linha d'água acima do rodapé
+    // empurra a superfície em x (px na tela) com velocidade f (positivo = para baixo), espalhando em raio r
+    function marola(x, f, r) {
+      r = r || 2; var c = Math.round(x / PASSO);
+      for (var k = -r; k <= r; k++) { var i = c + k; if (i >= 0 && i < NP) vel[i] += f * (1 - Math.abs(k) / (r + 1)); }
+    }
+    function aguaFisica(dt) {
+      acum = Math.min(acum + dt, .1);
+      while (acum >= 1 / 60) {          // passo fixo de 60 Hz: estável mesmo a 20 quadros/s
+        acum -= 1 / 60;
+        for (var i = 0; i < NP; i++) { vel[i] += -MOLA * alt[i] - ATRITO * vel[i]; alt[i] += vel[i]; }
+        for (var p = 0; p < 4; p++) {
+          for (var j = 1; j < NP; j++) {
+            var d = ESPALHA * (alt[j] - alt[j - 1]); vel[j - 1] += d; vel[j] -= d;
+          }
+        }
+      }
+    }
+    function aguaDesenha(t) {
+      var W = agW, n = NP, i, y;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, CV);
+      // camada de trás: mais clara, segue a mesma física mais suave e defasada
+      cx.beginPath(); cx.moveTo(0, CV);
+      for (i = 0; i < n; i++) cx.lineTo(i * PASSO, REPOUSO - 9 + alt[Math.min(n - 1, i + 2)] * .55 + Math.sin(t * .9 + i * .22) * 2.5);
+      cx.lineTo(W, CV); cx.closePath(); cx.fillStyle = grad2; cx.fill();
+      // frente: superfície suavizada (curvas pelos pontos médios) + linha de brilho
+      var ys = []; for (i = 0; i < n; i++) ys.push(REPOUSO + alt[i] + Math.sin(t * 1.3 + i * .35) * 1.6 + Math.sin(t * .7 - i * .13) * 1.4);
+      cx.beginPath(); cx.moveTo(0, ys[0]);
+      for (i = 1; i < n - 1; i++) cx.quadraticCurveTo(i * PASSO, ys[i], (i + .5) * PASSO, (ys[i] + ys[i + 1]) / 2);
+      cx.lineTo(W, ys[n - 1]);
+      cx.save(); cx.lineTo(W, CV); cx.lineTo(0, CV); cx.closePath(); cx.fillStyle = grad; cx.fill(); cx.restore();
+      cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 2; cx.stroke();
+      cx.save(); cx.translate(0, 5); cx.strokeStyle = 'rgba(255,255,255,.25)'; cx.lineWidth = 3; cx.stroke(); cx.restore();
+    }
+    // altura da superfície (px na tela) em x — o peixe usa para saber quando entra/sai
+    function nivel(x, H) { var i = Math.max(0, Math.min(NP - 1, Math.round(x / PASSO))); return H - CV + REPOUSO + alt[i]; }
+    aguaTam();
     var cardume = [0, 1, 2].map(function (i) {
       var e = el('aero-peixe fundo'); e.innerHTML = PEIXES[i].replace(/\b(pb)\b/g, '$1f' + i);
       return { e: e, x: innerWidth * (.15 + i * .3), dir: i % 2 ? -1 : 1, v: 35 + i * 12, prof: 34 + i * 22, y: 0, ph: i * 2.1, fx: 0,
@@ -114,7 +156,7 @@
       var e = el('aero-grama g' + (i + 1)); e.style.backgroundImage = folhas(g[0], g[1], g[2], g[3], g[4]); e.style.height = g[0] + 'px';
       return { e: e, w: g[5], a: g[6], ph: i * 1.7 };
     });
-    var rajada = 0, pmx = -9999;
+    var rajada = 0, pmx = -9999, pmxA = -9999, ultAgua = -1;
 
     var BORBOLETAS = [['#a8e4ff', '#1567d6', '#0b2f6b'], ['#ffd08a', '#ff8a12', '#3a1a00']].map(function (c) {
       var asa = '<path d="M21 17C14 2 2 2 3 10s9 9 18 7z" fill="url(#ba)" stroke="' + c[2] + '" stroke-width="1.6"/><path d="M21 19C12 20 6 26 9 31s10-4 12-12z" fill="url(#ba)" stroke="' + c[2] + '" stroke-width="1.6"/>' +
@@ -178,10 +220,16 @@
         p.e.style.opacity = (Math.sin(Math.PI * p.idade / p.vida) * .9).toFixed(2);
         tr(p.e, p.x - p.r, p.y - p.r);
       });
-      // água: as ondas deslizam (240 px = um período do desenho)
-      aguas.forEach(function (a) { tr(a.e, -(((t * a.v) % 240) + 240) % 240, 0); });
+      // água: mouse rente à superfície faz marola na direção do movimento; física em passos fixos; desenho
+      aguaTam();
+      if (dt && pmxA > -9000 && my > H - CV - 10 && my < H - CV + REPOUSO + 40) {
+        var mv = Math.abs(mx - pmxA); if (mv > 1) marola(mx, Math.min(7, mv * .16), 1);
+      }
+      pmxA = mx;
+      if (dt) aguaFisica(dt);
+      if (!dt || t - ultAgua >= 1 / 31) { ultAgua = t; aguaDesenha(t); } // a água muda devagar: 30 desenhos/s bastam
       // peixes: nadam na água; de tempos em tempos saltam num arco e voltam com respingo
-      var sup = H - AGUA + 12;
+      var sup = H - CV + REPOUSO;
       cardume.forEach(function (c) {
         var ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1;
         if (dd < 150) c.fx += ex / dd * (1 - dd / 150) * 900 * dt;
@@ -190,13 +238,13 @@
         if (c.pulo) {
           vx *= 1.5; c.pulo.vy += 900 * dt; c.y += c.pulo.vy * dt;
           ang = Math.atan2(c.pulo.vy, Math.abs(vx)) * 57.3;
-          if (c.pulo.vy > 0 && c.y > sup) { respingo(c.x, sup); c.pulo = null; c.proxPulo = 8 + Math.random() * 14; }
+          if (c.pulo.vy > 0 && c.y > nivel(c.x, H)) { respingo(c.x, nivel(c.x, H)); marola(c.x, Math.min(16, c.pulo.vy * .022), 2); c.pulo = null; c.proxPulo = 8 + Math.random() * 14; }
         } else {
           var alvo = H - c.prof + Math.sin(t * 1.1 + c.ph) * 5;
           c.y = dt ? c.y + (alvo - c.y) * Math.min(1, dt * 2.5) : alvo;
           if (dt) c.proxPulo -= dt;
           if (c.proxPulo <= 0 && c.x > 90 && c.x < W - 90 && Math.abs(c.y - alvo) < 6) {
-            c.y = sup; c.pulo = { vy: -Math.sqrt(2 * 900 * (110 + Math.random() * H * .22)) }; respingo(c.x, sup);
+            c.y = nivel(c.x, H); c.pulo = { vy: -Math.sqrt(2 * 900 * (110 + Math.random() * H * .22)) }; respingo(c.x, c.y); marola(c.x, -9, 2);
           }
         }
         c.x += vx * dt;
@@ -355,6 +403,7 @@
         var o = el('aero-onda' + c); o.style.setProperty('--x', e.clientX + 'px'); o.style.setProperty('--y', e.clientY + 'px');
         o.addEventListener('animationend', function () { o.remove(); });
       });
+      if (e.clientY > innerHeight - CV) marola(e.clientX, 24, 3); // clique na água: onda que se espalha
       bs.forEach(function (b) {
         var dx = b.x - e.clientX, dy = b.y - e.clientY, d = Math.sqrt(dx * dx + dy * dy) || 1;
         if (d < 320) { var f = (1 - d / 320) * 520; b.vx += dx / d * f; b.vy += dy / d * f; }

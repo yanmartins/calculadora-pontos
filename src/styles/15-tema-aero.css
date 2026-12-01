@@ -358,8 +358,7 @@
   .aero-bokeh { border-radius: 50%; opacity: 0;
     background: radial-gradient(closest-side, rgba(255,255,235,.55) 0, rgba(255,255,235,.3) 62%, rgba(255,255,255,.75) 82%, rgba(255,255,255,0) 100%); }
   /* água no rodapé, atrás da grama: duas ondas em sentidos opostos */
-  .aero-agua { top: auto !important; bottom: 0; width: calc(100vw + 240px); height: 150px; background-repeat: repeat-x, no-repeat; }
-  .aero-agua.w2 { height: 138px; opacity: .75; }
+  .aero-agua-cv { top: auto !important; bottom: 0; width: 100vw; height: 150px; will-change: auto !important; }
   .aero-peixe.fundo { opacity: .88; }
   .aero-respingo { width: 56px; height: 14px; margin: -7px 0 0 -28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9);
     box-shadow: 0 0 6px rgba(255,255,255,.6); animation: aero-respingo .8s ease-out forwards; }
