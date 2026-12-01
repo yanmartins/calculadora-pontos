@@ -40,9 +40,10 @@
         '<span class="ch-saldo-fill' + (v < 0 ? ' rev' : '') + '" style="left:' + a + '%;width:' + w + '%"></span>' +
         '<span class="ch-saldo-run" style="--v:' + V + '%;--z:' + Z + '%"><i class="ch-saldo-dot" tabindex="0" data-cht="' + chA(o.tip || '') + '"></i></span>' +
       '</div>' +
-      '<div class="ch-saldo-lbls">' +
+      // rótulo do PLR à esquerda da marca quando cabe; senão ele cresce para a direita e o "zerado" desce uma linha
+      '<div class="ch-saldo-lbls' + (P < 22 ? ' duas' : '') + '">' +
         '<span class="' + (P >= 22 ? 'end' : '') + '" style="left:' + P + '%">' + chA(o.plrLbl || '') + '</span>' +
-        '<span class="' + (Z > 78 ? 'end' : '') + '" style="left:' + Z + '%">' + chA(o.zeroLbl || '') + '</span>' +
+        '<span class="' + (Z > 78 ? 'end' : '') + (P < 22 ? ' baixo' : '') + '" style="left:' + Z + '%">' + chA(o.zeroLbl || '') + '</span>' +
       '</div>' +
     '</div>';
   }

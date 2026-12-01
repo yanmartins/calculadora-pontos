@@ -74,6 +74,8 @@
   .ch-saldo-lbls { position: relative; height: 16px; margin-top: 8px; font-family: var(--mono); font-size: .62rem; font-weight: 600; color: var(--text-2); }
   .ch-saldo-lbls span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-4px); }
   .ch-saldo-lbls span.end { transform: translateX(calc(-100% + 4px)); }
+  .ch-saldo-lbls.duas { height: 30px; }
+  .ch-saldo-lbls span.baixo { top: 14px; }
   @keyframes ch-pop { from { transform: scale(0); opacity: 0; } }
 
   /* ===== linha / área ===== */

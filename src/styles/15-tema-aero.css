@@ -1,0 +1,125 @@
+  /* ============================================================
+     TEMA FRUTIGER AERO (data-theme="aero")
+     Estética 2004–2013 (Windows Vista/7, Web 2.0): céu azul, grama, água e
+     bolhas; superfícies de vidro claro com brilho na metade de cima; botões
+     "gel" com reflexo; tipografia humanista (Frutiger / Segoe UI / Myriad).
+     Desempenho: o cenário é UMA camada fixa (body::before), estática — rolar
+     não repinta; nada de blur nos cards (só na nav, que já usava).
+     A cor do tema (data-accent) não se aplica: o Aero tem a própria paleta.
+     ============================================================ */
+  [data-theme="aero"] {
+    --ground: #cfeeff;
+    --surface: #f4fbff;         /* vidro dos cards (opaco: os gráficos revelam sobre esta cor) */
+    --raised: #e4f4fe;
+    --input-bg: #ffffff;
+    --border: #a9d3ec;
+    --text: #0b2a40;
+    --text-2: #2c4d64;
+    --text-3: #55758b;
+    --accent: #0070b8;          /* azul Aero */
+    --on-accent: #ffffff;
+    --accent-soft: #cdeeff;
+    --on-accent-c: #00466f;
+    --sec-c: #d3f5b8;           /* indicador da nav: verde "eco" */
+    --on-sec-c: #1f4a05;
+    --blue: #0067a8;  --blue-soft: #cfeaff;  --on-blue-c: #001e30;
+    --purple: #5154b2; --purple-soft: #e1e0ff; --on-purple-c: #06006c;
+    --pink: #b3005a; --pink-soft: #ffd9e6; --on-pink-c: #3f0018;
+    --green: #2a7f12; --green-soft: #d3f5b8; --on-green-c: #0c2a00;
+    --orange: #8a5200; --orange-soft: #ffe2b8; --on-orange-c: #281800;
+    --red: #c0161d;   --red-soft: #ffdad6;   --on-red-c: #93000a;
+    --shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 2px 4px rgba(0,70,120,.10), 0 10px 28px rgba(0,80,140,.16);
+    --shadow-hover: 0 1px 0 rgba(255,255,255,.9) inset, 0 3px 8px rgba(0,70,120,.14), 0 14px 36px rgba(0,80,140,.22);
+    --picker-filter: none;
+    /* séries dos gráficos: as do tema claro (validadas sobre superfície clara) */
+    --ch-1: #00a383;  --ch-2: #f47230;  --ch-3: #257de0;  --ch-4: #ec4647;  --ch-5: #6a4ce2;
+    --ch-good: #0aac23; --ch-bad: #dc3c3d; --ch-warn: #d28e05;
+    --ch-grid: color-mix(in srgb, var(--text) 12%, transparent);
+    --ch-neutral: color-mix(in srgb, var(--text) 12%, transparent);
+    /* gel: reflexo duro na metade de cima, a marca do estilo */
+    --aero-gel-blue: linear-gradient(180deg, #8fe3ff 0%, #3cb6ec 48%, #0d8fd2 50%, #1ba6e2 78%, #5fd0f7 100%);
+    --aero-gel-green: linear-gradient(180deg, #e2fbc9 0%, #a6e374 48%, #6cc33a 50%, #7fd14b 78%, #b5ec84 100%);
+    --aero-gloss: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.35) 50%, rgba(255,255,255,0) 51%);
+  }
+  [data-theme="aero"] body {
+    background: var(--ground);
+    font-family: 'Frutiger', 'Frutiger LT Std', 'Segoe UI', 'Myriad Pro', 'Ubuntu', 'Trebuchet MS', 'Lucida Grande', 'Roboto Flex', sans-serif;
+  }
+
+  /* ===== cenário: céu, sol, aurora, bolhas e colina de grama (camada fixa única) ===== */
+  [data-theme="aero"] body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      /* bolhas: brilho no canto, corpo quase transparente e borda clara */
+      radial-gradient(circle at 34% 30%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.18) 20%, rgba(180,230,255,.08) 52%, rgba(255,255,255,.6) 66%, transparent 70%) 6% 62% / 150px 150px no-repeat,
+      radial-gradient(circle at 34% 30%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.18) 20%, rgba(180,230,255,.08) 52%, rgba(255,255,255,.6) 66%, transparent 70%) 13% 48% / 64px 64px no-repeat,
+      radial-gradient(circle at 34% 30%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.18) 20%, rgba(180,230,255,.08) 52%, rgba(255,255,255,.6) 66%, transparent 70%) 92% 30% / 120px 120px no-repeat,
+      radial-gradient(circle at 34% 30%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.18) 20%, rgba(180,230,255,.08) 52%, rgba(255,255,255,.6) 66%, transparent 70%) 85% 72% / 80px 80px no-repeat,
+      radial-gradient(circle at 34% 30%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.18) 20%, rgba(180,230,255,.08) 52%, rgba(255,255,255,.6) 66%, transparent 70%) 97% 52% / 40px 40px no-repeat,
+      /* colina de grama com brilho */
+      radial-gradient(ellipse 70% 30% at 30% 112%, #b9f07a 0%, #6fcf3d 38%, rgba(79,183,46,.0) 72%),
+      radial-gradient(ellipse 60% 26% at 85% 110%, #a4e86a 0%, #4fb72e 40%, rgba(79,183,46,0) 72%),
+      /* aurora / faixa de luz atravessando o céu */
+      radial-gradient(ellipse 90% 14% at 40% 38%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 60% 10% at 70% 46%, rgba(190,255,230,.45), rgba(190,255,230,0) 70%),
+      /* sol */
+      radial-gradient(circle at 12% 4%, rgba(255,255,255,.95) 0, rgba(255,255,240,.6) 10%, rgba(255,255,255,0) 32%),
+      /* céu */
+      linear-gradient(180deg, #2f9fe0 0%, #6cc4f2 30%, #b5e6ff 62%, #e8f8ff 100%);
+  }
+
+  /* ===== cards de vidro: borda clara, brilho no topo, sombra azulada ===== */
+  [data-theme="aero"] .card:not(.page-back-bar) {
+    background: linear-gradient(180deg, rgba(255,255,255,.95) 0, rgba(255,255,255,0) 58px), var(--surface);
+    border: 1px solid rgba(255,255,255,.95);
+    outline: 1px solid rgba(80,160,215,.35); outline-offset: 0;
+  }
+  [data-theme="aero"] .card-ico {
+    border: 1px solid rgba(0,90,150,.25); border-radius: 50%;
+    background: var(--aero-gloss), radial-gradient(circle at 50% 100%, var(--raised), #fff);
+    box-shadow: 0 1px 3px rgba(0,70,120,.2);
+  }
+
+  /* ===== botões "gel" ===== */
+  [data-theme="aero"] .btn-primary, [data-theme="aero"] .btn-add {
+    background: var(--aero-gel-blue); color: #fff; border: 1px solid #0a6fa8;
+    text-shadow: 0 1px 1px rgba(0,50,90,.55);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 2px rgba(255,255,255,.35), 0 2px 6px rgba(0,90,150,.35);
+  }
+  [data-theme="aero"] .btn-primary:hover, [data-theme="aero"] .btn-add:hover { opacity: 1; filter: brightness(1.08) saturate(1.1); }
+  [data-theme="aero"] .btn-config, [data-theme="aero"] .theme-btn.active, [data-theme="aero"] .nav-item.active .nav-pill {
+    background: var(--aero-gel-green); color: #133a00; border: 1px solid #4f9a25;
+    text-shadow: 0 1px 0 rgba(255,255,255,.6);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 2px 5px rgba(40,110,10,.3);
+  }
+  [data-theme="aero"] .btn-config.active { background: var(--aero-gel-blue); color: #fff; border-color: #0a6fa8; text-shadow: 0 1px 1px rgba(0,50,90,.55); }
+  [data-theme="aero"] .theme-switcher { background: rgba(255,255,255,.7); box-shadow: inset 0 1px 3px rgba(0,70,120,.2); }
+  [data-theme="aero"] .brand {
+    background: var(--aero-gel-blue); color: #fff; border: 1px solid #0a6fa8; text-shadow: 0 1px 1px rgba(0,50,90,.55);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 2px 6px rgba(0,90,150,.3);
+  }
+
+  /* ===== peças internas: blocos de vidro mais claro ===== */
+  [data-theme="aero"] .dash-tile, [data-theme="aero"] .cal-stat, [data-theme="aero"] .punch-slot {
+    background: linear-gradient(180deg, #ffffff 0%, #f2faff 50%, #e2f3fe 51%, #ecf8ff 100%);
+    border: 1px solid #bfe0f3;
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,70,120,.10);
+  }
+  [data-theme="aero"] .field input, [data-theme="aero"] .field select {
+    border: 1px solid #9cc9e6; box-shadow: inset 0 1px 2px rgba(0,60,110,.15);
+  }
+
+  /* ===== barras de vidro: navegação e bolha do cabeçalho ===== */
+  [data-theme="aero"] .bottom-nav, [data-theme="aero"] .hdr-bubble {
+    background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(225,244,255,.65));
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow: inset 0 1px 0 #fff, 0 -2px 18px rgba(0,80,140,.18);
+  }
+
+  /* a cor do tema não vale no Aero */
+  [data-theme="aero"] .config-row:has(.accent-switcher) { display: none; }
+
+  /* menos transparência pedida pelo sistema: sem cenário */
+  @media (prefers-reduced-transparency: reduce) {
+    [data-theme="aero"] body::before { background: linear-gradient(180deg, #6cc4f2, #e8f8ff); }
+  }

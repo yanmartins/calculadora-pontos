@@ -28,7 +28,7 @@
     if (c) m.setAttribute('content', c);
   }
   (function () {
-    var VALID = ['light', 'dark', 'contrast'], s;
+    var VALID = ['light', 'dark', 'contrast', 'aero'], s;
     try { s = localStorage.getItem('calc-theme'); } catch (e) {}
     setTheme(VALID.indexOf(s) >= 0 ? s : 'dark'); // temas easter egg antigos caem no dark
     var a; try { a = localStorage.getItem('calc-accent'); } catch (e) {}
