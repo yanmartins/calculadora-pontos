@@ -9,6 +9,18 @@
     var html = document.documentElement, reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
     var cena = document.createElement('div'); cena.className = 'aero-cena'; cena.setAttribute('aria-hidden', 'true');
     document.body.insertBefore(cena, document.body.firstChild);
+    // filtro "gel" para traços SVG (anéis): relevo de tubo com reflexo especular vindo de cima.
+    // Fica num <svg> oculto e é usado pelo CSS do tema (filter: url(#aeroGel)).
+    var defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    defs.setAttribute('aria-hidden', 'true'); defs.setAttribute('width', '0'); defs.setAttribute('height', '0');
+    defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    defs.innerHTML = '<filter id="aeroGel" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">' +
+      '<feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/>' +
+      '<feSpecularLighting in="b" surfaceScale="3.2" specularConstant="1" specularExponent="22" lighting-color="#fff" result="s">' +
+      '<feDistantLight azimuth="250" elevation="52"/></feSpecularLighting>' +
+      '<feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>' +
+      '<feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".85" k4="0"/></filter>';
+    document.body.appendChild(defs);
     function el(cls) { var e = document.createElement('div'); e.className = cls; cena.appendChild(e); return e; }
     function tr(e, x, y, sx, sy) { e.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)' + (sx != null ? ' scale(' + sx.toFixed(3) + ',' + (sy != null ? sy : sx).toFixed(3) + ')' : ''); }
 
