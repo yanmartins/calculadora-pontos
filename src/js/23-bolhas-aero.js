@@ -1,7 +1,8 @@
   // ===== BOLHAS DO TEMA AERO =====
   // Bolhas de sabão atrás dos cards: flutuam devagar, quicam nas bordas e fogem do mouse.
-  // Só transform (composição na GPU, sem layout/pintura). O laço só roda no tema Aero com a
-  // janela em foco (html.bg pausa) e sem "reduzir movimento"; fora disso, fica parado.
+  // Só transform (composição na GPU, sem layout/pintura). O laço roda no tema Aero com a janela
+  // visível e sem "reduzir movimento"; sem foco (html.bg: o app aberto ao lado de outra janela)
+  // segue mexendo, mas a ~20 quadros/s para quase não gastar. Minimizada/escondida: para.
   (function () {
     var TAM = [150, 64, 120, 80, 40, 100, 56, 90, 30], RAIO_MOUSE = 140;
     var box = document.createElement('div'), bs = [], mx = -9999, my = -9999, raf = 0, t0 = 0;
@@ -20,7 +21,9 @@
       b.el.style.transform = 'translate3d(' + (b.x - b.r).toFixed(1) + 'px,' + (b.y - b.r).toFixed(1) + 'px,0) scale(' + w.toFixed(3) + ',' + (2 - w).toFixed(3) + ')';
     }
     function passo(ts) {
-      var dt = Math.min(0.05, (ts - (t0 || ts)) / 1000), t = ts / 1000, W = innerWidth, H = innerHeight; t0 = ts;
+      raf = requestAnimationFrame(passo);
+      if (t0 && html.classList.contains('bg') && ts - t0 < 48) return; // sem foco: ~20 quadros/s
+      var dt = Math.min(0.06, (ts - (t0 || ts)) / 1000), t = ts / 1000, W = innerWidth, H = innerHeight; t0 = ts;
       for (var i = 0; i < bs.length; i++) {
         var b = bs[i], dx = b.x - mx, dy = b.y - my, d = Math.sqrt(dx * dx + dy * dy) || 1, lim = b.r + RAIO_MOUSE;
         if (d < lim) { // empurrão proporcional à proximidade
@@ -37,16 +40,16 @@
         if (b.y > H - b.r) { b.y = H - b.r; b.bvy = -Math.abs(b.bvy); b.vy = -Math.abs(b.vy); }
         pinta(b, t);
       }
-      raf = requestAnimationFrame(passo);
     }
     var html = document.documentElement;
     function sync() {
-      var on = html.getAttribute('data-theme') === 'aero' && !html.classList.contains('bg') && !reduz.matches;
+      var on = html.getAttribute('data-theme') === 'aero' && !document.hidden && !reduz.matches;
       if (on && !raf) { t0 = 0; raf = requestAnimationFrame(passo); }
       else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
       if (!on) bs.forEach(function (b) { pinta(b, 0); });
     }
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    document.addEventListener('visibilitychange', sync);
     if (reduz.addEventListener) reduz.addEventListener('change', sync);
     window.addEventListener('pointermove', function (e) { mx = e.clientX; my = e.clientY; }, { passive: true });
     document.addEventListener('pointerleave', function () { mx = my = -9999; });
