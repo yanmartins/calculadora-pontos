@@ -50,11 +50,11 @@
     // levemente suavizada. Viram uma imagem (SVG) desenhada uma vez; ao sair da tela, ganham forma nova.
     var nseq = 0;
     function nuvemSvg(w) {
-      var h = Math.round(w * (.5 + Math.random() * .12)), base = h * .88, ps = [], i, n = 4 + Math.floor(Math.random() * 4);
-      function gomo(x, r, cy) { r = Math.min(r, base - 3); x = Math.max(r + 3, Math.min(w - r - 3, x)); cy = Math.max(r + 3, cy); ps.push([x, cy, r]); }
+      var h = Math.round(w * (.5 + Math.random() * .12)), base = h * .8, ps = [], i, n = 4 + Math.floor(Math.random() * 4);
+      function gomo(x, r, cy) { r = Math.min(r, (h - 6) / 2); x = Math.max(r + 3, Math.min(w - r - 3, x)); cy = Math.max(r + 3, Math.min(h - r - 3, cy)); ps.push([x, cy, r]); }
       for (i = 0; i < n; i++) {   // fileira de baixo: maiores no meio
         var u = i / (n - 1), m = 1 - Math.abs(u - .5) * 1.3, r = h * (.2 + .2 * m) * (.8 + Math.random() * .45);
-        gomo(w * (.1 + .8 * u) + (Math.random() - .5) * w * .06, r, base - r * (.45 + Math.random() * .3));
+        gomo(w * (.1 + .8 * u) + (Math.random() - .5) * w * .06, r, base - r * (.55 + Math.random() * .35));   // alturas diferentes: a parte de baixo fica ondulada, não reta
       }
       var topo = 2 + Math.floor(Math.random() * 3);
       for (i = 0; i < topo; i++) {  // gomos de cima, afundados no corpo, que dão a altura
@@ -70,10 +70,10 @@
       var id = 'n' + (++nseq), circ = ps.map(function (p) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + p[2].toFixed(1) + '"/>'; }).join('');
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><defs>' +
         '<radialGradient id="' + id + 'p" cx=".45" cy=".22" r=".88"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#ffffff"/><stop offset=".75" stop-color="#eef5fc"/><stop offset="1" stop-color="#cfdff1"/></radialGradient>' +
-        '<linearGradient id="' + id + 's" gradientUnits="userSpaceOnUse" x1="0" y1="' + (base - h * .42).toFixed(1) + '" x2="0" y2="' + base.toFixed(1) + '"><stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".5"/></linearGradient>' +
-        '<clipPath id="' + id + 'b"><rect width="' + w + '" height="' + base.toFixed(1) + '"/></clipPath><clipPath id="' + id + 'u">' + circ + '</clipPath>' +
+        '<linearGradient id="' + id + 's" gradientUnits="userSpaceOnUse" x1="0" y1="' + (base - h * .38).toFixed(1) + '" x2="0" y2="' + h + '"><stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".5"/></linearGradient>' +
+        '<clipPath id="' + id + 'u">' + circ + '</clipPath>' +
         '<filter id="' + id + 'f" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation=".7"/></filter></defs>' +
-        '<g clip-path="url(#' + id + 'b)" filter="url(#' + id + 'f)"><g fill="url(#' + id + 'p)">' + circ + '</g>' +
+        '<g filter="url(#' + id + 'f)"><g fill="url(#' + id + 'p)">' + circ + '</g>' +
         '<rect width="' + w + '" height="' + h + '" fill="url(#' + id + 's)" clip-path="url(#' + id + 'u)"/></g></svg>';
       return { img: 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")', w: w, h: h };
     }
