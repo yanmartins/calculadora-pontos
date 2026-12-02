@@ -96,7 +96,12 @@
     background: radial-gradient(closest-side, rgba(255,255,255,.6), rgba(255,255,255,.2) 55%, rgba(255,255,255,0)); }
   .aero-aurora.a2 { height: 18vh; background: radial-gradient(closest-side, rgba(190,255,230,.5), rgba(190,255,230,.15) 55%, rgba(190,255,230,0)); }
   .aero-aurora.a3 { height: 12vh; background: radial-gradient(closest-side, oklch(0.95 0.06 calc(var(--aero-h) - 40) / .45), rgba(255,255,255,0)); }
-  .aero-nuvem { background: no-repeat 0 0 / 100% 100%; filter: drop-shadow(0 8px 12px oklch(0.45 0.1 var(--aero-h) / .14)); }
+  /* nuvem = contêiner que corta a base reta; gomos = sprites de densidade suave (luz de cima, sombra azulada embaixo) */
+  .aero-nuvem { clip-path: inset(-120% -40% 0 -40%); } /* corta só embaixo: base reta, topo livre */
+  .aero-gomo { position: absolute; left: 0; top: 0; width: 100px; height: 100px; border-radius: 50%; will-change: transform, opacity;
+    background: radial-gradient(circle at 46% 32%, #fff 0, #fff 46%, rgba(246,250,255,.97) 62%, rgba(226,237,249,.85) 76%, rgba(220,233,247,.4) 89%, rgba(220,233,247,0) 100%); }
+  .aero-gomo:not(.baixo) { z-index: 1; }
+  .aero-gomo.baixo { background: radial-gradient(circle at 50% 26%, #fff 0, #fbfdff 36%, rgba(232,241,250,.97) 56%, rgba(201,219,239,.88) 76%, rgba(180,205,234,.45) 89%, rgba(180,205,234,0) 100%); }
   .aero-grama { top: auto !important; bottom: -6px; background-repeat: repeat-x; transform-origin: 50% 100%; }
   .aero-grama.g1 { opacity: .9; }
   .aero-pouso { display: none; }
