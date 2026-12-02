@@ -79,11 +79,46 @@
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="' + alt + '"><defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs><path d="' + d + '" fill="url(#g)"/></svg>';
       return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
     }
+    // cada camada de grama é cortada em faixas: cada faixa se inclina com o vento do seu trecho da tela,
+    // e a rajada passa por elas em onda (o fundo de cada faixa é deslocado para o desenho continuar emendado)
+    var FAIXAS = 10, gramaW = 0;
     var gramas = [[92, 46, '#3f9a22', '#9fe06a', 7, .9, 3], [66, 40, '#56b52e', '#c4f590', 23, 1.25, 4.5]].map(function (g, i) {
-      var e = el('aero-grama g' + (i + 1)); e.style.backgroundImage = folhas(g[0], g[1], g[2], g[3], g[4]); e.style.height = g[0] + 'px';
-      return { e: e, w: g[5], a: g[6], ph: i * 1.7 };
+      var img = folhas(g[0], g[1], g[2], g[3], g[4]), fx = [];
+      for (var f = 0; f < FAIXAS; f++) { var e = el('aero-grama g' + (i + 1)); e.style.backgroundImage = img; e.style.height = g[0] + 'px'; fx.push(e); }
+      return { fx: fx, w: g[5], a: g[6], ph: i * 1.7, h: g[0] };
     });
+    function gramaTam(W) {
+      if (W === gramaW) return; gramaW = W;
+      var larg = (W + 60) / FAIXAS;
+      gramas.forEach(function (g) { g.fx.forEach(function (e, f) {
+        e.style.left = (f * larg - 30).toFixed(1) + 'px'; e.style.width = (larg + 1).toFixed(1) + 'px';
+        e.style.backgroundPosition = (-(f * larg - 30)).toFixed(1) + 'px 100%';
+      }); });
+    }
     var rajada = 0, pmx = -9999;
+
+    // ===== VENTO: um campo só para a cena toda =====
+    // brisa de fundo (sempre da esquerda para a direita, força variando devagar) + rajadas que atravessam a
+    // tela: a frente entra pela esquerda e, depois que passa por um ponto, o vento ali sobe e vai morrendo.
+    var brisa = .3, rajadas = [], proxRajada = 8 + Math.random() * 10;
+    function ventoEm(x) {
+      var v = brisa;
+      for (var i = 0; i < rajadas.length; i++) {
+        var r = rajadas[i], d = r.frente - x;
+        if (d > 0) v += r.forca * Math.min(1, d / 180) * Math.exp(-d / r.cauda);
+      }
+      return v;
+    }
+    function ventoPasso(t, dt, W) {
+      brisa = .28 + Math.sin(t * .13) * .14 + Math.sin(t * .31 + 1) * .08;
+      if (!dt) return;
+      proxRajada -= dt;
+      if (proxRajada <= 0) { proxRajada = 15 + Math.random() * 20; rajadas.push({ frente: -200, vel: 380 + Math.random() * 260, forca: 1.1 + Math.random() * .9, cauda: 500 + Math.random() * 500 }); }
+      for (var i = rajadas.length - 1; i >= 0; i--) {
+        var r = rajadas[i]; r.frente += r.vel * dt;
+        if (r.frente - r.cauda * 4 > W) rajadas.splice(i, 1);
+      }
+    }
 
     // borboletas desenhadas em partes: asa dianteira e traseira de cada lado (a traseira bate um pouco atrasada),
     // avesso da asa (aparece quando ela fecha), antenas e abdômen. O lado direito é o esquerdo espelhado.
@@ -202,6 +237,7 @@
     var mx = -9999, my = -9999, lx = innerWidth * .6, ly = innerHeight * .5, raf = 0, t0 = 0;
     function quadro(t, dt) {
       var W = innerWidth, H = innerHeight;
+      ventoPasso(t, dt, W);
       // sol (cerca de 12% / 4%) com leve paralaxe; reflexo de lente na reta sol → mouse (suavizada)
       var tx = mx > -9000 ? mx : W * .6, ty = my > -9000 ? my : H * .5;
       lx += (tx - lx) * Math.min(1, dt * 3); ly += (ty - ly) * Math.min(1, dt * 3);
@@ -215,7 +251,7 @@
       });
       // nuvens: atravessam da esquerda para a direita e voltam pelo outro lado
       nuvens.forEach(function (n) {
-        var larg = 240 * n.s + 30; n.x += n.v * dt / (W + larg); // some inteira à direita e reentra inteira pela esquerda
+        var larg = 240 * n.s + 30; n.x += n.v * (1 + ventoEm(n.x * W) * .9) * dt / (W + larg); // some inteira à direita e reentra inteira pela esquerda
         if (n.x >= 1) n.x -= 1;
         tr(n.e, n.x * (W + larg) - larg, n.y * H + Math.sin(t * .2 + n.y * 40) * 4, n.s);
       });
@@ -228,14 +264,23 @@
       bokeh.forEach(function (p) {
         if (p.nasce > 0) { p.nasce -= dt; if (p.nasce > 0 || !dt) { p.e.style.opacity = 0; return; } renasce(p, W, H); }
         p.idade += dt; if (p.idade >= p.vida) renasce(p, W, H);
-        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.x += (p.vx + ventoEm(p.x) * 14) * dt; p.y += p.vy * dt;
         p.e.style.opacity = (Math.sin(Math.PI * p.idade / p.vida) * .9).toFixed(2);
         tr(p.e, p.x - p.r, p.y - p.r);
       });
       // grama: balanço contínuo + rajada quando o mouse passa rápido perto do chão
       if (dt && my > H - 220 && pmx > -9000) rajada += Math.max(-1, Math.min(1, (mx - pmx) / 40)) * 3;
       pmx = mx; rajada = Math.max(-10, Math.min(10, rajada)) * Math.pow(0.25, dt);
-      gramas.forEach(function (g) { g.e.style.transform = 'skewX(' + (Math.sin(t * g.w + g.ph) * g.a + Math.sin(t * g.w * 2.3) * g.a * .3 - rajada * (g.w)).toFixed(2) + 'deg)'; });
+      gramaTam(W);
+      gramas.forEach(function (g) {
+        var larg = (W + 60) / FAIXAS;
+        for (var f = 0; f < FAIXAS; f++) {
+          var xm = f * larg - 30 + larg / 2, v = ventoEm(xm);
+          // inclina para onde o vento sopra; com vento forte o balanço fica mais curto e nervoso
+          var bal = Math.sin(t * g.w * (1 + v * .6) + g.ph - xm * .004) * g.a * (1 - Math.min(.5, v * .25)) + Math.sin(t * g.w * 2.3 - xm * .01) * g.a * .3 * (1 + v);
+          g.fx[f].style.transform = 'skewX(' + (bal - v * 7 * g.w - rajada * g.w).toFixed(2) + 'deg)';
+        }
+      });
       // borboletas (desligáveis nas Preferências: aí nem surgem)
       var semBorb = html.classList.contains('aero-sem-borboletas');
       if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2 && !semBorb) novoBicho(W, H); proxBicho = 10 + Math.random() * 14; } }
@@ -261,6 +306,8 @@
             c.x = P.x; c.y = P.y;
             if (t > c.fim) { c.st = 'saindo'; c.dir = Math.random() < .5 ? 1 : -1; c.vy = -80; c.fx = c.dir * 30; }
             abre = .18 + .82 * Math.pow(Math.max(0, Math.sin(t * .9 + c.ph)), 3);
+            var vp = ventoEm(c.x);
+            if (vp > 1) { abre = .16 + Math.abs(Math.sin(t * 17 + c.ph)) * .1 * (vp - 1); if (vp > 1.6 && Math.random() < dt * .8) c.fim = t; } // rajada forte: segura as asas fechadas, tremendo, e às vezes decola
             alvoRot = Math.sin(t * .5 + c.ph) * 4;
           }
         } else {
@@ -278,7 +325,10 @@
           abre = bate ? .15 + .85 * (.5 + .5 * Math.cos(c.fase)) : .95;
           var deriva = Math.sin(t * .7 + c.ph) * 18 + Math.sin(t * 1.9 + c.ph * 2) * 10;   // passeio sem rumo fixo
           c.vy += ((bate ? -18 + desce * 60 : 42) + deriva + (H * .32 - c.y) * .06 - c.vy) * Math.min(1, dt * 3);
-          var vx = c.dir * c.v * (bate ? 1 : .75) + c.fx;
+          // vento: empurra para a direita (mais as pequenas) e tira a estabilidade; contra o vento ela bate mais
+          var vento = ventoEm(c.x), forte = vento > .9;
+          if (forte) { c.bate = true; c.vy += (Math.sin(t * 7 + c.ph) * 60 - 10) * (vento - .9) * dt * 3; }
+          var vx = c.dir * c.v * (bate ? 1 : .75) * (c.dir < 0 ? 1 - Math.min(.6, vento * .3) : 1) + c.fx + vento * 26 / c.k;
           c.x += vx * dt; c.y += c.vy * dt;
           c.y = Math.max(20, Math.min(H - 40, c.y));
           alvoRot = (vx >= 0 ? 1 : -1) * 14 + Math.max(-14, Math.min(14, c.vy * .18)) * (vx >= 0 ? 1 : -1);
@@ -301,6 +351,7 @@
       for (var i = 0; i < bs.length; i++) {
         var b = bs[i], dx = b.x - mx, dy = b.y - my, d = Math.sqrt(dx * dx + dy * dy) || 1, lim = b.r + RAIO_MOUSE;
         if (d < lim) { var f = (1 - d / lim) * 1400; b.vx += dx / d * f * dt; b.vy += dy / d * f * dt; }
+        b.vx += Math.max(0, ventoEm(b.x) - .5) * 90 * dt;   // rajada leva as bolhas (a brisa sozinha não)
         b.vx *= Math.pow(0.12, dt); b.vy *= Math.pow(0.12, dt); // o empurrão se dissipa e a deriva volta
         var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
         b.sq += (Math.min(0.12, sp / 2500) - b.sq) * Math.min(1, dt * 8);

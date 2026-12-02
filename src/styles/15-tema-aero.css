@@ -103,7 +103,7 @@
       radial-gradient(closest-side, rgba(255,255,255,.95) 55%, rgba(255,255,255,0)) 90% 70% / 38% 66% no-repeat,
       radial-gradient(closest-side, oklch(0.93 0.03 var(--aero-h) / .95) 55%, rgba(255,255,255,0)) 50% 96% / 92% 48% no-repeat;
     filter: drop-shadow(0 6px 10px oklch(0.45 0.1 var(--aero-h) / .12)); }
-  .aero-grama { top: auto !important; bottom: -6px; left: -6% !important; width: 112%; background-repeat: repeat-x; background-position: 0 100%; transform-origin: 50% 100%; }
+  .aero-grama { top: auto !important; bottom: -6px; background-repeat: repeat-x; transform-origin: 50% 100%; }
   .aero-grama.g1 { opacity: .9; }
   .aero-pouso { display: none; }
   [data-theme="aero"] .aero-pouso { display: block; position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; } /* acima dos cards, abaixo da nav (50) e do topo (55) */
