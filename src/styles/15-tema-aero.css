@@ -96,8 +96,7 @@
     background: radial-gradient(closest-side, rgba(255,255,255,.6), rgba(255,255,255,.2) 55%, rgba(255,255,255,0)); }
   .aero-aurora.a2 { height: 18vh; background: radial-gradient(closest-side, rgba(190,255,230,.5), rgba(190,255,230,.15) 55%, rgba(190,255,230,0)); }
   .aero-aurora.a3 { height: 12vh; background: radial-gradient(closest-side, oklch(0.95 0.06 calc(var(--aero-h) - 40) / .45), rgba(255,255,255,0)); }
-  /* nuvem: canvas pequeno ampliado (o navegador suaviza a borda); sombra difusa embaixo */
-  .aero-nuvem { filter: drop-shadow(0 6px 10px oklch(0.45 0.1 var(--aero-h) / .1)); }
+  .aero-nuvem { background: no-repeat 0 0 / 100% 100%; filter: drop-shadow(0 8px 12px oklch(0.45 0.1 var(--aero-h) / .14)); }
   .aero-grama { top: auto !important; bottom: -6px; background-repeat: repeat-x; transform-origin: 50% 100%; }
   .aero-grama.g1 { opacity: .9; }
   .aero-pouso { display: none; }
