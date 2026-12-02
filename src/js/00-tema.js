@@ -27,18 +27,18 @@
     var c = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim();
     if (c) m.setAttribute('content', c);
   }
-  // ===== CENÁRIO DO AERO: borboletas, peixes e água podem ser desligados (classe no <html>, lida pelo cenário) =====
-  var CENA = ['borboletas', 'peixes', 'agua'];
+  // ===== CENÁRIO DO AERO: as borboletas podem ser desligadas (classe no <html>, lida pelo cenário) =====
+  var CENA = ['borboletas'];
   function aplicaCena(off) {
     CENA.forEach(function (k) { document.documentElement.classList.toggle('aero-sem-' + k, off.indexOf(k) >= 0); });
-    var semAgua = off.indexOf('agua') >= 0;
     document.querySelectorAll('.cena-btn').forEach(function (b) {
-      var k = b.getAttribute('data-cena'), on = off.indexOf(k) < 0, bloq = k === 'peixes' && semAgua;
-      b.classList.toggle('active', on && !bloq); b.setAttribute('aria-pressed', on && !bloq);
-      b.disabled = bloq; b.title = bloq ? 'Os peixes precisam da água' : (on ? 'Ligado — clique para desligar' : 'Desligado — clique para ligar');
+      var on = off.indexOf(b.getAttribute('data-cena')) < 0;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+      b.title = on ? 'Ligado — clique para desligar' : 'Desligado — clique para ligar';
     });
   }
-  function cenaOff() { var v = ''; try { v = localStorage.getItem('calc-aero-cena-off') || ''; } catch (e) {} return v ? v.split(',') : []; }
+  // só valem nomes conhecidos (sobras de versões antigas, como "agua" e "peixes", são ignoradas)
+  function cenaOff() { var v = ''; try { v = localStorage.getItem('calc-aero-cena-off') || ''; } catch (e) {} return v ? v.split(',').filter(function (k) { return CENA.indexOf(k) >= 0; }) : []; }
   window.toggleCenaAero = function (k) {
     var off = cenaOff(), i = off.indexOf(k);
     if (i >= 0) off.splice(i, 1); else off.push(k);

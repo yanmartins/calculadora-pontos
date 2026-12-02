@@ -79,190 +79,11 @@
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="' + alt + '"><defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs><path d="' + d + '" fill="url(#g)"/></svg>';
       return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
     }
-    // peixes: nadam na água do rodapé e saltam de vez em quando; fogem do mouse
-    var O = '#1e3a5f';
-    // peixes desenhados em partes que se mexem: pedúnculo + rabo (dobram como uma onda), dorsal, anal e peitoral.
-    // O pedúnculo fica atrás do corpo, então a emenda some sob o contorno. Ids "ID_" viram únicos por peixe.
-    var CORPO = 'M18 20C18 11 30 6 42 6C55 6 66 13 67 20C66 27 55 34 42 34C30 34 18 29 18 20Z';
-    var ESPECIES = [
-      { // palhaço: laranja com três faixas brancas contornadas de preto
-        c: ['#ffc06a', '#ff7a12', '#e85d00', '#ffd9a0'], nad: '#ff8a1f', borda: '#1a1a1a', rabo: '#ff8a1f', ped: '#ff7a12',
-        extra: '<g clip-path="url(#ID_c)" fill="none"><path d="M53 3Q48 20 53 37M37 3Q33 20 37 37" stroke="#1a1a1a" stroke-width="7"/><path d="M53 3Q48 20 53 37M37 3Q33 20 37 37" stroke="#fff" stroke-width="5"/></g>',
-        pedExtra: '<path d="M18 15V25" stroke="#1a1a1a" stroke-width="5"/><path d="M18 15V25" stroke="#fff" stroke-width="3.2"/>' },
-      { // cirurgião-patela: azul com o desenho preto e o rabo amarelo
-        c: ['#7cc2ff', '#2d72d9', '#1747a6', '#9fd2ff'], nad: '#1f55b8', borda: '#0b1d3d', rabo: '#ffd23a', ped: '#ffd23a',
-        extra: '<g clip-path="url(#ID_c)"><path d="M24 15C32 8 46 7 58 12C50 12 44 15 41 21C36 16 30 14 24 15Z" fill="#0b1d3d"/><path d="M30 26C38 22 48 23 54 27C46 27 40 29 30 26Z" fill="#0b1d3d" opacity=".85"/></g>',
-        pedExtra: '' },
-      { // cirurgião-amarelo: todo amarelo, nadadeiras altas e a marquinha branca no pedúnculo
-        c: ['#fff6a0', '#ffd400', '#f0b800', '#fffbd0'], nad: '#f5c400', borda: '#7a5a00', rabo: '#f5c400', ped: '#ffd400', alta: 1,
-        extra: '', pedExtra: '<ellipse cx="22" cy="20" rx="2.2" ry="1.2" fill="#fff"/>' }
-    ];
-    function peixeSvg(k, uid) {
-      var e = ESPECIES[k], O = '#1e3a5f', alta = e.alta ? 5 : 0;
-      return ('<svg viewBox="0 0 70 40" width="70" height="40"><defs>' +
-        '<linearGradient id="ID_b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + e.c[2] + '"/><stop offset=".35" stop-color="' + e.c[1] + '"/><stop offset=".7" stop-color="' + e.c[0] + '"/><stop offset="1" stop-color="' + e.c[3] + '"/></linearGradient>' +
-        '<linearGradient id="ID_n" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + e.nad + '" stop-opacity=".95"/><stop offset="1" stop-color="' + e.nad + '" stop-opacity=".7"/></linearGradient>' +
-        '<clipPath id="ID_c"><path d="' + CORPO + '"/></clipPath>' +
-        '<pattern id="ID_e" width="5" height="4" patternUnits="userSpaceOnUse"><path d="M0 4Q2.5 .5 5 4" fill="none" stroke="#fff" stroke-width=".6"/></pattern></defs>' +
-        // pedúnculo + rabo (atrás do corpo)
-        '<g class="tras"><g class="cauda"><path d="M14 20C10 14 6 8 1.5 5.5C3.5 12 3.5 28 1.5 34.5C6 32 10 26 14 20Z" fill="' + e.rabo + '" stroke="' + e.borda + '" stroke-width="1"/>' +
-        '<path d="M12 20L4 10M12 20L3.5 20M12 20L4 30" stroke="' + e.borda + '" stroke-width=".5" opacity=".35"/></g>' +
-        '<path d="M12 16Q20 14.5 28 12.5V27.5Q20 25.5 12 24Z" fill="' + e.ped + '" stroke="' + e.borda + '" stroke-width="1"/>' + e.pedExtra + '</g>' +
-        // dorsal e anal (atrás do corpo, a base some)
-        '<g class="dors"><path d="M28 10Q36 ' + (-1 - alta) + ' 50 3Q49 7 47 9Z" fill="url(#ID_n)" stroke="' + e.borda + '" stroke-width="1"/><path d="M33 8L36 2M39 7L42 1.5M45 7L47 3" stroke="' + e.borda + '" stroke-width=".5" opacity=".4"/></g>' +
-        '<g class="anal"><path d="M30 30Q37 ' + (40 + alta) + ' 47 34Q45 32 44 30Z" fill="url(#ID_n)" stroke="' + e.borda + '" stroke-width="1"/></g>' +
-        // corpo: degradê, escamas, desenho da espécie, guelra, brilho
-        '<path d="' + CORPO + '" fill="url(#ID_b)"/>' +
-        '<rect x="18" y="6" width="38" height="28" fill="url(#ID_e)" opacity=".22" clip-path="url(#ID_c)"/>' + e.extra +
-        '<path d="M52 10Q46.5 20 52 30" fill="none" stroke="' + e.borda + '" stroke-width=".9" opacity=".45"/>' +
-        '<path d="' + CORPO + '" fill="none" stroke="' + e.borda + '" stroke-width="1.1"/>' +
-        '<ellipse cx="42" cy="11" rx="15" ry="3.2" fill="#fff" opacity=".5"/>' +
-        // olho e boca
-        '<circle cx="57.5" cy="16" r="3.8" fill="#fff" stroke="' + O + '" stroke-width=".8"/><circle cx="58.4" cy="16.2" r="2.1" fill="' + O + '"/><circle cx="59.1" cy="15.3" r=".8" fill="#fff"/>' +
-        '<path d="M66.5 21.5q-2 1.2 -4 .2" fill="none" stroke="' + e.borda + '" stroke-width=".9" stroke-linecap="round"/>' +
-        // peitoral (na frente, rema)
-        '<g class="peit"><path d="M49 21Q42 24 40 30Q47 30 51 23Z" fill="url(#ID_n)" stroke="' + e.borda + '" stroke-width=".9" opacity=".92"/></g>' +
-        '</svg>').replace(/ID_/g, uid + '_');
-    }
-    // água no rodapé (atrás da grama) com física de molas: a superfície é uma fileira de pontos, cada um preso
-    // a uma mola que o puxa de volta ao nível; a cada passo cada ponto também puxa os vizinhos, e é isso que faz
-    // a onda viajar para os lados e refletir nas bordas. Peixe saindo/caindo e o mouse rente à água empurram
-    // os pontos. Custo: ~100 pontos por passo + um polígono num <canvas> só da faixa. Água calma = só o desenho.
-    var CV = 150, REPOUSO = 34, AGUA = CV - REPOUSO + 12;   // canvas de 150 px no rodapé; linha d'água a 34 px do topo dele
-    // duas camadas: o corpo da água (cor, raios, cáusticas) atrás dos peixes e, na frente, só um véu leve,
-    // as bolhas, a linha da superfície e as cintilações — assim os peixes mantêm a cor
-    var cv = document.createElement('canvas'); cv.className = 'aero-agua-cv'; cena.appendChild(cv);
-    var cvF = document.createElement('canvas'); cvF.className = 'aero-agua-cv';
-    var cxF = cvF.getContext('2d'), cxT = cv.getContext('2d'), gradF = null;
-    var cx = cv.getContext('2d'), PASSO = 16, NP = 0, alt = [], vel = [], acum = 0, agW = 0, dpr = 1, grad = null, grad2 = null, gradRaio = null, gradSup = null;
-    var MOLA = .03, ATRITO = .04, ESPALHA = .22;
-    function aguaTam() {
-      var W = innerWidth; if (W === agW) return; agW = W;
-      dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      // o corpo da água é todo difuso: meia resolução (1/4 dos pixels) basta; a frente fica nítida
-      cv.width = Math.round(W * dpr * .5); cv.height = Math.round(CV * dpr * .5);
-      cvF.width = Math.round(W * dpr); cvF.height = Math.round(CV * dpr);
-      NP = Math.ceil(W / PASSO) + 2;
-      while (alt.length < NP) { alt.push(0); vel.push(0); } alt.length = vel.length = NP;
-      // água clara e translúcida (o fundo aparece), mais funda e azul embaixo
-      grad = cx.createLinearGradient(0, REPOUSO - 12, 0, CV);
-      grad.addColorStop(0, 'rgba(100,230,255,.42)'); grad.addColorStop(.4, 'rgba(0,192,240,.4)'); grad.addColorStop(1, 'rgba(0,104,200,.68)');
-      grad2 = cx.createLinearGradient(0, REPOUSO - 20, 0, CV);
-      grad2.addColorStop(0, 'rgba(210,250,255,.3)'); grad2.addColorStop(1, 'rgba(120,225,250,.12)');
-      gradRaio = cx.createLinearGradient(0, REPOUSO, 0, CV);
-      gradRaio.addColorStop(0, 'rgba(255,255,255,.34)'); gradRaio.addColorStop(1, 'rgba(255,255,255,0)');
-      gradF = cx.createLinearGradient(0, REPOUSO, 0, CV);
-      gradF.addColorStop(0, 'rgba(120,230,255,.08)'); gradF.addColorStop(1, 'rgba(0,120,210,.22)');
-      gradSup = cx.createLinearGradient(0, REPOUSO - 10, 0, REPOUSO + 20);
-      gradSup.addColorStop(0, 'rgba(255,255,255,.55)'); gradSup.addColorStop(1, 'rgba(255,255,255,0)');
-    }
-    // empurra a superfície em x (px na tela) com velocidade f (positivo = para baixo), espalhando em raio r
-    function marola(x, f, r) {
-      r = r || 2; var c = Math.round(x / PASSO);
-      for (var k = -r; k <= r; k++) { var i = c + k; if (i >= 0 && i < NP) vel[i] += f * (1 - Math.abs(k) / (r + 1)); }
-    }
-    function aguaFisica(dt) {
-      acum = Math.min(acum + dt, .1);
-      while (acum >= 1 / 60) {          // passo fixo de 60 Hz: estável mesmo a 20 quadros/s
-        acum -= 1 / 60;
-        for (var i = 0; i < NP; i++) { vel[i] += -MOLA * alt[i] - ATRITO * vel[i]; alt[i] += vel[i]; }
-        for (var p = 0; p < 4; p++) {
-          for (var j = 1; j < NP; j++) {
-            var d = ESPALHA * (alt[j] - alt[j - 1]); vel[j - 1] += d; vel[j] -= d;
-          }
-        }
-      }
-    }
-    // bolhinhas dentro d'água (saem da boca dos peixes e do fundo); ao chegar na superfície, estouram com uma marola
-    var bolhasAgua = [], proxBolha = 1;
-    function bolhaAgua(x, y, r) { if (bolhasAgua.length < 40) bolhasAgua.push({ x: x, y: y, r: r, v: 22 + r * 6, ph: Math.random() * 6 }); }
-    function aguaBolhas(t, dt, H) {
-      proxBolha -= dt;
-      if (proxBolha <= 0) { proxBolha = .8 + Math.random() * 1.8; bolhaAgua(Math.random() * agW, H - 6, 1.5 + Math.random() * 2.5); }
-      for (var i = bolhasAgua.length - 1; i >= 0; i--) {
-        var b = bolhasAgua[i]; b.y -= b.v * dt; b.x += Math.sin(t * 4 + b.ph) * 12 * dt;
-        if (b.y - b.r <= nivel(b.x, H)) { marola(b.x, -.8 - b.r * .3, 0); bolhasAgua.splice(i, 1); }
-      }
-    }
-    function aguaDesenha(t, H) {
-      var W = agW, n = NP, i, k, topo = H - CV;
-      cx.setTransform(dpr * .5, 0, 0, dpr * .5, 0, 0); cx.clearRect(0, 0, W, CV);
-      // camada de trás: véu claro, segue a mesma física mais suave e defasada
-      cx.beginPath(); cx.moveTo(0, CV);
-      for (i = 0; i < n; i++) cx.lineTo(i * PASSO, REPOUSO - 7 + alt[Math.min(n - 1, i + 2)] * .55 + Math.sin(t * .9 + i * .22) * 2.5);
-      cx.lineTo(W, CV); cx.closePath(); cx.fillStyle = grad2; cx.fill();
-      // frente: superfície suavizada (curvas pelos pontos médios)
-      var ys = []; for (i = 0; i < n; i++) ys.push(REPOUSO + alt[i] + Math.sin(t * 1.3 + i * .35) * 1.6 + Math.sin(t * .7 - i * .13) * 1.4);
-      var sup = new Path2D(); sup.moveTo(0, ys[0]);
-      for (i = 1; i < n - 1; i++) sup.quadraticCurveTo(i * PASSO, ys[i], (i + .5) * PASSO, (ys[i] + ys[i + 1]) / 2);
-      sup.lineTo(W, ys[n - 1]);
-      var corpo = new Path2D(sup); corpo.lineTo(W, CV); corpo.lineTo(0, CV); corpo.closePath();
-      cx.fillStyle = grad; cx.fill(corpo);
-      cx.save(); cx.clip(corpo);
-      // raios de sol descendo inclinados, derivando devagar e pulsando
-      cx.fillStyle = gradRaio;
-      for (k = 0; k < 6; k++) {
-        var rx = ((k * 331 + t * (9 + k * 2)) % (W + 300)) - 150, rw = 26 + (k * 17) % 40;
-        cx.globalAlpha = .45 + .35 * Math.sin(t * .8 + k * 1.9);
-        cx.beginPath(); cx.moveTo(rx, REPOUSO - 10); cx.lineTo(rx + rw, REPOUSO - 10); cx.lineTo(rx + rw + 70, CV); cx.lineTo(rx + 40, CV); cx.closePath(); cx.fill();
-      }
-      cx.globalAlpha = 1;
-      // cáusticas: linhas de luz ondulando no fundo
-      cx.strokeStyle = 'rgba(255,255,255,.22)'; cx.lineWidth = 1.4;
-      for (k = 0; k < 3; k++) {
-        var base = REPOUSO + 30 + k * 28; cx.beginPath();
-        for (var x = 0; x <= W + 24; x += 24) {
-          var yy = base + Math.sin(x * .03 + t * 1.4 + k * 2) * 3 + Math.sin(x * .011 - t * .9 + k) * 2.5;
-          if (x) cx.lineTo(x, yy); else cx.moveTo(x, yy);
-        }
-        cx.stroke();
-      }
-      // faixa de brilho logo abaixo da superfície
-      cx.fillStyle = gradSup; cx.fillRect(0, REPOUSO - 10, W, 30);
-      cx.restore();
-      // ---- frente (por cima dos peixes)
-      cx = cxF;
-      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, CV);
-      cx.fillStyle = gradF; cx.fill(corpo);
-      // bolhinhas
-      cx.lineWidth = 1;
-      bolhasAgua.forEach(function (b) {
-        var by = b.y - topo; cx.beginPath(); cx.arc(b.x, by, b.r, 0, 6.283);
-        cx.fillStyle = 'rgba(255,255,255,.18)'; cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.stroke();
-        cx.fillStyle = '#fff'; cx.fillRect(b.x - b.r * .45, by - b.r * .55, Math.max(1, b.r * .35), Math.max(1, b.r * .35));
-      });
-      // linha da superfície: brilho largo e suave + fio branco
-      cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 5; cx.stroke(sup);
-      cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.lineWidth = 1.6; cx.stroke(sup);
-      // cintilações na superfície (estrelinhas que acendem e apagam)
-      cx.fillStyle = '#fff';
-      for (k = 0; k < 8; k++) {
-        var a = Math.pow(Math.max(0, Math.sin(t * 2.1 + k * 1.7)), 6); if (a < .05) continue;
-        var sx = ((k * W / 8 + t * 14 * (k % 2 ? 1 : -1)) % W + W) % W, si = Math.min(n - 1, Math.round(sx / PASSO)), sy = ys[si] - 1, r = 1 + a * 4;
-        cx.globalAlpha = a;
-        cx.beginPath(); cx.moveTo(sx - r * 2, sy); cx.lineTo(sx, sy - .8); cx.lineTo(sx + r * 2, sy); cx.lineTo(sx, sy + .8); cx.closePath(); cx.fill();
-        cx.beginPath(); cx.moveTo(sx, sy - r); cx.lineTo(sx + .8, sy); cx.lineTo(sx, sy + r); cx.lineTo(sx - .8, sy); cx.closePath(); cx.fill();
-      }
-      cx.globalAlpha = 1;
-      cx = cxT;
-    }
-    // altura da superfície (px na tela) em x — o peixe usa para saber quando entra/sai
-    function nivel(x, H) { var i = Math.max(0, Math.min(NP - 1, Math.round(x / PASSO))); return H - CV + REPOUSO + alt[i]; }
-    aguaTam();
-    var cardume = [0, 1, 2].map(function (i) {
-      var e = el('aero-peixe fundo'); e.innerHTML = peixeSvg(i, 'pf' + i);
-      function parte(sel, ori) { var p = e.querySelector(sel); p.style.transformOrigin = ori; return p; }
-      return { e: e, tras: parte('.tras', '27px 20px'), cauda: parte('.cauda', '13px 20px'), dors: parte('.dors', '40px 9px'),
-        anal: parte('.anal', '38px 31px'), peit: parte('.peit', '49px 22px'), x: innerWidth * (.15 + i * .3), dir: i % 2 ? -1 : 1, lado: i % 2 ? -1 : 1, v: 38 + i * 10,
-        prof: 40 + i * 20, alvoProf: 40 + i * 20, proxProf: 2 + i * 2, y: 0, vy: 0, ph: i * 2.1, fase: 0, ciclo: i * 1.3, fx: 0, susto: 0,
-        pulo: null, proxPulo: 5 + i * 6 + Math.random() * 6, proxBolha: 2 + i * 1.5 };
-    });
-    cena.appendChild(cvF); // véu da água por cima dos peixes (vistos através dela), atrás da grama
     var gramas = [[92, 46, '#3f9a22', '#9fe06a', 7, .9, 3], [66, 40, '#56b52e', '#c4f590', 23, 1.25, 4.5]].map(function (g, i) {
       var e = el('aero-grama g' + (i + 1)); e.style.backgroundImage = folhas(g[0], g[1], g[2], g[3], g[4]); e.style.height = g[0] + 'px';
       return { e: e, w: g[5], a: g[6], ph: i * 1.7 };
     });
-    var rajada = 0, pmx = -9999, pmxA = -9999, ultAgua = -1;
+    var rajada = 0, pmx = -9999;
 
     // borboletas desenhadas em partes: asa dianteira e traseira de cada lado (a traseira bate um pouco atrasada),
     // avesso da asa (aparece quando ela fecha), antenas e abdômen. O lado direito é o esquerdo espelhado.
@@ -360,77 +181,12 @@
         p.e.style.opacity = (Math.sin(Math.PI * p.idade / p.vida) * .9).toFixed(2);
         tr(p.e, p.x - p.r, p.y - p.r);
       });
-      // o que está desligado nas Preferências não gasta nada
-      var semAgua = html.classList.contains('aero-sem-agua'), semPeixe = semAgua || html.classList.contains('aero-sem-peixes'),
-        semBorb = html.classList.contains('aero-sem-borboletas');
-      if (!semAgua) {
-      // água: mouse rente à superfície faz marola na direção do movimento; física em passos fixos; desenho
-      aguaTam();
-      if (dt && pmxA > -9000 && my > H - CV - 10 && my < H - CV + REPOUSO + 40) {
-        var mv = Math.abs(mx - pmxA); if (mv > 1) marola(mx, Math.min(7, mv * .16), 1);
-      }
-      pmxA = mx;
-      if (dt) { aguaFisica(dt); aguaBolhas(t, dt, H); }
-      if (!dt || t - ultAgua >= 1 / 31) { ultAgua = t; aguaDesenha(t, H); } // a água muda devagar: 30 desenhos/s bastam
-      }
-      // peixes: nadam na água; de tempos em tempos saltam num arco e voltam com respingo
-      var sup = H - CV + REPOUSO;
-      if (!semPeixe) cardume.forEach(function (c) {
-        var ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1;
-        // susto: mouse perto → vira para longe e dispara
-        if (dd < 160 && !c.pulo) { c.susto = 1; c.dir = ex >= 0 ? 1 : -1; }
-        c.susto = Math.max(0, c.susto - dt * .8);
-        // nado em arrancadas: impulso (rabo forte) e deslize (rabo quase parado)
-        c.ciclo += dt * (1.1 + c.susto * 2);
-        var forca = Math.max(c.susto, Math.pow(Math.max(0, Math.sin(c.ciclo)), 2));
-        c.lado += (c.dir - c.lado) * Math.min(1, dt * 5);          // curva suave: passa de perfil a perfil
-        var vel = c.v * (.4 + 1.1 * forca) * (.3 + .7 * Math.abs(c.lado));
-        var vx = c.lado * vel, ang;
-        c.fase += dt * 6.283 * (1.2 + 3.3 * forca);              // 1,2 a 4,5 batidas por segundo
-        var rabo = Math.sin(c.fase) * (10 + 14 * forca);
-        if (c.pulo) {
-          vx = c.dir * (c.v * 1.6 + 150); c.pulo.vy += 900 * dt;   // salto em arco, não reto para cima c.y += c.pulo.vy * dt;
-          ang = Math.atan2(c.pulo.vy, Math.abs(vx)) * 57.3; rabo = Math.sin(c.fase * 1.4) * 24;
-          if (c.pulo.vy > 0 && c.y > nivel(c.x, H)) {
-            respingo(c.x, nivel(c.x, H)); marola(c.x, Math.min(16, c.pulo.vy * .022), 2); c.pulo = null; c.proxPulo = 8 + Math.random() * 14;
-            for (var q = 0; q < 5; q++) bolhaAgua(c.x + (Math.random() - .5) * 24, c.y + 10 + Math.random() * 14, 1.5 + Math.random() * 2.5);
-          }
-        } else {
-          // profundidade passeia devagar; o corpo inclina para onde está subindo/descendo
-          c.proxProf -= dt; if (c.proxProf <= 0) { c.alvoProf = 30 + Math.random() * 62; c.proxProf = 3 + Math.random() * 5; }
-          c.prof += (c.alvoProf - c.prof) * Math.min(1, dt * .6);
-          var alvo = H - c.prof + Math.sin(t * 1.1 + c.ph) * 3, y0 = c.y;
-          c.y = dt ? c.y + (alvo - c.y) * Math.min(1, dt * 2) : alvo;
-          c.vy = dt ? (c.y - y0) / dt : 0;
-          ang = Math.max(-22, Math.min(22, Math.atan2(c.vy, Math.max(20, Math.abs(vx))) * 57.3));
-          if (dt) { c.proxPulo -= dt; c.proxBolha -= dt; }
-          if (c.proxBolha <= 0) { c.proxBolha = 3 + Math.random() * 5; for (var b = 0; b < 2 + (Math.random() * 2 | 0); b++) bolhaAgua(c.x + c.lado * 31, c.y - 2 + b * 4, 1.2 + Math.random() * 1.8); }
-          if (c.proxPulo <= 0 && c.x > 90 && c.x < W - 90 && Math.abs(c.lado) > .9 && Math.abs(c.y - alvo) < 8) {
-            c.y = nivel(c.x, H); c.pulo = { vy: -Math.sqrt(2 * 900 * (110 + Math.random() * H * .22)) }; respingo(c.x, c.y); marola(c.x, -9, 2);
-          }
-        }
-        c.x += vx * dt;
-        if ((c.x < -70 && c.dir < 0) || (c.x > W + 70 && c.dir > 0)) c.dir = -c.dir; // dá a volta fora da tela
-        var sx = Math.abs(c.lado) < .12 ? (c.lado < 0 ? -.12 : .12) : c.lado;  // de frente fica fininho
-        // onda pelo corpo: a cabeça guina de leve para um lado, o pedúnculo para o outro e o rabo atrasado, mais forte
-        var guina = -Math.sin(c.fase) * (2 + 2 * forca);
-        c.e.style.transform = 'translate3d(' + (c.x - 35).toFixed(1) + 'px,' + (c.y - 20).toFixed(1) + 'px,0) scaleX(' + sx.toFixed(2) + ') rotate(' + (ang + guina).toFixed(1) + 'deg)';
-        // partes articuladas: 30 vezes por segundo e só com o peixe na tela (cada mudança repinta o SVG)
-        if (dt && (c.x < -40 || c.x > W + 40 || t - (c.ultParte || 0) < 1 / 31)) return;
-        c.ultParte = t;
-        c.tras.style.transform = 'rotate(' + (rabo * .45).toFixed(1) + 'deg)';
-        c.cauda.style.transform = 'rotate(' + (Math.sin(c.fase - .9) * (14 + 16 * forca)).toFixed(1) + 'deg)';
-        // peitoral rema (rápida no deslize, colada no corpo na arrancada); dorsal e anal ondulam atrasadas
-        var rema = Math.sin(t * 5.5 + c.ph) * (1 - forca * .7);
-        c.peit.style.transform = 'rotate(' + (-8 + rema * 22).toFixed(1) + 'deg) scaleY(' + (.85 + .15 * Math.abs(rema)).toFixed(2) + ')';
-        c.dors.style.transform = 'skewX(' + (Math.sin(c.fase - 1.6) * 8).toFixed(1) + 'deg)';
-        c.anal.style.transform = 'skewX(' + (Math.sin(c.fase - 1.9) * -8).toFixed(1) + 'deg)';
-      });
       // grama: balanço contínuo + rajada quando o mouse passa rápido perto do chão
       if (dt && my > H - 220 && pmx > -9000) rajada += Math.max(-1, Math.min(1, (mx - pmx) / 40)) * 3;
       pmx = mx; rajada = Math.max(-10, Math.min(10, rajada)) * Math.pow(0.25, dt);
       gramas.forEach(function (g) { g.e.style.transform = 'skewX(' + (Math.sin(t * g.w + g.ph) * g.a + Math.sin(t * g.w * 2.3) * g.a * .3 - rajada * (g.w)).toFixed(2) + 'deg)'; });
-      // peixes e borboletas
+      // borboletas (desligáveis nas Preferências: aí nem surgem)
+      var semBorb = html.classList.contains('aero-sem-borboletas');
       if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2 && !semBorb) novoBicho(W, H); proxBicho = 10 + Math.random() * 14; } }
       if (semBorb && bichos.length) { bichos.forEach(function (b) { b.e.remove(); }); bichos.length = 0; }
       for (var k = bichos.length - 1; k >= 0; k--) {
@@ -513,18 +269,6 @@
       quadro(ts / 1000, dt);
     }
 
-    // respingo: anel achatado na linha d'água + gotinhas pulando
-    function respingo(x, y) {
-      if (!raf) return;
-      var o = el('aero-respingo'); o.style.setProperty('--x', x + 'px'); o.style.setProperty('--y', y + 'px');
-      o.addEventListener('animationend', function () { o.remove(); });
-      for (var i = 0; i < 4; i++) {
-        var g = el('aero-gotinha'); g.style.setProperty('--x', x + 'px'); g.style.setProperty('--y', y + 'px');
-        g.style.setProperty('--dx', ((i - 1.5) * 16 + (Math.random() - .5) * 8).toFixed(0) + 'px'); g.style.setProperty('--dy', (22 + Math.random() * 26).toFixed(0) + 'px');
-        g.addEventListener('animationend', function () { this.remove(); });
-      }
-    }
-
     // gotas d'água no vidro dos cards (posições fixas por card, perto das bordas); de vez em quando uma escorre
     var gotas = [];
     [].forEach.call(document.querySelectorAll('.card:not(.page-back-bar)'), function (card, ci) {
@@ -601,7 +345,6 @@
         var o = el('aero-onda' + c); o.style.setProperty('--x', e.clientX + 'px'); o.style.setProperty('--y', e.clientY + 'px');
         o.addEventListener('animationend', function () { o.remove(); });
       });
-      if (e.clientY > innerHeight - CV) marola(e.clientX, 24, 3); // clique na água: onda que se espalha
       bs.forEach(function (b) {
         var dx = b.x - e.clientX, dy = b.y - e.clientY, d = Math.sqrt(dx * dx + dy * dy) || 1;
         if (d < 320) { var f = (1 - d / 320) * 520; b.vx += dx / d * f; b.vy += dy / d * f; }
