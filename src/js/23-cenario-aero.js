@@ -68,13 +68,24 @@
       }
       ps.sort(function (a, b) { return b[1] - a[1]; });   // de baixo para cima: os de cima ficam na frente
       var id = 'n' + (++nseq), circ = ps.map(function (p) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + p[2].toFixed(1) + '"/>'; }).join('');
+      // volume sem círculos marcados: a silhueta é a união dos gomos (borda ondulada), o preenchimento é um
+      // degradê único e as ondulações internas vêm de luz e sombra bem desfocadas — sombra difusa embaixo de cada
+      // gomo e brilho suave em cima, desenhados de baixo para cima (o brilho de um cobre a sombra do de baixo)
+      var lobos = ps.map(function (p) {
+        return '<ellipse cx="' + p[0].toFixed(1) + '" cy="' + (p[1] + p[2] * .62).toFixed(1) + '" rx="' + (p[2] * .95).toFixed(1) + '" ry="' + (p[2] * .42).toFixed(1) + '" fill="#9dbde2" opacity=".42"/>' +
+          '<circle cx="' + (p[0] - p[2] * .12).toFixed(1) + '" cy="' + (p[1] - p[2] * .28).toFixed(1) + '" r="' + (p[2] * .62).toFixed(1) + '" fill="#fff"/>';
+      }).join('');
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><defs>' +
-        '<radialGradient id="' + id + 'p" cx=".45" cy=".22" r=".88"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#ffffff"/><stop offset=".75" stop-color="#eef5fc"/><stop offset="1" stop-color="#cfdff1"/></radialGradient>' +
-        '<linearGradient id="' + id + 's" gradientUnits="userSpaceOnUse" x1="0" y1="' + (base - h * .38).toFixed(1) + '" x2="0" y2="' + h + '"><stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".5"/></linearGradient>' +
+        '<linearGradient id="' + id + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + h + '"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f3f8fd"/><stop offset="1" stop-color="#cddff2"/></linearGradient>' +
+        '<linearGradient id="' + id + 's" gradientUnits="userSpaceOnUse" x1="0" y1="' + (base - h * .3).toFixed(1) + '" x2="0" y2="' + h + '"><stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".45"/></linearGradient>' +
         '<clipPath id="' + id + 'u">' + circ + '</clipPath>' +
-        '<filter id="' + id + 'f" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation=".7"/></filter></defs>' +
-        '<g filter="url(#' + id + 'f)"><g fill="url(#' + id + 'p)">' + circ + '</g>' +
-        '<rect width="' + w + '" height="' + h + '" fill="url(#' + id + 's)" clip-path="url(#' + id + 'u)"/></g></svg>';
+        '<filter id="' + id + 'b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="' + (h * .07).toFixed(1) + '"/></filter>' +
+        '<filter id="' + id + 'f" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation=".8"/></filter></defs>' +
+        '<g filter="url(#' + id + 'f)"><g clip-path="url(#' + id + 'u)">' +
+          '<rect width="' + w + '" height="' + h + '" fill="url(#' + id + 'g)"/>' +
+          '<g filter="url(#' + id + 'b)">' + lobos + '</g>' +
+          '<rect width="' + w + '" height="' + h + '" fill="url(#' + id + 's)"/>' +
+        '</g></g></svg>';
       return { img: 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")', w: w, h: h };
     }
     function formaNuvem(n) {
