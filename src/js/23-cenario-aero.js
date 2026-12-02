@@ -45,8 +45,46 @@
     }
     var fitas = [{ e: fita('#b8f56a', '#ffffff', 7), y: .24, v: 16, ph: 0 }, { e: fita('#7fe3ff', '#e9fff4', 6), y: .74, v: -11, ph: 2 }];
     fitas[1].e.className += ' fb';
-    var nuvens = [[.06, .7, 9], [.17, 1, 6], [.11, .55, 12]].map(function (n, i) {
-      return { e: el('aero-nuvem'), y: n[0], s: n[1], v: n[2], x: (i * .41 + .15) % 1 };
+    // nuvens volumétricas com forma sorteada: vários "gomos" redondos (maiores no meio), cada um com luz em
+    // cima e sombra azulada embaixo; base reta como um cúmulo; sombra na parte de baixo do conjunto e borda
+    // levemente suavizada. Viram uma imagem (SVG) desenhada uma vez; ao sair da tela, ganham forma nova.
+    var nseq = 0;
+    function nuvemSvg(w) {
+      var h = Math.round(w * (.5 + Math.random() * .12)), base = h * .88, ps = [], i, n = 4 + Math.floor(Math.random() * 4);
+      function gomo(x, r, cy) { r = Math.min(r, base - 3); x = Math.max(r + 3, Math.min(w - r - 3, x)); cy = Math.max(r + 3, cy); ps.push([x, cy, r]); }
+      for (i = 0; i < n; i++) {   // fileira de baixo: maiores no meio
+        var u = i / (n - 1), m = 1 - Math.abs(u - .5) * 1.3, r = h * (.2 + .2 * m) * (.8 + Math.random() * .45);
+        gomo(w * (.1 + .8 * u) + (Math.random() - .5) * w * .06, r, base - r * (.45 + Math.random() * .3));
+      }
+      var topo = 2 + Math.floor(Math.random() * 3);
+      for (i = 0; i < topo; i++) {  // gomos de cima, afundados no corpo, que dão a altura
+        var rt = h * (.17 + Math.random() * .15), xt = w * (.25 + Math.random() * .5), yt = base - h * (.3 + Math.random() * .14);
+        gomo(xt, rt, yt);
+        // gominhos no contorno de cima (o aspecto de couve-flor)
+        for (var q = 0; q < 2; q++) {
+          var a = -Math.PI / 2 + (Math.random() - .5) * 2.2, rq = rt * (.35 + Math.random() * .25);
+          gomo(xt + Math.cos(a) * rt * .8, rq, yt + Math.sin(a) * rt * .8);
+        }
+      }
+      ps.sort(function (a, b) { return b[1] - a[1]; });   // de baixo para cima: os de cima ficam na frente
+      var id = 'n' + (++nseq), circ = ps.map(function (p) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + p[2].toFixed(1) + '"/>'; }).join('');
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><defs>' +
+        '<radialGradient id="' + id + 'p" cx=".45" cy=".22" r=".88"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#ffffff"/><stop offset=".75" stop-color="#eef5fc"/><stop offset="1" stop-color="#cfdff1"/></radialGradient>' +
+        '<linearGradient id="' + id + 's" gradientUnits="userSpaceOnUse" x1="0" y1="' + (base - h * .42).toFixed(1) + '" x2="0" y2="' + base.toFixed(1) + '"><stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".5"/></linearGradient>' +
+        '<clipPath id="' + id + 'b"><rect width="' + w + '" height="' + base.toFixed(1) + '"/></clipPath><clipPath id="' + id + 'u">' + circ + '</clipPath>' +
+        '<filter id="' + id + 'f" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation=".7"/></filter></defs>' +
+        '<g clip-path="url(#' + id + 'b)" filter="url(#' + id + 'f)"><g fill="url(#' + id + 'p)">' + circ + '</g>' +
+        '<rect width="' + w + '" height="' + h + '" fill="url(#' + id + 's)" clip-path="url(#' + id + 'u)"/></g></svg>';
+      return { img: 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")', w: w, h: h };
+    }
+    function formaNuvem(n) {
+      var f = nuvemSvg(Math.round(n.tam * (.8 + Math.random() * .5)));
+      n.e.style.backgroundImage = f.img; n.e.style.width = f.w + 'px'; n.e.style.height = f.h + 'px'; n.w = f.w;
+    }
+    // [altura na tela, largura base, velocidade, opacidade]: as menores e mais claras parecem mais longe e andam mais devagar
+    var nuvens = [[.05, 230, 9, 1], [.16, 300, 7, 1], [.11, 150, 5, .85], [.21, 110, 4, .75], [.02, 190, 8, .95]].map(function (n, i) {
+      var c = { e: el('aero-nuvem'), y: n[0], tam: n[1], v: n[2], x: (i * .37 + .1) % 1, w: n[1] };
+      c.e.style.opacity = n[3]; formaNuvem(c); return c;
     });
     var flares = [['f1', .35, 70], ['f2', .55, 26], ['f3', .8, 120], ['f4', 1.05, 44]].map(function (f) { return { e: el('aero-flare ' + f[0]), k: f[1], m: f[2] / 2 }; });
     // partículas de luz (bokeh) que sobem devagar perto do sol, acendendo e apagando
@@ -251,9 +289,9 @@
       });
       // nuvens: atravessam da esquerda para a direita e voltam pelo outro lado
       nuvens.forEach(function (n) {
-        var larg = 240 * n.s + 30; n.x += n.v * (1 + ventoEm(n.x * W) * .9) * dt / (W + larg); // some inteira à direita e reentra inteira pela esquerda
-        if (n.x >= 1) n.x -= 1;
-        tr(n.e, n.x * (W + larg) - larg, n.y * H + Math.sin(t * .2 + n.y * 40) * 4, n.s);
+        var larg = n.w + 30; n.x += n.v * (1 + ventoEm(n.x * W) * .9) * dt / (W + larg); // some inteira à direita e reentra inteira pela esquerda
+        if (n.x >= 1) { n.x -= 1; formaNuvem(n); }   // volta com outra forma
+        tr(n.e, n.x * (W + n.w + 30) - n.w - 30, n.y * H + Math.sin(t * .2 + n.y * 40) * 4);
       });
       // faixas de luz: deslizam e ondulam de leve
       fitas.forEach(function (f) {
