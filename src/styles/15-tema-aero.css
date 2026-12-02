@@ -408,3 +408,17 @@
   @media (prefers-reduced-motion: reduce) {
     [data-theme="aero"] .ch-saldo-fill::after, [data-theme="aero"] .ch-stack i:first-child::after, .aero-progresso i { animation: none; }
   }
+
+  /* opção nas Preferências (só no tema Aero) e elementos do cenário desligados */
+  .aero-only { display: none !important; }
+  [data-theme="aero"] .aero-only { display: flex !important; }
+  .cena-btn:disabled { opacity: .45; cursor: not-allowed; }
+  [data-theme="aero"] .cena-btn:not(.active) { background: linear-gradient(180deg, #fff, oklch(0.94 0.02 calc(var(--aero-h) - 6))); color: var(--text-2);
+    border: 1px solid oklch(0.62 0.1 var(--aero-h) / .35); text-shadow: none; box-shadow: inset 0 1px 0 #fff; text-decoration: line-through; }
+  .aero-sem-borboletas .aero-borboleta, .aero-sem-peixes .aero-peixe, .aero-sem-agua .aero-peixe,
+  .aero-sem-agua .aero-agua-cv { display: none !important; }
+  @media (max-width: 560px) {
+    [data-theme="aero"] .aero-only { flex-wrap: wrap; }
+    .aero-only .config-actions { width: 100%; }
+    .aero-only .cena-btn { flex: 1; padding-left: 8px; padding-right: 8px; }
+  }

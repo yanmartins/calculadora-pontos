@@ -360,6 +360,10 @@
         p.e.style.opacity = (Math.sin(Math.PI * p.idade / p.vida) * .9).toFixed(2);
         tr(p.e, p.x - p.r, p.y - p.r);
       });
+      // o que está desligado nas Preferências não gasta nada
+      var semAgua = html.classList.contains('aero-sem-agua'), semPeixe = semAgua || html.classList.contains('aero-sem-peixes'),
+        semBorb = html.classList.contains('aero-sem-borboletas');
+      if (!semAgua) {
       // água: mouse rente à superfície faz marola na direção do movimento; física em passos fixos; desenho
       aguaTam();
       if (dt && pmxA > -9000 && my > H - CV - 10 && my < H - CV + REPOUSO + 40) {
@@ -368,9 +372,10 @@
       pmxA = mx;
       if (dt) { aguaFisica(dt); aguaBolhas(t, dt, H); }
       if (!dt || t - ultAgua >= 1 / 31) { ultAgua = t; aguaDesenha(t, H); } // a água muda devagar: 30 desenhos/s bastam
+      }
       // peixes: nadam na água; de tempos em tempos saltam num arco e voltam com respingo
       var sup = H - CV + REPOUSO;
-      cardume.forEach(function (c) {
+      if (!semPeixe) cardume.forEach(function (c) {
         var ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1;
         // susto: mouse perto → vira para longe e dispara
         if (dd < 160 && !c.pulo) { c.susto = 1; c.dir = ex >= 0 ? 1 : -1; }
@@ -426,7 +431,8 @@
       pmx = mx; rajada = Math.max(-10, Math.min(10, rajada)) * Math.pow(0.25, dt);
       gramas.forEach(function (g) { g.e.style.transform = 'skewX(' + (Math.sin(t * g.w + g.ph) * g.a + Math.sin(t * g.w * 2.3) * g.a * .3 - rajada * (g.w)).toFixed(2) + 'deg)'; });
       // peixes e borboletas
-      if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2) novoBicho(W, H); proxBicho = 10 + Math.random() * 14; } }
+      if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2 && !semBorb) novoBicho(W, H); proxBicho = 10 + Math.random() * 14; } }
+      if (semBorb && bichos.length) { bichos.forEach(function (b) { b.e.remove(); }); bichos.length = 0; }
       for (var k = bichos.length - 1; k >= 0; k--) {
         var c = bichos[k], ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1, abre, freq, alvoRot;
         // ciclo bater/planar (no ar)
