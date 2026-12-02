@@ -45,47 +45,82 @@
     }
     var fitas = [{ e: fita('#b8f56a', '#ffffff', 7), y: .24, v: 16, ph: 0 }, { e: fita('#7fe3ff', '#e9fff4', 6), y: .74, v: -11, ph: 2 }];
     fitas[1].e.className += ' fb';
-    // nuvens que mudam de forma enquanto andam, no espírito das nuvens de partículas de Mark Harris
-    // (Real-Time Cloud Rendering, 2001/2002): cada nuvem é um aglomerado de gomos — esferas de densidade suave,
-    // desenhadas uma vez como sprite (degradê) — e só se mexem por transform. Cada gomo nasce, cresce, sobe
-    // devagar (convecção), oscila e se dissolve; ao morrer, renasce em outro ponto da nuvem, então o contorno
-    // está sempre mudando. A base é reta (o contêiner corta embaixo), como num cúmulo.
+    // nuvens como campo de densidade (metaballs) num canvas pequeno, ampliado pelo navegador (borda suave):
+    // os gomos somam densidade sem contorno próprio; um ruído que desliza devagar recorta a borda (fofa e
+    // irregular) e muda o desenho por dentro; a luz vem de cima — quanto mais nuvem acima do ponto, mais
+    // azulado ele fica (aproximação 2D da luz atravessando a nuvem). Base reta, como num cúmulo.
+    // Cada gomo nasce, ganha densidade, sobe um pouco e se dissolve, então a forma muda enquanto a nuvem anda.
+    var ESC = 3, NR = 64, ruido = new Float32Array(NR * NR);
+    for (var ri = 0; ri < ruido.length; ri++) ruido[ri] = Math.random();
+    function vn(x, y) {   // ruído de valor suave, periódico
+      var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+      fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      var x0 = xi & 63, y0 = yi & 63, x1 = (x0 + 1) & 63, y1 = (y0 + 1) & 63;
+      var a = ruido[y0 * NR + x0], b = ruido[y0 * NR + x1], c = ruido[y1 * NR + x0], d = ruido[y1 * NR + x1];
+      return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    }
     function sorteiaGomo(n, g, nascendo) {
-      var w = n.w, h = n.h, baixo = Math.random() < .55;
-      if (baixo) { // fileira de baixo: maiores no meio
-        var u = Math.random(), m = 1 - Math.abs(u - .5) * 1.3;
-        g.r0 = h * (.18 + .2 * m) * (.85 + Math.random() * .25); g.bx = w * (.12 + .76 * u); g.by = h - g.r0 * (.45 + Math.random() * .3);
-      } else {      // gomos de cima, que dão a altura (e sobem mais)
-        g.r0 = h * (.13 + Math.random() * .17); g.bx = w * (.22 + Math.random() * .56); g.by = h * (.42 + Math.random() * .2);
+      var w = n.w, h = n.h, base = n.base, baixo = Math.random() < .55;
+      if (g.fixo) { g.r0 = h * .24; g.bx = w * g.fixo; g.by = base - g.r0 * .6; g.sobe = 0; g.vida = 1e9; g.idade = g.vida * .5; g.ph = Math.random() * 6.28; return; }
+      if (baixo) {
+        // melhor de 4 candidatos: o ponto da base mais longe dos gomos de baixo existentes (sem buracos → sem "arcos")
+        var u = .5, melhor = -1;
+        for (var c = 0; c < 4; c++) {
+          var uc = Math.random(), dm = 9;
+          n.gomos.forEach(function (o) { if (o !== g && o.baixo) dm = Math.min(dm, Math.abs(o.bx / w - (.14 + .72 * uc))); });
+          if (dm > melhor) { melhor = dm; u = uc; }
+        }
+        var m = 1 - Math.abs(u - .5) * 1.4; g.r0 = h * (.17 + .17 * m); g.bx = w * (.14 + .72 * u); g.by = base - g.r0 * .55;
       }
-      g.bx = Math.max(g.r0, Math.min(w - g.r0, g.bx));
-      g.sobe = baixo ? .3 + Math.random() * .7 : 1 + Math.random() * 1.6;   // px/s (subida limitada abaixo)
-      g.vida = 18 + Math.random() * 26; g.idade = nascendo ? 0 : Math.random() * g.vida; g.ph = Math.random() * 6.28;
-      g.e.className = 'aero-gomo' + (baixo ? ' baixo' : '');
+      else { g.r0 = h * (.14 + Math.random() * .12); g.bx = w * (.32 + Math.random() * .36); g.by = base - h * (.32 + Math.random() * .16); }
+      g.baixo = baixo; g.sobe = baixo ? .4 : 1 + Math.random() * 1.5; g.vida = 18 + Math.random() * 26; g.idade = nascendo ? 0 : Math.random() * g.vida; g.ph = Math.random() * 6.28;
     }
     function novaNuvem(n) {
-      n.w = Math.round(n.tam * (.8 + Math.random() * .5)); n.h = Math.round(n.w * (.48 + Math.random() * .12));
-      n.e.style.width = n.w + 'px'; n.e.style.height = n.h + 'px';
+      n.w = Math.round(n.tam * (.8 + Math.random() * .5)); n.h = Math.round(n.w * (.42 + Math.random() * .12));
+      var alto = Math.round(n.h * 1.45);                         // folga em cima para os gomos subirem
+      n.base = alto - 4; n.alto = alto;
+      n.cw = Math.ceil(n.w / ESC); n.ch = Math.ceil(alto / ESC);
+      n.e.width = n.cw; n.e.height = n.ch; n.e.style.width = n.cw * ESC + 'px'; n.e.style.height = n.ch * ESC + 'px';
+      n.img = n.cx.createImageData(n.cw, n.ch); n.dens = new Float32Array(n.cw * n.ch); n.semente = Math.random() * 64;
       n.gomos.forEach(function (g) { sorteiaGomo(n, g, false); });
     }
-    function quadroNuvem(n, t, dt) {
-      for (var i = 0; i < n.gomos.length; i++) {
-        var g = n.gomos[i];
-        g.idade += dt; if (g.idade >= g.vida) sorteiaGomo(n, g, true);
-        var u = g.idade / g.vida, env = u < .3 ? u / .3 : u > .7 ? (1 - u) / .3 : 1;   // nasce → cresce → mantém → dissolve
-        env = env * env * (3 - 2 * env);
-        var r = g.r0 * (.25 + .75 * env) * (1 + Math.sin(t * .35 + g.ph) * .06);
-        var x = g.bx + Math.sin(t * .09 + g.ph) * g.r0 * .18, y = g.by - Math.min(g.r0 * .45, g.idade * g.sobe) + Math.sin(t * .13 + g.ph) * 2;
-        y = Math.min(y, n.h - r * .35);                                            // não afunda abaixo da base
-        g.e.style.transform = 'translate3d(' + (x - 50).toFixed(1) + 'px,' + (y - 50).toFixed(1) + 'px,0) scale(' + (r / 50).toFixed(3) + ')';
-        g.e.style.opacity = (Math.min(1, env * 1.6)).toFixed(2);
+    function desenhaNuvem(n, t, dt) {
+      var cw = n.cw, ch = n.ch, D = n.dens, px = n.img.data, i, x, y, g;
+      D.fill(0);
+      for (i = 0; i < n.gomos.length; i++) {
+        g = n.gomos[i]; g.idade += dt; if (g.idade >= g.vida) sorteiaGomo(n, g, true);
+        var u = g.idade / g.vida, env = g.fixo ? 1 : u < .3 ? u / .3 : u > .7 ? (1 - u) / .3 : 1; env = env * env * (3 - 2 * env);
+        var r = g.r0 * (.7 + .3 * env) * 1.75 / ESC, gx = (g.bx + Math.sin(t * .09 + g.ph) * g.r0 * .15) / ESC,
+          gy = (g.by - Math.min(g.r0 * .5, g.idade * g.sobe)) / ESC, r2 = r * r;
+        var x0 = Math.max(0, Math.floor(gx - r)), x1 = Math.min(cw - 1, Math.ceil(gx + r)), y0 = Math.max(0, Math.floor(gy - r)), y1 = Math.min(ch - 1, Math.ceil(gy + r));
+        for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {   // núcleo polinomial (1 - d²/r²)², sem exp
+          var dx = x - gx, dy = y - gy, q = (dx * dx + dy * dy) / r2;
+          if (q < 1) { var k = 1 - q; D[y * cw + x] += k * k * env; }
+        }
       }
+      var bc = n.base / ESC, s0 = n.semente, tt = t * .12;
+      for (y = 0; y < ch; y++) {
+        var vv = y / bc, corte = Math.max(0, Math.min(1, (bc - y) / 1.2));
+        for (x = 0; x < cw; x++) {
+          var o = (y * cw + x) * 4, d = D[y * cw + x];
+          if (d < .04 || corte <= 0) { px[o + 3] = 0; continue; }
+          var nz = vn(x * .16 + tt + s0, y * .2 + s0) * .62 + vn(x * .42 - tt * 1.6, y * .42 + tt + s0) * .38;
+          var dd = d * (.5 + nz), a = (dd - .42) / .3; a = a < 0 ? 0 : a > 1 ? 1 : a * a * (3 - 2 * a);
+          if (a <= 0) { px[o + 3] = 0; continue; }
+          var cima = y >= 3 ? D[(y - 3) * cw + Math.max(0, x - 1)] + (y >= 6 ? D[(y - 6) * cw + Math.max(0, x - 2)] * .6 : 0) : 0;
+          var sombra = (1 - Math.exp(-cima * .5)) * .42 + vv * vv * vv * .22 - (1 - a) * .3;   // satura devagar: topo branco, miolo e base azulados
+          if (sombra < 0) sombra = 0;
+          px[o] = 255 - 92 * sombra; px[o + 1] = 255 - 66 * sombra; px[o + 2] = 255 - 32 * sombra; px[o + 3] = 255 * a * corte;
+        }
+      }
+      n.cx.putImageData(n.img, 0, 0);
     }
     // [altura na tela, largura base, velocidade, opacidade, gomos]: as menores e mais claras parecem mais longe e andam mais devagar
-    var nuvens = [[.05, 230, 9, 1, 15], [.16, 300, 7, 1, 17], [.11, 150, 5, .85, 13], [.21, 110, 4, .75, 11], [.02, 190, 8, .95, 14]].map(function (d, i) {
-      var n = { e: el('aero-nuvem'), y: d[0], tam: d[1], v: d[2], x: (i * .37 + .1) % 1, gomos: [], vez: i % 3 };
-      n.e.style.opacity = d[3];
-      for (var k = 0; k < d[4]; k++) { var e = document.createElement('div'); n.e.appendChild(e); n.gomos.push({ e: e }); }
+    var nuvens = [[.05, 250, 9, 1, 12], [.16, 320, 7, 1, 14], [.11, 170, 5, .85, 10], [.21, 130, 4, .75, 9], [.02, 210, 8, .95, 11]].map(function (d, i) {
+      var cvn = document.createElement('canvas'); cvn.className = 'aero-nuvem'; cena.appendChild(cvn);
+      var n = { e: cvn, cx: cvn.getContext('2d'), y: d[0], tam: d[1], v: d[2], x: (i * .37 + .1) % 1, gomos: [], acum: 0 };
+      cvn.style.opacity = d[3];
+      for (var k = 0; k < d[4]; k++) n.gomos.push(k < 2 ? { fixo: k ? .64 : .36 } : {});   // dois gomos fixos: o miolo da nuvem
       novaNuvem(n); return n;
     });
     var quadroN = 0;
@@ -295,11 +330,12 @@
       nuvens.forEach(function (n) {
         var larg = n.w + 30; n.x += n.v * (1 + ventoEm(n.x * W) * .9) * dt / (W + larg); // some inteira à direita e reentra inteira pela esquerda
         if (n.x >= 1) { n.x -= 1; novaNuvem(n); }   // volta como outra nuvem
-        tr(n.e, n.x * (W + n.w + 30) - n.w - 30, n.y * H + Math.sin(t * .2 + n.y * 40) * 4);
-        // gomos mudam devagar: cada nuvem atualiza 1 a cada 3 quadros (~20/s), em rodízio
-        if (!dt) quadroNuvem(n, t, 0);
-        else { n.acum = (n.acum || 0) + dt; if (quadroN % 3 === n.vez) { quadroNuvem(n, t, n.acum); n.acum = 0; } }
+        tr(n.e, n.x * (W + n.w + 30) - n.w - 30, n.y * H - (n.alto - n.h) + Math.sin(t * .2 + n.y * 40) * 4);
+        n.acum += dt;
       });
+      // uma nuvem recalculada por quadro, em rodízio (~12 vezes/s cada): a forma muda devagar
+      if (!dt) nuvens.forEach(function (n) { desenhaNuvem(n, t, 0); });
+      else { var nv = nuvens[quadroN % nuvens.length]; desenhaNuvem(nv, t, nv.acum); nv.acum = 0; }
       // faixas de luz: deslizam e ondulam de leve
       fitas.forEach(function (f) {
         var x = ((t * f.v) % W + W) % W;
