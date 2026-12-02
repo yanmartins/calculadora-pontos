@@ -87,34 +87,84 @@
 
     // borboletas desenhadas em partes: asa dianteira e traseira de cada lado (a traseira bate um pouco atrasada),
     // avesso da asa (aparece quando ela fecha), antenas e abdômen. O lado direito é o esquerdo espelhado.
+    // formatos de asa (coordenadas do lado esquerdo; o direito é espelhado) e as veias de cada um
+    var FORMAS = {
+      classica: { f: 'M27 20C24 12 15 4 7 3C3 3 1 7 2 11C3 16 9 21 27 23Z', t: 'M27 23C20 22 11 24 8 30C6 36 10 42 16 41C21 40 25 33 27 26Z',
+        vf: 'M27 20L6 6M27 21L3.5 12M27 22L10 18M27 20L14 5', vt: 'M27 24L10 32M27 25L14 39M27 25L21 40' },
+      redonda: { f: 'M27 20C25 13 18 6 11 6C5 6 2.5 11 4.5 15C8 20 15 22 27 23Z', t: 'M27 23C21 23 13 26 11.5 32C10.5 38 17 40.5 21 37C25 34 26 29 27 26Z',
+        vf: 'M27 20L8 9M27 21L5 14M27 22L12 19', vt: 'M27 24L13 31M27 25L17 37' },
+      pontuda: { f: 'M27 20C22 13 12 5 2.5 3.5C1.5 7 3.5 11 7 14C12 19 18 22 27 23Z', t: 'M27 23C22 23 15 25 13 30C12 34 15 36.5 19 34.5C23 32 26 28 27 26Z',
+        vf: 'M27 20L4 5M27 21L5 11M27 22L12 17', vt: 'M27 24L15 30M27 25L17 34' },
+      rabo: { f: 'M27 20C24 12 15 4 7 3C3 3 1 7 2 11C3 16 9 21 27 23Z', t: 'M27 23C20 22 11 24 8 30C7 34 9 37.5 13 38.5L14.5 45L17.5 38.5C21.5 36.5 25 32 27 26Z',
+        vf: 'M27 20L6 6M27 21L3.5 12M27 22L10 18M27 20L14 5', vt: 'M27 24L10 31M27 25L15 41' }
+    };
+    var PINTAS = '<circle cx="8" cy="7" r="1.1"/><circle cx="5.5" cy="10.5" r=".9"/><circle cx="11" cy="5" r=".8"/>';
+    // espécies: cores da asa (dianteira cf, traseira ct), borda, veias, avesso, padrão de cada asa e tamanho base
     var TIPOS_B = [
-      { // morfo-azul: azul iridescente com borda preta e pintas brancas; avesso marrom com olhos
-        cf: ['#bff4ff', '#3aa8ff', '#1050d0'], borda: '#0a1a3a', veia: '#0a2a6a', av: ['#c9a477', '#8a6236'], olho: 1,
-        pintas: '<circle cx="8" cy="7" r="1.1"/><circle cx="5.5" cy="10.5" r=".9"/><circle cx="11" cy="5" r=".8"/><circle cx="12" cy="38" r=".8"/>' },
-      { // monarca: laranja com veias pretas, borda preta e bolinhas brancas; avesso laranja-claro
-        cf: ['#ffd08a', '#ff9a1f', '#e86a00'], borda: '#1a0d00', veia: '#1a0d00', av: ['#ffe0a8', '#f0a64a'], olho: 0, grossa: 1,
-        pintas: '<circle cx="5" cy="6" r=".9"/><circle cx="3.6" cy="9.5" r=".8"/><circle cx="7.8" cy="4.2" r=".8"/><circle cx="9" cy="39" r=".7"/><circle cx="13" cy="40.4" r=".7"/><circle cx="7.5" cy="35.5" r=".7"/>' }
+      { forma: 'classica', cf: ['#bff4ff', '#3aa8ff', '#1050d0'], borda: '#0a1a3a', bw: 1.8, veia: '#0a2a6a', vw: .55, av: ['#c9a477', '#8a6236'], tam: 1.15,   // morfo-azul
+        pf: '<g fill="#fff">' + PINTAS + '</g>', pt: '<circle cx="12" cy="38" r=".8" fill="#fff"/>',
+        avf: '<circle cx="10" cy="9" r="2.4" fill="#ffcf5a" stroke="#3a2414" stroke-width=".7"/><circle cx="10" cy="9" r="1.1" fill="#3a2414"/>',
+        avt: '<circle cx="14" cy="34" r="3" fill="#ffcf5a" stroke="#3a2414" stroke-width=".8"/><circle cx="14" cy="34" r="1.4" fill="#3a2414"/>' },
+      { forma: 'classica', cf: ['#ffd08a', '#ff9a1f', '#e86a00'], borda: '#1a0d00', bw: 2.4, veia: '#1a0d00', vw: 1, av: ['#ffe0a8', '#f0a64a'], tam: 1.1,   // monarca
+        pf: '<g fill="#fff"><circle cx="5" cy="6" r=".9"/><circle cx="3.6" cy="9.5" r=".8"/><circle cx="7.8" cy="4.2" r=".8"/></g>',
+        pt: '<g fill="#fff"><circle cx="9" cy="39" r=".7"/><circle cx="13" cy="40.4" r=".7"/><circle cx="7.5" cy="35.5" r=".7"/></g>' },
+      { forma: 'redonda', borda: '#1e3a5f', bw: 1.4, vw: 0, av: ['#f4f8ff', '#cfe0f5'], tam: 1,   // colorida, homenagem ao estilo MSN dos anos 2000
+        quatro: [['#ffd59a', '#ff8a1a', '#e85a00'], ['#bfe6ff', '#3a9cff', '#0f5fd6'], ['#d8ffb0', '#5fd03a', '#2e9a12'], ['#fff6a0', '#ffd21a', '#e8a800']],
+        pf: '<ellipse cx="14" cy="11" rx="8" ry="3.2" fill="#fff" opacity=".6" transform="rotate(28 14 11)"/>',
+        pt: '<ellipse cx="17" cy="31" rx="5" ry="2.2" fill="#fff" opacity=".5" transform="rotate(-32 17 31)"/>' },
+      { forma: 'rabo', cf: ['#fff8b0', '#ffe14a', '#f0b800'], borda: '#1a1a1a', bw: 1.6, veia: '#1a1a1a', vw: .9, av: ['#fffbd0', '#ffe680'], tam: 1.2,   // rabo-de-andorinha
+        pf: '<path d="M10 2L14 16M15 3L18 18M20 6L22 19" stroke="#1a1a1a" stroke-width="2.2"/>',
+        pt: '<path d="M8 33Q14 38 20 34" stroke="#1a1a1a" stroke-width="3" fill="none"/><circle cx="11" cy="35" r="1.2" fill="#3a7bff"/><circle cx="15" cy="37" r="1.2" fill="#3a7bff"/><circle cx="21" cy="34.5" r="1.5" fill="#ff5a3a"/>' },
+      { forma: 'pontuda', cf: ['#f8ffc8', '#e4f57a', '#c6dc3a'], borda: '#8a9a2a', bw: 1, veia: '#9aa83a', vw: .5, av: ['#fbffd8', '#e8f598'], tam: .9,   // limão
+        pf: '<circle cx="14" cy="13" r="1.4" fill="#ff8a1f"/>', pt: '<circle cx="18" cy="30" r="1.2" fill="#ff8a1f"/>' },
+      { forma: 'redonda', cf: ['#ffe0f0', '#ff8cc6', '#e0479a'], borda: '#7a1446', bw: 1.5, veia: '#a02a66', vw: .5, av: ['#ffe8f4', '#f5b0d4'], tam: .85,   // rosa
+        pf: '<g fill="#fff"><circle cx="8" cy="10" r="1.1"/><circle cx="11" cy="8" r=".8"/><circle cx="6" cy="13" r=".7"/></g><ellipse cx="16" cy="13" rx="6" ry="2.4" fill="#fff" opacity=".4" transform="rotate(25 16 13)"/>',
+        pt: '<g fill="#fff"><circle cx="15" cy="36" r=".9"/><circle cx="18" cy="37.5" r=".7"/></g>' },
+      { forma: 'redonda', cf: ['#e6f6ff', '#8ecbff', '#4a8ef0'], borda: '#ffffff', bw: 1.8, veia: '#3a6ac0', vw: .4, av: ['#eef0f2', '#c9cfd6'], tam: .6,   // azulzinha
+        pf: '', pt: '', avf: '<g fill="#3a3a3a"><circle cx="12" cy="12" r=".7"/><circle cx="9" cy="14" r=".6"/></g>', avt: '<g fill="#ff8a3a"><circle cx="15" cy="35" r=".9"/><circle cx="18" cy="36" r=".8"/></g>' },
+      { forma: 'rabo', cf: ['#2a3a32', '#16241e', '#08120e'], borda: '#050a08', bw: 1.4, veia: '#000', vw: .4, av: ['#4a5a50', '#2a3a32'], tam: 1.15,   // esmeralda
+        pf: '<path d="M19 5C15.5 10 14.5 15.5 16 21" stroke="#3dffb0" stroke-width="5" stroke-linecap="round" fill="none" opacity=".9"/>',
+        pt: '<path d="M18 24.5C15.5 28 14.5 32 15.5 36" stroke="#3dffb0" stroke-width="4.5" stroke-linecap="round" fill="none" opacity=".9"/>' },
+      { forma: 'classica', cf: ['#e8503a', '#c22a1a', '#8a160c'], borda: '#3a120a', bw: 1.6, veia: '#5a1a10', vw: .5, av: ['#4a3a32', '#1e1612'], tam: 1,   // pavão
+        pf: '<circle cx="9" cy="8" r="4.5" fill="#f5e6b0"/><circle cx="9" cy="8" r="3.2" fill="#3a5ad8"/><circle cx="9" cy="8" r="1.6" fill="#111"/><circle cx="8.2" cy="7.2" r=".6" fill="#fff"/>',
+        pt: '<circle cx="14" cy="35" r="4" fill="#111"/><circle cx="14" cy="35" r="2.6" fill="#4a7af0"/><circle cx="13.3" cy="34.2" r=".6" fill="#fff"/>' },
+      { forma: 'redonda', cf: ['#ffffff', '#f6f7f2', '#e2e5d8'], borda: '#9aa0a8', bw: 1, veia: '#b8bcc4', vw: .4, av: ['#f8f8e8', '#e8ecc8'], tam: .8,   // branca
+        pf: '<path d="M2 8Q6 3 13 5L10 9Q5 8 2 11Z" fill="#2a2a2a"/><circle cx="14" cy="14" r="1.6" fill="#2a2a2a"/>', pt: '' },
+      { forma: 'pontuda', cf: ['#ffffff', '#e8fbff', '#bfefff'], op: [.12, .2, .38], borda: '#2a1a12', bw: 1.6, veia: '#3a2a20', vw: .5, av: ['#ffffff', '#dff6ff'], tam: 1,   // asa-de-vidro
+        pf: '<path d="M2.5 3.5C4 6 6 9 9 11" stroke="#ff8a3a" stroke-width="1.8" fill="none"/><circle cx="5.5" cy="6" r=".7" fill="#fff"/>', pt: '' },
+      { forma: 'classica', cf: ['#e3c8ff', '#9a5aff', '#4a1aa0'], borda: '#1a0a30', bw: 1.6, veia: '#2a1050', vw: .5, av: ['#c9b8a0', '#8a7860'], tam: 1.05,   // imperador-roxo
+        pf: '<path d="M20 9L12 16" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"/><circle cx="7" cy="7" r="1" fill="#fff"/>',
+        pt: '<path d="M24 27L15 33" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"/><circle cx="13" cy="36" r="1.8" fill="#ff9a1a"/><circle cx="13" cy="36" r=".9" fill="#111"/>' },
+      { forma: 'pontuda', cf: ['#ffb870', '#ff7a1a', '#d84a00'], borda: '#1a0d00', bw: 1.8, veia: '#1a0d00', vw: .6, av: ['#ffd8a8', '#f0a060'], tam: .95,   // tigre
+        pf: '<path d="M27 21L12 12" stroke="#1a0d00" stroke-width="3.2"/><g fill="#ffe14a"><circle cx="7" cy="7" r="1.5"/><circle cx="10" cy="9.5" r="1.3"/><circle cx="5" cy="9.5" r="1.1"/></g>',
+        pt: '<path d="M26 27L15 32" stroke="#1a0d00" stroke-width="2.6"/>' }
     ];
-    var ASA_F = 'M27 20C24 12 15 4 7 3C3 3 1 7 2 11C3 16 9 21 27 23Z';
-    var ASA_T = 'M27 23C20 22 11 24 8 30C6 36 10 42 16 41C21 40 25 33 27 26Z';
+    function degrade(id, c, op) {
+      op = op || [1, 1, 1];
+      return '<radialGradient id="' + id + '" cx="27" cy="22" r="26" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0" stop-color="' + c[0] + '" stop-opacity="' + op[0] + '"/><stop offset=".45" stop-color="' + c[1] + '" stop-opacity="' + op[1] + '"/><stop offset="1" stop-color="' + c[2] + '" stop-opacity="' + op[2] + '"/></radialGradient>';
+    }
     function borboletaSvg(k, uid) {
-      var b = TIPOS_B[k], vw = b.grossa ? 1 : .55;
-      var lado =
-        '<g class="asa-t"><path d="' + ASA_T + '" fill="url(#ID_f)" stroke="' + b.borda + '" stroke-width="' + (b.grossa ? 2.4 : 1.8) + '" stroke-linejoin="round"/>' +
-          '<path d="M27 24L10 32M27 25L14 39M27 25L21 40" stroke="' + b.veia + '" stroke-width="' + vw + '" opacity=".55"/>' +
-          '<g class="avesso"><path d="' + ASA_T + '" fill="url(#ID_a)" stroke="' + b.borda + '" stroke-width="1.4"/>' +
-            (b.olho ? '<circle cx="14" cy="34" r="3" fill="#ffcf5a" stroke="#3a2414" stroke-width=".8"/><circle cx="14" cy="34" r="1.4" fill="#3a2414"/>' : '<path d="M27 24L10 32M27 25L14 39" stroke="#3a2414" stroke-width=".8"/>') + '</g></g>' +
-        '<g class="asa-f"><path d="' + ASA_F + '" fill="url(#ID_f)" stroke="' + b.borda + '" stroke-width="' + (b.grossa ? 2.4 : 1.8) + '" stroke-linejoin="round"/>' +
-          '<path d="M27 20L6 6M27 21L3.5 12M27 22L10 18M27 20L14 5" stroke="' + b.veia + '" stroke-width="' + vw + '" opacity=".55"/>' +
-          '<path d="M24 16C19 11 13 7 8 6" stroke="#fff" stroke-width="1.6" opacity=".45" fill="none" stroke-linecap="round"/>' +
-          '<g fill="#fff">' + b.pintas + '</g>' +
-          '<g class="avesso"><path d="' + ASA_F + '" fill="url(#ID_a)" stroke="' + b.borda + '" stroke-width="1.4"/>' +
-            (b.olho ? '<circle cx="10" cy="9" r="2.4" fill="#ffcf5a" stroke="#3a2414" stroke-width=".7"/><circle cx="10" cy="9" r="1.1" fill="#3a2414"/>' : '<path d="M27 20L6 6M27 21L3.5 12" stroke="#3a2414" stroke-width=".8"/>') + '</g></g>';
-      return ('<svg viewBox="0 0 56 46" width="56" height="46"><defs>' +
-        '<radialGradient id="ID_f" cx="27" cy="22" r="26" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="' + b.cf[0] + '"/><stop offset=".45" stop-color="' + b.cf[1] + '"/><stop offset="1" stop-color="' + b.cf[2] + '"/></radialGradient>' +
-        '<linearGradient id="ID_a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + b.av[0] + '"/><stop offset="1" stop-color="' + b.av[1] + '"/></linearGradient>' +
+      var b = TIPOS_B[k], F = FORMAS[b.forma], q = b.quatro, defs = '';
+      // degradês: um par (dianteira/traseira) para os dois lados, ou quatro (um por asa)
+      if (q) { defs += degrade('ID_fe', q[0]) + degrade('ID_fd', q[1]) + degrade('ID_te', q[2]) + degrade('ID_td', q[3]); }
+      else { defs += degrade('ID_fe', b.cf, b.op) + degrade('ID_te', b.ct || b.cf, b.op); }
+      function asa(cls, d, fill, veias, padrao, avPad, clip) {
+        return '<g class="' + cls + '"><path d="' + d + '" fill="url(#' + fill + ')" stroke="' + b.borda + '" stroke-width="' + b.bw + '" stroke-linejoin="round"/>' +
+          '<g clip-path="url(#' + clip + ')">' + (b.vw ? '<path d="' + veias + '" stroke="' + b.veia + '" stroke-width="' + b.vw + '" opacity=".55" fill="none"/>' : '') + (padrao || '') + '</g>' +
+          '<g class="avesso"><path d="' + d + '" fill="url(#ID_a)" stroke="' + b.borda + '" stroke-width="1.2"/><g clip-path="url(#' + clip + ')">' +
+            '<path d="' + veias + '" stroke="#3a2414" stroke-width=".5" opacity=".4" fill="none"/>' + (avPad || '') + '</g></g></g>';
+      }
+      function lado(s) {
+        var fF = q ? 'ID_f' + s : 'ID_fe', fT = q ? 'ID_t' + s : 'ID_te';
+        return asa('asa-t', F.t, fT, F.vt, b.pt, b.avt, 'ID_ct') +
+          asa('asa-f', F.f, fF, F.vf, (b.pf || '') + '<path d="M24 16C19 11 13 7 8 6" stroke="#fff" stroke-width="1.6" opacity=".4" fill="none" stroke-linecap="round"/>', b.avf, 'ID_cf');
+      }
+      return ('<svg viewBox="0 0 56 46" width="56" height="46"><defs>' + defs +
+        '<linearGradient id="ID_a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + b.av[0] + '" stop-opacity="' + (b.op ? .45 : 1) + '"/><stop offset="1" stop-color="' + b.av[1] + '" stop-opacity="' + (b.op ? .55 : 1) + '"/></linearGradient>' +
+        '<clipPath id="ID_cf"><path d="' + F.f + '"/></clipPath><clipPath id="ID_ct"><path d="' + F.t + '"/></clipPath>' +
         '<linearGradient id="ID_c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a1a0e"/><stop offset=".5" stop-color="#6a4a2e"/><stop offset="1" stop-color="#2a1a0e"/></linearGradient></defs>' +
-        '<g class="lado-e">' + lado + '</g><g transform="translate(56 0) scale(-1 1)"><g class="lado-d">' + lado + '</g></g>' +
+        '<g class="lado-e">' + lado('e') + '</g><g transform="translate(56 0) scale(-1 1)"><g class="lado-d">' + lado('d') + '</g></g>' +
         // abdômen (segmentado), tórax peludo, cabeça e antenas com a pontinha grossa
         '<g class="abd"><ellipse cx="28" cy="29" rx="2.1" ry="8" fill="url(#ID_c)"/><path d="M26.2 26h3.6M26.1 29h3.8M26.3 32h3.4" stroke="#1a0f06" stroke-width=".5" opacity=".6"/></g>' +
         '<ellipse cx="28" cy="19" rx="2.9" ry="4.2" fill="url(#ID_c)" stroke="#1a0f06" stroke-width=".6" stroke-dasharray="1 .8"/>' +
@@ -129,10 +179,11 @@
     function novoBicho(W, H) {
       var dir = Math.random() < .5 ? 1 : -1, e = document.createElement('div');
       e.className = 'aero-borboleta'; ceu.appendChild(e);
-      e.innerHTML = borboletaSvg(Math.floor(Math.random() * TIPOS_B.length), 'bb' + (++seq)); // ids de degradê únicos
+      var tipo = Math.floor(Math.random() * TIPOS_B.length), k = TIPOS_B[tipo].tam * (.75 + Math.random() * .5); // tamanho: base da espécie ± 25%
+      e.innerHTML = borboletaSvg(tipo, 'bb' + (++seq)); // ids de degradê únicos
       function partes(sel, ori) { return [].map.call(e.querySelectorAll(sel), function (p) { p.style.transformOrigin = ori; return p; }); }
       bichos.push({ e: e, af: partes('.asa-f', '27px 21px'), at: partes('.asa-t', '27px 24px'), av: [].slice.call(e.querySelectorAll('.avesso')),
-        ant: partes('.ant', '28px 12px')[0], abd: partes('.abd', '28px 22px')[0], dir: dir, x: dir > 0 ? -60 : W + 60, y: H * (.1 + Math.random() * .45),
+        ant: partes('.ant', '28px 12px')[0], abd: partes('.abd', '28px 22px')[0], k: k, ritmo: Math.pow(1 / k, .5), dir: dir, x: dir > 0 ? -60 : W + 60, y: H * (.1 + Math.random() * .45),
         v: 42 + Math.random() * 30, fx: 0, fy: 0, ph: Math.random() * 6, vy: 0, fase: 0, rot: 0,
         // bater (rajada de batidas) ↔ planar (asas abertas, descendo de leve)
         bate: true, troca: 1 + Math.random(),
@@ -146,7 +197,7 @@
       });
       return cs.length ? cs[Math.floor(Math.random() * cs.length)] : null;
     }
-    function pontoPouso(c) { var r = c.card.getBoundingClientRect(); return r.width ? { x: r.left + c.cx * r.width, y: r.top - 13 } : null; }
+    function pontoPouso(c) { var r = c.card.getBoundingClientRect(); return r.width ? { x: r.left + c.cx * r.width, y: r.top - 13 * c.k } : null; }
 
     var mx = -9999, my = -9999, lx = innerWidth * .6, ly = innerHeight * .5, raf = 0, t0 = 0;
     function quadro(t, dt) {
@@ -203,7 +254,7 @@
               var ond = Math.sin(t * 4 + c.ph) * Math.min(1, pd / 70) * 22 * dt;
               c.x += px / pd * Math.min(vv, pd) - py / pd * ond; c.y += py / pd * Math.min(vv, pd) + px / pd * ond;
             }
-            freq = pd > 60 ? 4 : 2.6; c.fase += dt * 6.283 * freq;
+            freq = (pd > 60 ? 4 : 2.6) * c.ritmo; c.fase += dt * 6.283 * freq;
             abre = pd > 25 ? .2 + .8 * (.5 + .5 * Math.cos(c.fase)) : .9;   // chegando: asas abertas, planando
             alvoRot = (px >= 0 ? 1 : -1) * 12 * Math.min(1, pd / 80);
           } else { // pousada: acompanha o card; asas fechadas para cima, abrindo devagar de vez em quando
@@ -220,7 +271,7 @@
           if (dd < 170) { var ff = (1 - dd / 170) * 1100; c.fx += ex / dd * ff * dt; c.vy += ey / dd * ff * dt; c.bate = true; }
           c.fx *= Math.pow(0.2, dt);
           var bate = c.bate || c.st === 'saindo';
-          freq = bate ? 4 + (c.st === 'saindo' || dd < 170 ? 1.5 : 0) : 0;
+          freq = bate ? (4 + (c.st === 'saindo' || dd < 170 ? 1.5 : 0)) * c.ritmo : 0;   // as pequenas batem mais rápido
           if (bate) c.fase += dt * 6.283 * freq;
           // asa descendo (cos crescendo para o fechado) dá sustentação: a borboleta sobe a cada batida e cai planando
           var desce = Math.sin(c.fase);
@@ -235,7 +286,7 @@
         }
         c.rot += (alvoRot - c.rot) * Math.min(1, dt * 6);
         var pousada = c.st === 'pousada', bob = pousada ? 0 : -Math.sin(c.fase) * 3;
-        c.e.style.transform = 'translate3d(' + (c.x - 28).toFixed(1) + 'px,' + (c.y - 23 + bob).toFixed(1) + 'px,0) rotate(' + c.rot.toFixed(1) + 'deg)';
+        c.e.style.transform = 'translate3d(' + (c.x - 28).toFixed(1) + 'px,' + (c.y - 23 + bob).toFixed(1) + 'px,0) rotate(' + c.rot.toFixed(1) + 'deg) scale(' + c.k.toFixed(2) + ')';
         // asa traseira acompanha a dianteira com atraso; a dianteira varre um pouco para a frente ao subir
         var bat = !pousada && abre < .93, abreT = bat ? .15 + .85 * (.5 + .5 * Math.cos(c.fase - .55)) : abre;
         var varre = bat ? Math.sin(c.fase) * 7 : 0, F = 'rotate(' + varre.toFixed(1) + 'deg) scaleX(' + abre.toFixed(3) + ')', T = 'scaleX(' + abreT.toFixed(3) + ')';
