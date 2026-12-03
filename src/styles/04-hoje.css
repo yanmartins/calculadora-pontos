@@ -12,6 +12,14 @@
   }
   .punch-slot input::-webkit-calendar-picker-indicator { display: none; }
   .punch-slot input::-webkit-datetime-edit { margin-inline: auto; }
+  @supports (font: -apple-system-body) {
+    .punch-slot:not(.done) input:not(:focus)::-webkit-datetime-edit { visibility: hidden; }
+    .punch-slot:not(.done):not(:focus-within)::after {
+      content: '--:--'; position: absolute; top: 10px; left: 0; right: 0; height: 30px;
+      display: flex; align-items: center; justify-content: center; pointer-events: none;
+      font-family: var(--mono); font-size: var(--tt-h-s); font-weight: 800; letter-spacing: -.01em; color: var(--text-3);
+    }
+  }
   .punch-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
   .punch-act { display: inline-flex; align-items: center; gap: 4px; border: none; background: transparent; color: var(--text-2); font: inherit; font-size: .72rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
   .punch-act:hover { background: var(--raised); color: var(--text); }
