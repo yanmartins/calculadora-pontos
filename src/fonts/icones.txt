@@ -26,6 +26,7 @@ expand_more
 fingerprint
 flag
 group
+height
 hourglass_top
 input
 keyboard_return
@@ -50,6 +51,7 @@ person_search
 punch_clock
 refresh
 remove
+repeat
 restaurant
 savings
 schedule
@@ -62,8 +64,10 @@ title
 today
 token
 tooltip
+translate
 trip
 upload
 vertical_align_bottom
 warning
+width
 work

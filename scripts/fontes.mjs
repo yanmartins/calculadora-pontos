@@ -4,7 +4,8 @@
 //  - Material Symbols Rounded: só os ícones que aparecem em src/ e só o eixo FILL (0..1);
 //    peso 400, grade 0 e tamanho óptico 24 são os únicos usados no CSS.
 //  - Roboto Flex: subconjunto "latin" (cobre português), eixos opsz 8..144 e wght 300..800.
-//  - Nunito: subconjunto "latin", wght 400..900 — fonte arredondada do tema Frutiger Aero.
+//  - Open Sans: subconjunto "latin", wght 300..800 — fonte humanista do tema Frutiger Aero (mesmo
+//    desenhista da Segoe UI do Vista/7; Segoe/Frutiger/Myriad não podem ser embutidas).
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 
@@ -60,11 +61,11 @@ const rf = fontFace(cssRoboto, 'latin');
 const rfBuf = await get(rf.url, 'buf');
 writeFileSync(resolve(FONTS, 'roboto-flex-latin.woff2'), rfBuf);
 
-// ---- Nunito (tema Aero) ----
-const cssNunito = await get('https://fonts.googleapis.com/css2?family=Nunito:wght@400..900');
-const nu = fontFace(cssNunito, 'latin');
-const nuBuf = await get(nu.url, 'buf');
-writeFileSync(resolve(FONTS, 'nunito-latin.woff2'), nuBuf);
+// ---- Open Sans (tema Aero) ----
+const cssOpen = await get('https://fonts.googleapis.com/css2?family=Open+Sans:wght@300..800');
+const os = fontFace(cssOpen, 'latin');
+const osBuf = await get(os.url, 'buf');
+writeFileSync(resolve(FONTS, 'open-sans-latin.woff2'), osBuf);
 
 writeFileSync(resolve(SRC, 'styles', '12-fontes.css'), `/* GERADO por \`npm run fonts\` (scripts/fontes.mjs) — não editar à mão.
    Fontes embutidas no build: funcionam offline e sem depender do Google. */
@@ -77,14 +78,15 @@ writeFileSync(resolve(SRC, 'styles', '12-fontes.css'), `/* GERADO por \`npm run 
   src: url('../fonts/roboto-flex-latin.woff2') format('woff2');
   unicode-range: ${rf.range};
 }
-/* Nunito: fonte arredondada do tema Aero */
+/* Open Sans: fonte humanista do tema Aero (no lugar da Segoe UI / Frutiger) */
 @font-face {
-  font-family: 'Nunito';
+  font-family: 'Open Sans';
   font-style: normal;
-  font-weight: 400 900;
+  font-weight: 300 800;
+  font-stretch: 100%;
   font-display: swap;
-  src: url('../fonts/nunito-latin.woff2') format('woff2');
-  unicode-range: ${nu.range};
+  src: url('../fonts/open-sans-latin.woff2') format('woff2');
+  unicode-range: ${os.range};
 }
 /* ${icones.length} ícones (lista em src/fonts/icones.txt) */
 @font-face {
@@ -95,4 +97,4 @@ writeFileSync(resolve(SRC, 'styles', '12-fontes.css'), `/* GERADO por \`npm run 
   src: url('../fonts/material-symbols-rounded.woff2') format('woff2');
 }
 `);
-console.log(`${icones.length} ícones: ${(icBuf.length / 1024).toFixed(1)} KB · Roboto Flex latin: ${(rfBuf.length / 1024).toFixed(1)} KB · Nunito latin: ${(nuBuf.length / 1024).toFixed(1)} KB`);
+console.log(`${icones.length} ícones: ${(icBuf.length / 1024).toFixed(1)} KB · Roboto Flex latin: ${(rfBuf.length / 1024).toFixed(1)} KB · Open Sans latin: ${(osBuf.length / 1024).toFixed(1)} KB`);
