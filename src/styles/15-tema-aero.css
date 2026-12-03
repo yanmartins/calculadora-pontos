@@ -47,8 +47,11 @@
     --green: #2a7f12; --green-soft: #d3f5b8; --on-green-c: #0c2a00;
     --orange: #8a5200; --orange-soft: #ffe2b8; --on-orange-c: #281800;
     --red: #c0161d;   --red-soft: #ffdad6;   --on-red-c: #93000a;
-    --shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 2px 4px oklch(0.385 0.104 calc(var(--aero-h) + 8) / .10), 0 10px 28px oklch(0.424 0.119 calc(var(--aero-h) + 10) / .16);
-    --shadow-hover: 0 1px 0 rgba(255,255,255,.9) inset, 0 3px 8px oklch(0.385 0.104 calc(var(--aero-h) + 8) / .14), 0 14px 36px oklch(0.424 0.119 calc(var(--aero-h) + 10) / .22);
+    --shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 3px 6px oklch(0.385 0.104 calc(var(--aero-h) + 8) / .14), 0 14px 34px oklch(0.424 0.119 calc(var(--aero-h) + 10) / .24);
+    --shadow-hover: 0 1px 0 rgba(255,255,255,.9) inset, 0 4px 10px oklch(0.385 0.104 calc(var(--aero-h) + 8) / .18), 0 18px 42px oklch(0.424 0.119 calc(var(--aero-h) + 10) / .3);
+    /* gel convexo: fio branco no topo + brilho interno abaulado + sombra funda embaixo */
+    --aero-gel-sh: inset 0 1px 0 rgba(255,255,255,.9), inset 0 12px 14px -8px rgba(255,255,255,.45), inset 0 -3px 6px -2px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .25), 0 4px 9px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .32), 0 1px 2px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .3);
+    --aero-gel-sh-verde: inset 0 1px 0 rgba(255,255,255,.95), inset 0 12px 14px -8px rgba(255,255,255,.5), inset 0 -3px 6px -2px rgba(30,90,10,.25), 0 4px 9px rgba(30,90,10,.3), 0 1px 2px rgba(30,90,10,.3);
     --picker-filter: none;
     /* séries dos gráficos: as do tema claro (validadas sobre superfície clara) */
     --ch-1: #00a383;  --ch-2: #f47230;  --ch-3: #257de0;  --ch-4: #ec4647;  --ch-5: #6a4ce2;
@@ -62,18 +65,16 @@
   }
   [data-theme="aero"] body {
     background: var(--ground);
-    font-family: 'Nunito', 'Frutiger', 'Segoe UI', 'Myriad Pro', 'Trebuchet MS', sans-serif;
+    font-family: 'Segoe UI', 'Open Sans', 'Frutiger', 'Myriad Pro', sans-serif;
   }
-  /* números também arredondados (Nunito tem algarismos tabulares) */
-  [data-theme="aero"] { --mono: 'Nunito', 'Segoe UI', sans-serif; }
+  /* números na mesma fonte, com algarismos de largura fixa (o relógio e os saldos não "dançam") */
+  [data-theme="aero"] { --mono: 'Segoe UI', 'Open Sans', sans-serif; }
+  [data-theme="aero"] body { font-variant-numeric: tabular-nums; }
 
   /* ===== cenário: céu, sol, aurora, bolhas e colina de grama (camada fixa única) ===== */
   [data-theme="aero"] body::before {
     content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background:
-      /* colina de grama com brilho */
-      radial-gradient(ellipse 70% 30% at 30% 112%, #b9f07a 0%, #6fcf3d 38%, rgba(79,183,46,.0) 72%),
-      radial-gradient(ellipse 60% 26% at 85% 110%, #a4e86a 0%, #4fb72e 40%, rgba(79,183,46,0) 72%),
       /* céu */
       linear-gradient(180deg, oklch(0.671 0.136 var(--aero-h)) 0%, oklch(0.783 0.107 calc(var(--aero-h) - 7)) 30%, oklch(0.899 0.061 calc(var(--aero-h) - 10)) 62%, oklch(0.969 0.019 calc(var(--aero-h) - 14)) 100%);
   }
@@ -97,8 +98,14 @@
   .aero-aurora.a2 { height: 18vh; background: radial-gradient(closest-side, rgba(190,255,230,.5), rgba(190,255,230,.15) 55%, rgba(190,255,230,0)); }
   .aero-aurora.a3 { height: 12vh; background: radial-gradient(closest-side, oklch(0.95 0.06 calc(var(--aero-h) - 40) / .45), rgba(255,255,255,0)); }
   .aero-nuvem { background: no-repeat 0 0 / 100% 100%; filter: drop-shadow(0 8px 12px oklch(0.45 0.1 var(--aero-h) / .14)); }
-  .aero-grama { top: auto !important; bottom: -6px; background-repeat: repeat-x; transform-origin: 50% 100%; }
-  .aero-grama.g1 { opacity: .9; }
+  /* colinas pintadas (estáticas) + luz da brisa e sombras de nuvem dentro da silhueta delas */
+  .aero-cena > .aero-colinas, .aero-cena > .aero-colinas-luz { top: auto; bottom: 0; width: 100%; height: 34vh; min-height: 230px; }
+  .aero-colinas { background: no-repeat 50% 100% / cover; }
+  .aero-colinas-luz { overflow: hidden; -webkit-mask: no-repeat 50% 100% / cover; mask: no-repeat 50% 100% / cover; }
+  .aero-colinas-luz > * { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; will-change: transform, opacity; }
+  .aero-brisa { height: 100%; opacity: 0;
+    background: linear-gradient(90deg, rgba(255,255,210,0), rgba(255,255,210,.2) 35%, rgba(255,255,225,.32) 58%, rgba(255,255,210,0)); }
+  .aero-sombra { border-radius: 50%; background: radial-gradient(closest-side, rgba(20,70,10,.22), rgba(20,70,10,.1) 55%, rgba(20,70,10,0)); }
   .aero-pouso { display: none; }
   [data-theme="aero"] .aero-pouso { display: block; position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; } /* acima dos cards, abaixo da nav (50) e do topo (55) */
   .aero-pouso > * { position: absolute; left: 0; top: 0; will-change: transform; }
@@ -129,41 +136,53 @@
     /* vidro: translúcido (o céu e as bolhas aparecem de leve) + reflexo duro no topo, como o Vista.
        Sem backdrop-filter: com o cenário se mexendo, o desfoque seria recalculado a cada quadro. */
     background:
-      radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), oklch(0.93 0.07 calc(var(--aero-h) - 25) / .55), oklch(0.9 0.08 var(--aero-h) / .18) 45%, oklch(0.9 0.08 var(--aero-h) / 0) 70%),
-      linear-gradient(180deg, rgba(255,255,255,.8) 0, rgba(255,255,255,.42) 52px, rgba(255,255,255,.1) 53px, rgba(255,255,255,0) 140px),
-      linear-gradient(180deg, oklch(0.984 0.009 calc(var(--aero-h) - 8) / .7), oklch(0.97 0.02 calc(var(--aero-h) - 8) / .62));
+      /* Desempenho: cada camada cobre só a área onde aparece (abrir/fechar card repinta a cada quadro).
+         brilho do mouse: um quadrado de 380px que acompanha o cursor (fora do card, não pinta nada) */
+      radial-gradient(closest-side, oklch(0.93 0.07 calc(var(--aero-h) - 25) / .55), oklch(0.9 0.08 var(--aero-h) / .18) 64%, oklch(0.9 0.08 var(--aero-h) / 0)) calc(var(--mx, -999px) - 190px) calc(var(--my, -999px) - 190px) / 380px 380px no-repeat,
+      /* reflexo duro do topo (só os primeiros 140px) */
+      linear-gradient(180deg, rgba(255,255,255,.8) 0, rgba(255,255,255,.42) 52px, rgba(255,255,255,.1) 53px, rgba(255,255,255,0) 140px) 0 0 / 100% 140px no-repeat,
+      /* faixa de reflexo diagonal do Vista (só no alto do card) */
+      linear-gradient(112deg, rgba(255,255,255,0) 58%, rgba(255,255,255,.22) 58.5%, rgba(255,255,255,.08) 66%, rgba(255,255,255,0) 66.5%) 0 0 / 100% 260px no-repeat,
+      /* vidro: cor lisa translúcida (degradê no card inteiro custava caro) */
+      oklch(0.965 0.028 calc(var(--aero-h) - 10) / .68);
     border: 1px solid rgba(255,255,255,.9);
     outline: 1px solid oklch(0.62 0.1 var(--aero-h) / .3); outline-offset: 0;
-    box-shadow: inset 0 1px 0 #fff, inset 0 0 18px rgba(255,255,255,.45), var(--shadow);
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.35), var(--shadow);
   }
 
   /* ===== botões "gel" ===== */
   [data-theme="aero"] .btn-primary, [data-theme="aero"] .btn-add {
-    background: radial-gradient(70px circle at var(--mx, -999px) var(--my, -999px), rgba(255,255,255,.75), rgba(255,255,255,0) 70%), var(--aero-gel-blue); color: #fff; border: 1px solid oklch(0.520 0.121 calc(var(--aero-h) + 2));
+    background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)) calc(var(--mx, -999px) - 50px) calc(var(--my, -999px) - 50px) / 100px 100px no-repeat, var(--aero-gel-blue); color: #fff; border: 1px solid oklch(0.520 0.121 calc(var(--aero-h) + 2));
     text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .55);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 2px rgba(255,255,255,.35), 0 2px 6px oklch(0.456 0.121 calc(var(--aero-h) + 8) / .35);
+    box-shadow: var(--aero-gel-sh);
   }
   [data-theme="aero"] .btn-primary:hover, [data-theme="aero"] .btn-add:hover { opacity: 1; filter: brightness(1.08) saturate(1.1); }
   [data-theme="aero"] .btn-config, [data-theme="aero"] .theme-btn.active, [data-theme="aero"] .nav-item.active .nav-pill {
-    background: radial-gradient(70px circle at var(--mx, -999px) var(--my, -999px), rgba(255,255,255,.75), rgba(255,255,255,0) 70%), var(--aero-gel-green); color: #133a00; border: 1px solid #4f9a25;
+    background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)) calc(var(--mx, -999px) - 50px) calc(var(--my, -999px) - 50px) / 100px 100px no-repeat, var(--aero-gel-green); color: #133a00; border: 1px solid #4f9a25;
     text-shadow: 0 1px 0 rgba(255,255,255,.6);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 2px 5px rgba(40,110,10,.3);
+    box-shadow: var(--aero-gel-sh-verde);
   }
-  [data-theme="aero"] .btn-config.active { background: radial-gradient(70px circle at var(--mx, -999px) var(--my, -999px), rgba(255,255,255,.75), rgba(255,255,255,0) 70%), var(--aero-gel-blue); color: #fff; border-color: oklch(0.520 0.121 calc(var(--aero-h) + 2)); text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .55); }
+  [data-theme="aero"] .btn-config.active { background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)) calc(var(--mx, -999px) - 50px) calc(var(--my, -999px) - 50px) / 100px 100px no-repeat, var(--aero-gel-blue); color: #fff; border-color: oklch(0.520 0.121 calc(var(--aero-h) + 2)); text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .55); box-shadow: var(--aero-gel-sh); }
   [data-theme="aero"] .theme-switcher { background: rgba(255,255,255,.7); box-shadow: inset 0 1px 3px oklch(0.385 0.104 calc(var(--aero-h) + 8) / .2); }
   [data-theme="aero"] .brand {
     background: var(--aero-gel-blue); color: #fff; border: 1px solid oklch(0.520 0.121 calc(var(--aero-h) + 2)); text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .55);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 2px 6px oklch(0.456 0.121 calc(var(--aero-h) + 8) / .3);
+    box-shadow: var(--aero-gel-sh);
   }
 
   /* ===== peças internas: blocos de vidro mais claro ===== */
   [data-theme="aero"] .dash-tile, [data-theme="aero"] .cal-stat, [data-theme="aero"] .punch-slot {
-    background: radial-gradient(140px circle at var(--mx, -999px) var(--my, -999px), oklch(0.86 0.1 calc(var(--aero-h) - 15) / .5), oklch(0.86 0.1 var(--aero-h) / 0) 70%), linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.62) 50%, oklch(0.955 0.023 calc(var(--aero-h) - 4) / .5) 51%, oklch(0.972 0.016 calc(var(--aero-h) - 7) / .62) 100%);
+    background: radial-gradient(closest-side, oklch(0.86 0.1 calc(var(--aero-h) - 15) / .5), oklch(0.86 0.1 var(--aero-h) / 0)) calc(var(--mx, -999px) - 100px) calc(var(--my, -999px) - 100px) / 200px 200px no-repeat, linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.62) 50%, oklch(0.955 0.023 calc(var(--aero-h) - 4) / .5) 51%, oklch(0.972 0.016 calc(var(--aero-h) - 7) / .62) 100%);
     border: 1px solid oklch(0.889 0.044 calc(var(--aero-h) - 7));
     box-shadow: inset 0 1px 0 #fff, 0 1px 2px oklch(0.385 0.104 calc(var(--aero-h) + 8) / .10);
   }
-  [data-theme="aero"] .field input, [data-theme="aero"] .field select {
-    border: 1px solid oklch(0.814 0.063 calc(var(--aero-h) - 3)); box-shadow: inset 0 1px 2px oklch(0.352 0.102 calc(var(--aero-h) + 11) / .15);
+  [data-theme="aero"] :is(.field input, .field select, .meta-add input, .punch-add input, .icarus-mini-input, .proj-table input) {
+    border: 1px solid oklch(0.814 0.063 calc(var(--aero-h) - 3)); border-top-color: oklch(0.72 0.07 calc(var(--aero-h) - 3));
+    box-shadow: inset 0 1px 2px oklch(0.352 0.102 calc(var(--aero-h) + 11) / .18);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  [data-theme="aero"] :is(.field input, .field select, .meta-add input, .punch-add input, .icarus-mini-input, .proj-table input):focus {
+    outline: none; border-color: oklch(0.62 0.13 calc(var(--aero-h) - 5));
+    box-shadow: inset 0 1px 2px oklch(0.352 0.102 calc(var(--aero-h) + 11) / .15), 0 0 0 3px oklch(0.82 0.11 calc(var(--aero-h) - 15) / .55), 0 0 10px oklch(0.75 0.13 calc(var(--aero-h) - 15) / .5);
   }
 
   /* ===== barras de vidro: navegação e bolha do cabeçalho ===== */
@@ -332,10 +351,10 @@
   [data-theme="aero"] .tl-item.next .tl-badge {
     background: var(--aero-gel-blue); color: #fff; border-color: oklch(0.520 0.121 calc(var(--aero-h) + 2));
     text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aero-h) + 9) / .55);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 1px 4px oklch(0.456 0.121 calc(var(--aero-h) + 8) / .35); }
+    box-shadow: var(--aero-gel-sh); }
   [data-theme="aero"] .tl-item.passed .tl-badge {
     background: var(--aero-gel-green); color: #133a00; border-color: #4f9a25; text-shadow: 0 1px 0 rgba(255,255,255,.6);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 3px rgba(40,110,10,.3); }
+    box-shadow: var(--aero-gel-sh-verde); }
   [data-theme="aero"] .tl-now-dot { width: 11px; height: 11px; left: 8px;
     background: var(--aero-orb), radial-gradient(circle at 50% 70%, oklch(0.697 0.139 calc(var(--aero-h) - 4)), oklch(0.471 0.118 calc(var(--aero-h) + 7)));
     box-shadow: 0 0 0 2px #fff, 0 1px 3px oklch(0.352 0.102 calc(var(--aero-h) + 11) / .4); }

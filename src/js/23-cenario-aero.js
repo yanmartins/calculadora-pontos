@@ -115,36 +115,67 @@
         bvx: Math.cos(ang) * vel, bvy: Math.sin(ang) * vel, vx: 0, vy: 0, ph: i, sq: 0 };
     });
 
-    // grama: duas faixas de folhas (SVG gerado uma vez) balançando com o "vento"; o mouse passando
-    // rápido perto do chão dá uma rajada
-    function folhas(alt, n, c1, c2, sem) {
-      var r = sem, d = '';
-      function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
-      for (var i = 0; i < n; i++) {
-        var x = i * 240 / n + rnd() * 6, h = alt * (.45 + rnd() * .55), cv = (rnd() - .5) * 18, w = 3 + rnd() * 3;
-        d += 'M' + x.toFixed(1) + ' ' + alt + 'Q' + (x + cv * .3).toFixed(1) + ' ' + (alt - h * .6).toFixed(1) + ' ' + (x + cv + w / 2).toFixed(1) + ' ' + (alt - h).toFixed(1) +
-          'Q' + (x + w + cv * .3).toFixed(1) + ' ' + (alt - h * .5).toFixed(1) + ' ' + (x + w).toFixed(1) + ' ' + alt + 'Z';
+    // colinas: paisagem pintada uma vez (SVG estático, sem custo por quadro). O que se mexe é só a luz:
+    // faixas de brisa correndo pela grama (como o vento num campo: o capim deita e brilha em ondas) e as
+    // sombras das nuvens deslizando morro abaixo. Tudo por transform, dentro de uma máscara com a silhueta.
+    var MORROS = [ // [caminho, cor de cima, cor de baixo] de trás para frente (viewBox 1600×400)
+      ['M0 236C260 168 640 132 1010 176S1430 222 1600 186V400H0Z', '#94dc55', '#5cb532'],
+      ['M0 298C230 226 560 206 880 252S1340 330 1600 278V400H0Z', '#72d034', '#3c9a1c'],
+      ['M0 352C280 318 540 314 820 340S1320 388 1600 356V400H0Z', '#5ec42b', '#2b8513']
+    ];
+    function capim() { // tufos sorteados num ladrilho 90×23 (escuros e claros), para a textura não parecer listrada
+      var esc = '', cla = '';
+      for (var i = 0; i < 26; i++) {
+        var x = Math.random() * 90, y = 4 + Math.random() * 19, h = 2.5 + Math.random() * 4, d = (Math.random() - .5) * 3;
+        var tr = 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'q' + (d * .3).toFixed(1) + ' ' + (-h * .6).toFixed(1) + ' ' + d.toFixed(1) + ' ' + (-h).toFixed(1);
+        if (i % 3) esc += tr; else cla += tr;
       }
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="' + alt + '"><defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs><path d="' + d + '" fill="url(#g)"/></svg>';
-      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+      return '<path d="' + esc + '" stroke="#1d640c" stroke-opacity=".3" stroke-width=".9" fill="none" stroke-linecap="round"/>' +
+        '<path d="' + cla + '" stroke="#eaffc4" stroke-opacity=".35" stroke-width=".8" fill="none" stroke-linecap="round"/>';
     }
-    // cada camada de grama é cortada em faixas: cada faixa se inclina com o vento do seu trecho da tela,
-    // e a rajada passa por elas em onda (o fundo de cada faixa é deslocado para o desenho continuar emendado)
-    var FAIXAS = 10, gramaW = 0;
-    var gramas = [[92, 46, '#3f9a22', '#9fe06a', 7, .9, 3], [66, 40, '#56b52e', '#c4f590', 23, 1.25, 4.5]].map(function (g, i) {
-      var img = folhas(g[0], g[1], g[2], g[3], g[4]), fx = [];
-      for (var f = 0; f < FAIXAS; f++) { var e = el('aero-grama g' + (i + 1)); e.style.backgroundImage = img; e.style.height = g[0] + 'px'; fx.push(e); }
-      return { fx: fx, w: g[5], a: g[6], ph: i * 1.7, h: g[0] };
-    });
-    function gramaTam(W) {
-      if (W === gramaW) return; gramaW = W;
-      var larg = (W + 60) / FAIXAS;
-      gramas.forEach(function (g) { g.fx.forEach(function (e, f) {
-        e.style.left = (f * larg - 30).toFixed(1) + 'px'; e.style.width = (larg + 1).toFixed(1) + 'px';
-        e.style.backgroundPosition = (-(f * larg - 30)).toFixed(1) + 'px 100%';
-      }); });
+    function colinasSvg(soMascara) {
+      if (soMascara) return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400"><path d="' + MORROS[0][0] + '"/><path d="' + MORROS[1][0] + '"/></svg>';
+      var defs = '', corpo = '';
+      MORROS.forEach(function (m, i) {
+        defs += '<linearGradient id="m' + i + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + m[1] + '"/><stop offset="1" stop-color="' + m[2] + '"/></linearGradient>';
+        corpo += '<path d="' + m[0] + '" fill="url(#m' + i + ')"/>' +
+          '<path d="' + m[0] + '" fill="url(#luz)"/>' +                       // sol vindo do alto à esquerda
+          '<path d="' + m[0] + '" fill="url(#capim)" opacity="' + (.25 + i * .25) + '"/>' + // textura de capim (mais nítida perto)
+          '<path d="' + m[0] + '" fill="none" stroke="#e9ffd0" stroke-opacity="' + (.55 - i * .12) + '" stroke-width="3" filter="url(#bb)"/>'; // brilho na crista
+      });
+      defs += '<radialGradient id="luz" cx="300" cy="120" r="1100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffbe0" stop-opacity=".32"/><stop offset=".45" stop-color="#fffbe0" stop-opacity=".05"/><stop offset="1" stop-color="#0d3a06" stop-opacity=".22"/></radialGradient>' +
+        '<filter id="bb" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>' +
+        '<pattern id="capim" width="90" height="23" patternUnits="userSpaceOnUse">' + capim() + '</pattern>' +
+        '<linearGradient id="nevoa" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#e6f6ff" stop-opacity=".22"/><stop offset=".7" stop-color="#e6f6ff" stop-opacity="0"/></linearGradient>';
+      // névoa azulada só no morro do fundo (perspectiva aérea)
+      corpo = corpo.replace('<path d="' + MORROS[1][0] + '" fill="url(#m1)"/>', '<path d="' + MORROS[0][0] + '" fill="url(#nevoa)"/><path d="' + MORROS[1][0] + '" fill="url(#m1)"/>');
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400"><defs>' + defs + '</defs>' + corpo + '</svg>';
     }
-    var rajada = 0, pmx = -9999;
+    function uri(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'; }
+    var colinas = el('aero-colinas'); colinas.style.backgroundImage = uri(colinasSvg());
+    var luzMorro = el('aero-colinas-luz'); luzMorro.style.webkitMaskImage = luzMorro.style.maskImage = uri(colinasSvg(true));
+    function filho(cls) { var e = document.createElement('div'); e.className = cls; luzMorro.appendChild(e); return e; }
+    // brisa: uma faixa sempre passeando devagar + uma por rajada, na velocidade da frente da rajada
+    var brisas = [0, 1, 2].map(function () { return { e: filho('aero-brisa'), r: null }; }), brisaX = 0;
+    var sombras = nuvens.map(function () { return filho('aero-sombra'); });
+    function morros(t, dt, W, H) {
+      var ch = luzMorro.offsetHeight || H * .34;
+      brisaX += (55 + brisa * 90) * dt; var largB = Math.max(260, W * .3), volta = W + largB * 2;
+      tr(brisas[0].e, (brisaX % volta) - largB, 0, largB / 100, 1); brisas[0].e.style.opacity = (.5 + brisa).toFixed(2);
+      for (var i = 1; i < brisas.length; i++) {
+        var b = brisas[i];
+        if (b.r && rajadas.indexOf(b.r) < 0) b.r = null;
+        if (!b.r) for (var j = 0; j < rajadas.length; j++) if (!brisas.some(function (o) { return o.r === rajadas[j]; })) { b.r = rajadas[j]; break; }
+        if (!b.r) { b.e.style.opacity = 0; continue; }
+        var lg = b.r.cauda * .9;   // frente da rajada com a luz vindo atrás dela
+        tr(b.e, b.r.frente - lg, 0, lg / 100, 1); b.e.style.opacity = Math.min(1, b.r.forca * .75).toFixed(2);
+      }
+      // sombras das nuvens: o sol está no alto à esquerda, então caem à direita e embaixo de cada nuvem
+      nuvens.forEach(function (n, k) {
+        var s = sombras[k], cx = n.x * (W + n.w + 30) - n.w - 30 + n.w * .5 + 140, sw = n.w * 1.7;
+        tr(s, cx - sw / 2, ch * (.42 + n.y * .9), sw / 100, (40 + n.w * .12) / 100);
+      });
+    }
 
     // ===== VENTO: um campo só para a cena toda =====
     // brisa de fundo (sempre da esquerda para a direita, força variando devagar) + rajadas que atravessam a
@@ -317,19 +348,7 @@
         p.e.style.opacity = (Math.sin(Math.PI * p.idade / p.vida) * .9).toFixed(2);
         tr(p.e, p.x - p.r, p.y - p.r);
       });
-      // grama: balanço contínuo + rajada quando o mouse passa rápido perto do chão
-      if (dt && my > H - 220 && pmx > -9000) rajada += Math.max(-1, Math.min(1, (mx - pmx) / 40)) * 3;
-      pmx = mx; rajada = Math.max(-10, Math.min(10, rajada)) * Math.pow(0.25, dt);
-      gramaTam(W);
-      gramas.forEach(function (g) {
-        var larg = (W + 60) / FAIXAS;
-        for (var f = 0; f < FAIXAS; f++) {
-          var xm = f * larg - 30 + larg / 2, v = ventoEm(xm);
-          // inclina para onde o vento sopra; com vento forte o balanço fica mais curto e nervoso
-          var bal = Math.sin(t * g.w * (1 + v * .6) + g.ph - xm * .004) * g.a * (1 - Math.min(.5, v * .25)) + Math.sin(t * g.w * 2.3 - xm * .01) * g.a * .3 * (1 + v);
-          g.fx[f].style.transform = 'skewX(' + (bal - v * 7 * g.w - rajada * g.w).toFixed(2) + 'deg)';
-        }
-      });
+      morros(t, dt, W, H);
       // borboletas (desligáveis nas Preferências: aí nem surgem)
       var semBorb = html.classList.contains('aero-sem-borboletas');
       if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2 && !semBorb) novoBicho(W, H); proxBicho = 10 + Math.random() * 14; } }
@@ -338,10 +357,11 @@
         var c = bichos[k], ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1, abre, freq, alvoRot;
         // ciclo bater/planar (no ar)
         if (dt) { c.troca -= dt; if (c.troca <= 0) { c.bate = !c.bate; c.troca = c.bate ? .9 + Math.random() * 1.4 : .35 + Math.random() * .5; } }
+        var noCard = c.st === 'indo' || c.st === 'pousada', P = noCard ? pontoPouso(c) : null;
+        // card sumiu, saiu da tela ou o mouse chegou perto: decola (e já voa neste mesmo quadro)
+        if (noCard && (!P || P.y < 50 || P.y > H - 100 || dd < 120)) { c.st = 'saindo'; c.dir = ex >= 0 ? 1 : -1; c.vy = -90; c.fx = c.dir * 60; }
         if (c.st === 'indo' || c.st === 'pousada') {
-          var P = pontoPouso(c);
-          if (!P || P.y < 50 || P.y > H - 100 || dd < 120) { c.st = 'saindo'; c.dir = ex >= 0 ? 1 : -1; c.vy = -90; c.fx = c.dir * 60; }
-          else if (c.st === 'indo') { // voa até o ponto; perto, bate devagar e plana até encostar
+          if (c.st === 'indo') { // voa até o ponto; perto, bate devagar e plana até encostar
             var px = P.x - c.x, py = P.y - c.y, pd = Math.sqrt(px * px + py * py) || 1, vv = Math.min(110, 25 + pd * 1.1) * dt;
             if (pd < 3) { c.st = 'pousada'; c.fim = t + 4 + Math.random() * 5; c.x = P.x; c.y = P.y; }
             else {
