@@ -316,7 +316,7 @@
       if(fresh){
         el=document.createElementNS('http://www.w3.org/2000/svg','circle');
         el.setAttribute('pathLength','100');
-        el.style.r=chN(r*k); el.style.strokeWidth=chN(w*k);
+        el.style.r=chN(r*k)+"px"; el.style.strokeWidth=chN(w*k);
         el.style.strokeDasharray='0 100'; el.style.strokeDashoffset=off;
         if(o.delay) el.style.transitionDelay=o.delay+'s';
         g.appendChild(el); els[key]=el;
@@ -331,7 +331,7 @@
       var apply=function(){
         var t=el.__t, v=t.r+'|'+t.w+'|'+t.len+'|'+t.off;
         if(el.__v===v) return; el.__v=v;
-        el.style.r=t.r; el.style.strokeWidth=t.w; el.style.strokeDasharray=t.len+' 100'; el.style.strokeDashoffset=t.off;
+        el.style.r=t.r+"px"; el.style.strokeWidth=t.w; el.style.strokeDasharray=t.len+' 100'; el.style.strokeDashoffset=t.off;
       };
       if(fresh){
         el.__wait=true;
