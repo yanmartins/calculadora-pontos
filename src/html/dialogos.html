@@ -40,6 +40,22 @@
   </div>
 </div>
 
+<!-- DIALOG: nova versão publicada (src/js/24-atualizacao.js) -->
+<div class="scrim" id="updScrim" hidden onclick="if(event.target===this)updFechar()">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+    <span class="ms dialog-ico" aria-hidden="true">download</span>
+    <h2 class="dialog-title" id="updTitle">Nova vers&atilde;o dispon&iacute;vel</h2>
+    <p class="dialog-sub" id="updSub"></p>
+    <ul class="upd-notas" id="updNotas"></ul>
+    <div class="icarus-status" id="updStatus" role="status"></div>
+    <div class="dialog-actions">
+      <button class="btn-text" onclick="updFechar()">Agora n&atilde;o</button>
+      <button class="btn-primary btn-dlg" id="updGo" onclick="updAplicar()">Atualizar</button>
+    </div>
+    <p class="dialog-note">Seus dados continuam neste navegador. Se a vers&atilde;o nova n&atilde;o abrir, o app volta sozinho para a anterior.</p>
+  </div>
+</div>
+
 <!-- SWEEP de confirmação de sincronização -->
 <div class="sync-sweep" id="syncSweep" aria-hidden="true"></div>
 

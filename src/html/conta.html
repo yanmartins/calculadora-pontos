@@ -108,6 +108,10 @@
           <input type="file" id="cfgFile" accept=".json,application/json,text/plain" hidden onchange="importConfig(this)">
         </div>
       </div>
+      <div class="config-row">
+        <span class="config-label">Vers&atilde;o<br><small class="config-hint" id="updVersao"></small></span>
+        <button class="btn-config" id="btnUpd" onclick="updVerificar('config')">Verificar atualiza&ccedil;&atilde;o</button>
+      </div>
     </div>
   </section>
 

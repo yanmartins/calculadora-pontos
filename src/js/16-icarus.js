@@ -259,6 +259,7 @@
     openScreen('bater');
   };
   window.headerSync = function () {
+    updVerificar(true); // o sync também confere se há versão nova do app
     var cur = document.querySelector('.nav-item.active');
     if (cur && cur.getAttribute('data-page') === 'espelho') espelhoSync(true);
     else icarusSync();

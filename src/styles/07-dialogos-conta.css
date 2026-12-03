@@ -89,3 +89,8 @@
   .acct-btn.acct-punch:hover { background: var(--accent); opacity: .9; color: var(--on-accent); }
 
 
+
+  /* aviso de versão nova: o que mudou (assuntos dos commits) */
+  .upd-notas { list-style: none; margin: 0; padding: 0; text-align: left; max-height: 200px; overflow-y: auto; display: grid; gap: 6px; }
+  .upd-notas li { position: relative; padding-left: 16px; font-size: .8rem; line-height: 1.35; color: var(--text-1); }
+  .upd-notas li::before { content: ''; position: absolute; left: 3px; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
