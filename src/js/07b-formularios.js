@@ -5,6 +5,7 @@
   window.abreForm = function (id) {
     var s = $(id); if (!s) return;
     s.hidden = false;
+    if (id === 'aniverDlg') { var pk = $('aniverPick'); if (pk) pk.innerHTML = ''; [].forEach.call(s.querySelectorAll('.aniver-status'), function (e) { e.textContent = ''; e.className = 'icarus-status aniver-status'; }); }
     var f = s.querySelector('input:not([type=hidden]):not([type=checkbox]), select'); if (f) f.focus();
   };
   window.fechaForm = function (id) {

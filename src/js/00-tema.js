@@ -54,6 +54,7 @@
     document.querySelectorAll('input[data-cena]').forEach(function (b) { b.checked = off.indexOf(b.getAttribute('data-cena')) < 0; });
     var r = $('cenaResumo'), lig = CENA.length - off.length;
     if (r) r.textContent = !off.length ? 'Todos ligados' : !lig ? 'Todos desligados' : lig + ' de ' + CENA.length + ' ligados';
+    var t = $('cenaTodos'); if (t) t.setAttribute('aria-checked', !off.length ? 'true' : !lig ? 'false' : 'mixed');
   }
   // lista suspensa: abre/fecha no botão e fecha ao clicar fora dela
   window.abreCenaAero = function (abrir) {
@@ -79,6 +80,12 @@
   window.toggleCenaAero = function (k) {
     var off = cenaOff(), i = off.indexOf(k);
     if (i >= 0) off.splice(i, 1); else off.push(k);
+    try { localStorage.setItem('calc-aero-cena-off', off.join(',')); } catch (e) {}
+    aplicaCena(off);
+  };
+  // switch "Todos os elementos": ligado → desliga tudo; desligado ou parte ligada → liga tudo
+  window.todosCenaAero = function () {
+    var off = cenaOff().length ? [] : CENA.slice();
     try { localStorage.setItem('calc-aero-cena-off', off.join(',')); } catch (e) {}
     aplicaCena(off);
   };

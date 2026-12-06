@@ -100,6 +100,10 @@
         <span class="config-label">Elementos do cen&aacute;rio<br><small class="config-hint">O que aparece e se move no fundo</small></span>
         <button type="button" class="btn-config cena-drop" id="cenaBtn" aria-expanded="false" aria-controls="cenaLista" onclick="abreCenaAero()"><span id="cenaResumo">Todos ligados</span></button>
           <div class="cena-lista" id="cenaLista" hidden role="group" aria-label="Elementos do cen&aacute;rio">
+            <div class="cena-todos">
+              <span id="cenaTodosLbl">Todos os elementos</span>
+              <button type="button" class="sw" id="cenaTodos" role="switch" aria-checked="true" aria-labelledby="cenaTodosLbl" onclick="todosCenaAero()"><span class="sw-bola"></span></button>
+            </div>
             <label><input type="checkbox" data-cena="bolhas" checked onchange="toggleCenaAero('bolhas')"> Bolhas</label>
             <label><input type="checkbox" data-cena="peixinhos" checked onchange="toggleCenaAero('peixinhos')"> Peixes nas bolhas</label>
             <label><input type="checkbox" data-cena="golfinhos" checked onchange="toggleCenaAero('golfinhos')"> Golfinhos</label>
