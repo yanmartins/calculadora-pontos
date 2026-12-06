@@ -1,7 +1,7 @@
   // ===== EXPORT / IMPORT =====
   // grupos do arquivo: chaves inteiras do localStorage (keys) ou campos dentro de calc-pontos (pontos)
   var XFER_GROUPS = [
-    { id: 'aparencia', ico: 'palette', lbl: 'Tema e cor', keys: ['calc-theme', 'calc-accent', 'calc-aero-cena-off'] },
+    { id: 'aparencia', ico: 'palette', lbl: 'Tema e cor', keys: ['calc-theme', 'calc-accent', 'calc-aero-cena-off', 'calc-aero-papel'] },
     { id: 'layout', ico: 'dashboard', lbl: 'Layout dos cards', sub: 'ordem, largura e cards abertos', keys: ['calc-layout', 'calc-cards'] },
     { id: 'aniver', ico: 'cake', lbl: 'Aniversariantes', keys: ['icarus-aniver'] },
     { id: 'feriados', ico: 'trip', lbl: 'Feriados', sub: 'adicionados, desmarcados e datas alteradas', pontos: ['customHolidays', 'disabledHolidays', 'holidayOverrides'] },

@@ -1,0 +1,455 @@
+  /* ============================================================
+     TEMA FRUTIGER AERO CLÁSSICO (data-theme="aero" + data-aero="classico")
+     O tema Aero como era antes da reforma estilo Windows 7 (cópia do 15-tema-aero.css daquela
+     versão); os ícones são os mesmos do Aero novo (16-icones-xp.css). As classes do cenário usam o prefixo aeroc- para não se
+     misturar com as do Aero novo; o cenário fica em 23b-cenario-aero-classico.js.
+     ============================================================ */
+  /* ============================================================
+     TEMA FRUTIGER AERO (data-theme="aero")
+     Estética 2004–2013 (Windows Vista/7, Web 2.0): céu azul, grama, água e
+     bolhas; superfícies de vidro claro com brilho na metade de cima; botões
+     "gel" com reflexo; tipografia humanista (Frutiger / Segoe UI / Myriad).
+     Desempenho: o cenário é UMA camada fixa (body::before), estática — rolar
+     não repinta; nada de blur nos cards (só na nav, que já usava).
+     Cor do tema: todas as cores "do vidro" (céu, gel, relógio, textos) saem de
+     um matiz só, --aeroc-h, em oklch; teal = o azul Aero clássico. Verde da grama,
+     status e séries dos gráficos não mudam (são semânticos).
+     ============================================================ */
+  [data-theme="aero"][data-aero="classico"] { --aeroc-h: 240; }
+  [data-theme="aero"][data-aero="classico"][data-accent="red"] { --aeroc-h: 22; }
+  [data-theme="aero"][data-aero="classico"][data-accent="orange"] { --aeroc-h: 52; }
+  [data-theme="aero"][data-aero="classico"][data-accent="yellow"] { --aeroc-h: 88; }
+  [data-theme="aero"][data-aero="classico"][data-accent="green"] { --aeroc-h: 145; }
+  [data-theme="aero"][data-aero="classico"][data-accent="blue"] { --aeroc-h: 268; }
+  [data-theme="aero"][data-aero="classico"][data-accent="purple"] { --aeroc-h: 305; }
+  [data-theme="aero"][data-aero="classico"][data-accent="pink"] { --aeroc-h: 350; }
+  /* colorido: cada card com um matiz (o cenário fica no azul clássico) */
+  [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+1) { --aeroc-h: 22; }
+  [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+2) { --aeroc-h: 52; }
+  [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+3) { --aeroc-h: 88; }
+  [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+4) { --aeroc-h: 145; }
+  [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+5) { --aeroc-h: 268; }
+  [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+6) { --aeroc-h: 305; }
+  [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+7) { --aeroc-h: 350; }
+  /* os tokens são recalculados também em cada card do "colorido" (var() resolve onde é declarado) */
+  [data-theme="aero"][data-aero="classico"], [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card {
+    --ground: oklch(0.932 0.040 calc(var(--aeroc-h) - 8));
+    --surface: oklch(0.984 0.009 calc(var(--aeroc-h) - 8));         /* vidro dos cards (opaco: os gráficos revelam sobre esta cor) */
+    --raised: oklch(0.958 0.022 calc(var(--aeroc-h) - 5));
+    --input-bg: #ffffff;
+    --border: oklch(0.845 0.056 calc(var(--aeroc-h) - 6));
+    --text: oklch(0.274 0.054 calc(var(--aeroc-h) + 3));
+    --text-2: oklch(0.405 0.055 var(--aeroc-h));
+    --text-3: oklch(0.546 0.050 calc(var(--aeroc-h) - 1));
+    --accent: oklch(0.531 0.141 calc(var(--aeroc-h) + 7));          /* azul Aero */
+    --on-accent: #ffffff;
+    --accent-soft: oklch(0.931 0.042 calc(var(--aeroc-h) - 10));
+    --on-accent-c: oklch(0.379 0.092 calc(var(--aeroc-h) + 3));
+    --sec-c: #d3f5b8;           /* indicador da nav: verde "eco" */
+    --on-sec-c: #1f4a05;
+    --blue: #0067a8;  --blue-soft: #cfeaff;  --on-blue-c: #001e30;
+    --purple: #5154b2; --purple-soft: #e1e0ff; --on-purple-c: #06006c;
+    --pink: #b3005a; --pink-soft: #ffd9e6; --on-pink-c: #3f0018;
+    --green: #2a7f12; --green-soft: #d3f5b8; --on-green-c: #0c2a00;
+    --orange: #8a5200; --orange-soft: #ffe2b8; --on-orange-c: #281800;
+    --red: #c0161d;   --red-soft: #ffdad6;   --on-red-c: #93000a;
+    --shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 3px 6px oklch(0.385 0.104 calc(var(--aeroc-h) + 8) / .14), 0 14px 34px oklch(0.424 0.119 calc(var(--aeroc-h) + 10) / .24);
+    --shadow-hover: 0 1px 0 rgba(255,255,255,.9) inset, 0 4px 10px oklch(0.385 0.104 calc(var(--aeroc-h) + 8) / .18), 0 18px 42px oklch(0.424 0.119 calc(var(--aeroc-h) + 10) / .3);
+    /* gel convexo: fio branco no topo + brilho interno abaulado + sombra funda embaixo */
+    --aeroc-gel-sh: inset 0 1px 0 rgba(255,255,255,.9), inset 0 12px 14px -8px rgba(255,255,255,.45), inset 0 -3px 6px -2px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .25), 0 4px 9px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .32), 0 1px 2px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .3);
+    --aeroc-gel-sh-verde: inset 0 1px 0 rgba(255,255,255,.95), inset 0 12px 14px -8px rgba(255,255,255,.5), inset 0 -3px 6px -2px rgba(30,90,10,.25), 0 4px 9px rgba(30,90,10,.3), 0 1px 2px rgba(30,90,10,.3);
+    --picker-filter: none;
+    /* séries dos gráficos: as do tema claro (validadas sobre superfície clara) */
+    --ch-1: #00a383;  --ch-2: #f47230;  --ch-3: #257de0;  --ch-4: #ec4647;  --ch-5: #6a4ce2;
+    --ch-good: #0aac23; --ch-bad: #dc3c3d; --ch-warn: #d28e05;
+    --ch-grid: color-mix(in srgb, var(--text) 12%, transparent);
+    --ch-neutral: color-mix(in srgb, var(--text) 12%, transparent);
+    /* gel: reflexo duro na metade de cima, a marca do estilo */
+    --aeroc-gel-blue: linear-gradient(180deg, oklch(0.872 0.090 calc(var(--aeroc-h) - 19)) 0%, oklch(0.733 0.130 calc(var(--aeroc-h) - 8)) 48%, oklch(0.621 0.141 calc(var(--aeroc-h) + 1)) 50%, oklch(0.685 0.139 calc(var(--aeroc-h) - 6)) 78%, oklch(0.807 0.116 calc(var(--aeroc-h) - 16)) 100%);
+    --aeroc-gel-green: linear-gradient(180deg, #e2fbc9 0%, #a6e374 48%, #6cc33a 50%, #7fd14b 78%, #b5ec84 100%);
+    --aeroc-gloss: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.35) 50%, rgba(255,255,255,0) 51%);
+  }
+  [data-theme="aero"][data-aero="classico"] body {
+    background: var(--ground);
+    font-family: 'Segoe UI', 'Open Sans', 'Frutiger', 'Myriad Pro', sans-serif;
+  }
+  /* números na mesma fonte, com algarismos de largura fixa (o relógio e os saldos não "dançam") */
+  [data-theme="aero"][data-aero="classico"] { --mono: 'Segoe UI', 'Open Sans', sans-serif; }
+  [data-theme="aero"][data-aero="classico"] body { font-variant-numeric: tabular-nums; }
+
+  /* ===== cenário: céu, sol, aurora, bolhas e colina de grama (camada fixa única) ===== */
+  [data-theme="aero"][data-aero="classico"] body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      /* céu */
+      linear-gradient(180deg, oklch(0.671 0.136 var(--aeroc-h)) 0%, oklch(0.783 0.107 calc(var(--aeroc-h) - 7)) 30%, oklch(0.899 0.061 calc(var(--aeroc-h) - 10)) 62%, oklch(0.969 0.019 calc(var(--aeroc-h) - 14)) 100%);
+  }
+
+  /* ===== cenário vivo (src/js/23-cenario-aero.js) =====
+     sol + reflexo de lente que segue o mouse, faixas de aurora ondulando, nuvens de vidro,
+     bolhas que fogem do mouse e ondinha no clique. Tudo posicionado só por transform. */
+  .aeroc-cena { display: none; }
+  [data-theme="aero"][data-aero="classico"] .aeroc-cena { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .aeroc-cena > * { position: absolute; left: 0; top: 0; will-change: transform; }
+  .aeroc-sol { width: 760px; height: 760px; margin: -380px 0 0 -380px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,255,255,.95) 0, rgba(255,255,240,.62) 28%, rgba(255,255,255,.18) 62%, rgba(255,255,255,0) 100%); }
+  .aeroc-flare { border-radius: 50%; mix-blend-mode: screen; }
+  .aeroc-flare.f1 { width: 70px; height: 70px; background: radial-gradient(closest-side, rgba(255,255,255,0) 55%, rgba(200,255,240,.7) 82%, rgba(255,255,255,0)); }
+  .aeroc-flare.f2 { width: 26px; height: 26px; background: radial-gradient(closest-side, rgba(255,255,255,.85), rgba(255,255,255,0)); }
+  .aeroc-flare.f3 { width: 120px; height: 120px; background: radial-gradient(closest-side, oklch(0.9 0.08 calc(var(--aeroc-h) - 30) / .3) 0, oklch(0.92 0.09 calc(var(--aeroc-h) - 30) / .45) 70%, rgba(255,255,255,0)); }
+  .aeroc-flare.f4 { width: 44px; height: 44px; clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+    background: radial-gradient(closest-side, rgba(255,245,210,.55), rgba(255,245,210,.22)); }
+  .aeroc-aurora { width: 150vw; height: 26vh; margin-left: -25vw; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,255,255,.6), rgba(255,255,255,.2) 55%, rgba(255,255,255,0)); }
+  .aeroc-aurora.a2 { height: 18vh; background: radial-gradient(closest-side, rgba(190,255,230,.5), rgba(190,255,230,.15) 55%, rgba(190,255,230,0)); }
+  .aeroc-aurora.a3 { height: 12vh; background: radial-gradient(closest-side, oklch(0.95 0.06 calc(var(--aeroc-h) - 40) / .45), rgba(255,255,255,0)); }
+  /* duas camadas por nuvem (o quadro novo esmaece por cima do anterior: a nuvem muda de forma enquanto anda) */
+  .aeroc-nuvem > i { position: absolute; inset: 0; background: no-repeat 0 0 / 100% 100%; opacity: 0; will-change: opacity; }
+  /* colinas pintadas (estáticas) + luz da brisa e sombras de nuvem dentro da silhueta delas */
+  .aeroc-cena > .aeroc-colinas, .aeroc-cena > .aeroc-colinas-luz { top: auto; bottom: 0; width: 100%; height: 34vh; min-height: 230px; }
+  .aeroc-colinas { background: no-repeat 50% 100% / cover; }
+  .aeroc-colinas-luz { overflow: hidden; -webkit-mask: no-repeat 50% 100% / cover; mask: no-repeat 50% 100% / cover; }
+  .aeroc-colinas-luz > * { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; will-change: transform, opacity; }
+  .aeroc-brisa { height: 100%; opacity: 0;
+    background: linear-gradient(90deg, rgba(255,255,210,0), rgba(255,255,210,.2) 35%, rgba(255,255,225,.32) 58%, rgba(255,255,210,0)); }
+  .aeroc-sombra { border-radius: 50%; background: radial-gradient(closest-side, rgba(20,70,10,.22), rgba(20,70,10,.1) 55%, rgba(20,70,10,0)); }
+  .aeroc-pouso { display: none; }
+  [data-theme="aero"][data-aero="classico"] .aeroc-pouso { display: block; position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; } /* acima dos cards, abaixo da nav (50) e do topo (55) */
+  .aeroc-pouso > * { position: absolute; left: 0; top: 0; will-change: transform; }
+  .aeroc-pouso > .aeroc-borb-tras { right: 0; bottom: 0; will-change: auto; }   /* camada das asas do lado de lá (recortada no pouso) */
+  .aeroc-borb-tras > .aeroc-borboleta { position: absolute; left: 0; top: 0; will-change: transform; }
+  .aeroc-borboleta { transform-origin: 38.2px 48.7px; line-height: 0; filter: drop-shadow(0 3px 3px oklch(0.4 0.1 var(--aeroc-h) / .25)); }
+  .aeroc-borboleta svg { display: block; }
+  /* bolha de sabão: película fina (borda clara + cores de interferência girando) e o reflexo do sol.
+     .bb-luz gira para o sol (o JS manda o ângulo e a força, conforme a distância): o "alto" dela aponta
+     para o brilho do canto, com a janela de luz perto da borda, a borda acesa daquele lado e a luz que
+     atravessa a bolha saindo como um crescente do lado oposto */
+  .aeroc-bubble { border-radius: 50%; opacity: .9;
+    background: radial-gradient(closest-side, rgba(255,255,255,0) 0 58%, rgba(255,255,255,.07) 78%, rgba(255,255,255,.26) 93%, rgba(255,255,255,.62) 98.5%, rgba(255,255,255,0) 100%); }
+  .aeroc-bubble > i { position: absolute; inset: 0; border-radius: 50%; }
+  /* bolha com água e peixinhos: um pouco de água azulada dentro; o canvas dos peixes fica sob a película e o brilho */
+  .aeroc-bubble.agua { background: radial-gradient(closest-side, hsl(200 60% 70% / .28) 0 60%, hsl(205 60% 60% / .22) 85%, rgba(255,255,255,.62) 98.5%, rgba(255,255,255,0) 100%); }
+  .aeroc-bubble > .bb-peixes { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+  .aeroc-bubble > .bb-filme { opacity: .42; mix-blend-mode: screen;
+    background: conic-gradient(from 20deg, hsl(200 70% 86%), hsl(185 55% 84%), hsl(165 40% 86%), hsl(205 75% 82%), hsl(225 45% 88%), hsl(200 70% 86%));   /* aqua e azul-gelo, como o vidro do Aero */
+    -webkit-mask: radial-gradient(closest-side, transparent 0 66%, rgba(0,0,0,.25) 82%, #000 95%, transparent 100%);
+            mask: radial-gradient(closest-side, transparent 0 66%, rgba(0,0,0,.25) 82%, #000 95%, transparent 100%);
+    animation: bb-gira 16s linear infinite; }
+  .aeroc-bubble > .bb-filme.f2 { opacity: .16; animation-duration: 23s; animation-direction: reverse;
+    background: conic-gradient(from 200deg, hsl(190 60% 80% / 0), hsl(280 35% 85%), hsl(190 60% 80% / 0) 40%, hsl(50 45% 86%), hsl(190 60% 80% / 0) 75%); }   /* só um sopro de lilás e dourado */
+  .aeroc-bubble > .bb-luz { will-change: transform, opacity;
+    background:
+      radial-gradient(circle at 41% 15.5%, #fff 0 2.2%, rgba(255,255,255,0) 4.5%),                                  /* faísca: o sol refletido */
+      radial-gradient(ellipse 31% 11% at 50% 16%, rgba(255,255,248,.92), rgba(255,255,240,.45) 50%, rgba(255,255,240,0) 100%), /* janela de luz */
+      radial-gradient(ellipse 13% 5% at 50% 30%, rgba(255,255,255,.35), rgba(255,255,255,0) 100%); }
+  .aeroc-bubble > .bb-luz::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(ellipse 62% 42% at 50% 2%, rgba(255,250,222,.95), rgba(255,250,222,0) 100%),                 /* borda acesa do lado do sol */
+      radial-gradient(ellipse 48% 22% at 50% 98%, rgba(255,252,236,.85), rgba(255,252,236,0) 100%);                  /* luz que atravessa e sai do outro lado */
+    -webkit-mask: radial-gradient(closest-side, transparent 0 72%, #000 93%, transparent 100%);
+            mask: radial-gradient(closest-side, transparent 0 72%, #000 93%, transparent 100%); }
+  .aeroc-onda { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
+    box-shadow: 0 0 0 1px oklch(0.6 0.12 var(--aeroc-h) / .25), inset 0 0 12px rgba(255,255,255,.6);
+    animation: aeroc-onda 1.1s cubic-bezier(.1, .6, .3, 1) forwards; }
+  .aeroc-onda.o2 { animation-delay: .15s; opacity: 0; }
+  @keyframes aeroc-onda { from { transform: translate(var(--x), var(--y)) scale(.2); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(9); opacity: 0; } }
+
+  /* ===== brilho que atravessa os botões gel de tempos em tempos ===== */
+  [data-theme="aero"][data-aero="classico"] .brand, [data-theme="aero"][data-aero="classico"] .clock { position: relative; overflow: hidden; }
+  .aeroc-shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 1; }
+  .aeroc-shine::before { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%;
+    background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 100%);
+    transform: translateX(-120%) skewX(-18deg); animation: aeroc-shine .9s cubic-bezier(.4, 0, .2, 1) var(--d, 0s) forwards; }
+  /* nos gráficos o brilho fica dentro de cada marca (barra, régua, faixa) */
+  .aeroc-luz { overflow: hidden; }
+  .aeroc-luz > .aeroc-shine::before { width: 60%; }
+  @keyframes aeroc-shine { to { transform: translateX(330%) skewX(-18deg); } }
+
+  /* ===== cards de vidro: borda clara, brilho no topo, sombra azulada ===== */
+  [data-theme="aero"][data-aero="classico"] .card:not(.page-back-bar) {
+    /* vidro: translúcido (o céu e as bolhas aparecem de leve) + reflexo duro no topo, como o Vista.
+       Sem backdrop-filter: com o cenário se mexendo, o desfoque seria recalculado a cada quadro. */
+    background:
+      /* Desempenho: cada camada cobre só a área onde aparece (abrir/fechar card repinta a cada quadro).
+         brilho do mouse: um quadrado de 380px que acompanha o cursor (fora do card, não pinta nada) */
+      radial-gradient(closest-side, oklch(0.93 0.07 calc(var(--aeroc-h) - 25) / .55), oklch(0.9 0.08 var(--aeroc-h) / .18) 64%, oklch(0.9 0.08 var(--aeroc-h) / 0)) calc(var(--mx, -999px) - 190px) calc(var(--my, -999px) - 190px) / 380px 380px no-repeat,
+      /* reflexo duro do topo (só os primeiros 140px) */
+      linear-gradient(180deg, rgba(255,255,255,.8) 0, rgba(255,255,255,.42) 52px, rgba(255,255,255,.1) 53px, rgba(255,255,255,0) 140px) 0 0 / 100% 140px no-repeat,
+      /* faixa de reflexo diagonal do Vista (só no alto do card) */
+      linear-gradient(112deg, rgba(255,255,255,0) 58%, rgba(255,255,255,.22) 58.5%, rgba(255,255,255,.08) 66%, rgba(255,255,255,0) 66.5%) 0 0 / 100% 260px no-repeat,
+      /* vidro: cor lisa translúcida (degradê no card inteiro custava caro) */
+      oklch(0.965 0.028 calc(var(--aeroc-h) - 10) / .68);
+    border: 1px solid rgba(255,255,255,.9);
+    outline: 1px solid oklch(0.62 0.1 var(--aeroc-h) / .3); outline-offset: 0;
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.35), var(--shadow);
+  }
+
+  /* ===== botões "gel" ===== */
+  [data-theme="aero"][data-aero="classico"] .btn-primary, [data-theme="aero"][data-aero="classico"] .btn-add {
+    background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)) calc(var(--mx, -999px) - 50px) calc(var(--my, -999px) - 50px) / 100px 100px no-repeat, var(--aeroc-gel-blue); color: #fff; border: 1px solid oklch(0.520 0.121 calc(var(--aeroc-h) + 2));
+    text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .55);
+    box-shadow: var(--aeroc-gel-sh);
+  }
+  [data-theme="aero"][data-aero="classico"] .btn-primary:hover, [data-theme="aero"][data-aero="classico"] .btn-add:hover { opacity: 1; filter: brightness(1.08) saturate(1.1); }
+  [data-theme="aero"][data-aero="classico"] .btn-config, [data-theme="aero"][data-aero="classico"] .theme-btn.active, [data-theme="aero"][data-aero="classico"] .nav-item.active .nav-pill {
+    background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)) calc(var(--mx, -999px) - 50px) calc(var(--my, -999px) - 50px) / 100px 100px no-repeat, var(--aeroc-gel-green); color: #133a00; border: 1px solid #4f9a25;
+    text-shadow: 0 1px 0 rgba(255,255,255,.6);
+    box-shadow: var(--aeroc-gel-sh-verde);
+  }
+  [data-theme="aero"][data-aero="classico"] .btn-config.active { background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)) calc(var(--mx, -999px) - 50px) calc(var(--my, -999px) - 50px) / 100px 100px no-repeat, var(--aeroc-gel-blue); color: #fff; border-color: oklch(0.520 0.121 calc(var(--aeroc-h) + 2)); text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .55); box-shadow: var(--aeroc-gel-sh); }
+  [data-theme="aero"][data-aero="classico"] .theme-switcher { background: rgba(255,255,255,.7); box-shadow: inset 0 1px 3px oklch(0.385 0.104 calc(var(--aeroc-h) + 8) / .2); }
+  [data-theme="aero"][data-aero="classico"] .brand {
+    background: var(--aeroc-gel-blue); color: #fff; border: 1px solid oklch(0.520 0.121 calc(var(--aeroc-h) + 2)); text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .55);
+    box-shadow: var(--aeroc-gel-sh);
+  }
+
+  /* ===== peças internas: blocos de vidro mais claro ===== */
+  [data-theme="aero"][data-aero="classico"] .dash-tile, [data-theme="aero"][data-aero="classico"] .cal-stat, [data-theme="aero"][data-aero="classico"] .punch-slot {
+    background: radial-gradient(closest-side, oklch(0.86 0.1 calc(var(--aeroc-h) - 15) / .5), oklch(0.86 0.1 var(--aeroc-h) / 0)) calc(var(--mx, -999px) - 100px) calc(var(--my, -999px) - 100px) / 200px 200px no-repeat, linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.62) 50%, oklch(0.955 0.023 calc(var(--aeroc-h) - 4) / .5) 51%, oklch(0.972 0.016 calc(var(--aeroc-h) - 7) / .62) 100%);
+    border: 1px solid oklch(0.889 0.044 calc(var(--aeroc-h) - 7));
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px oklch(0.385 0.104 calc(var(--aeroc-h) + 8) / .10);
+  }
+  [data-theme="aero"][data-aero="classico"] :is(.field input, .field select, .meta-add input, .punch-add input, .icarus-mini-input, .proj-table input) {
+    border: 1px solid oklch(0.814 0.063 calc(var(--aeroc-h) - 3)); border-top-color: oklch(0.72 0.07 calc(var(--aeroc-h) - 3));
+    box-shadow: inset 0 1px 2px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .18);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  [data-theme="aero"][data-aero="classico"] :is(.field input, .field select, .meta-add input, .punch-add input, .icarus-mini-input, .proj-table input):focus {
+    outline: none; border-color: oklch(0.62 0.13 calc(var(--aeroc-h) - 5));
+    box-shadow: inset 0 1px 2px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .15), 0 0 0 3px oklch(0.82 0.11 calc(var(--aeroc-h) - 15) / .55), 0 0 10px oklch(0.75 0.13 calc(var(--aeroc-h) - 15) / .5);
+  }
+
+  /* ===== barras de vidro: navegação e bolha do cabeçalho ===== */
+  [data-theme="aero"][data-aero="classico"] .bottom-nav, [data-theme="aero"][data-aero="classico"] .hdr-bubble {
+    background: linear-gradient(180deg, rgba(255,255,255,.85), oklch(0.956 0.025 calc(var(--aeroc-h) - 7) / .65));
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow: inset 0 1px 0 #fff, 0 -2px 18px oklch(0.424 0.119 calc(var(--aeroc-h) + 10) / .18);
+  }
+
+  /* ===== relógio do topo: cápsula de vidro com algarismos em gel ===== */
+  [data-theme="aero"][data-aero="classico"] .clock {
+    display: table; position: relative; padding: 0 30px 4px; margin: 2px auto 4px; border-radius: 999px;
+    font-weight: 900; letter-spacing: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.45) 49%, rgba(255,255,255,.18) 50%, rgba(255,255,255,.4) 100%);
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -6px 14px oklch(0.803 0.111 var(--aeroc-h) / .35), 0 4px 18px oklch(0.431 0.133 calc(var(--aeroc-h) + 13) / .25), 0 0 0 1px oklch(0.649 0.129 calc(var(--aeroc-h) + 4) / .35);
+  }
+  [data-theme="aero"][data-aero="classico"] .clock .od {
+    background: linear-gradient(180deg, oklch(0.886 0.073 calc(var(--aeroc-h) - 13)) 0%, oklch(0.696 0.141 calc(var(--aeroc-h) - 2)) 47%, oklch(0.487 0.135 calc(var(--aeroc-h) + 9)) 52%, oklch(0.405 0.118 calc(var(--aeroc-h) + 11)) 82%, oklch(0.579 0.139 calc(var(--aeroc-h) + 5)) 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  }
+  [data-theme="aero"][data-aero="classico"] #clockMain, [data-theme="aero"][data-aero="classico"] #clockSec {
+    display: inline-block; filter: drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 2px 2px oklch(0.319 0.101 calc(var(--aeroc-h) + 14) / .35));
+  }
+  [data-theme="aero"][data-aero="classico"] .clock-sec { font-weight: 800; }
+  [data-theme="aero"][data-aero="classico"] .timer { color: oklch(0.337 0.077 calc(var(--aeroc-h) + 6)); text-shadow: 0 1px 0 rgba(255,255,255,.8); font-weight: 700; }
+
+  /* ===== ícones no jeito do Windows XP: cheios, coloridos com brilho, contorno escuro e sombra ===== */
+  [data-theme="aero"][data-aero="classico"] .ms {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    background: linear-gradient(180deg, color-mix(in srgb, currentColor 18%, #fff) 0%, color-mix(in srgb, currentColor 62%, #fff) 38%, currentColor 72%, color-mix(in srgb, currentColor 78%, #000) 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: .045em color-mix(in srgb, currentColor 45%, oklch(0.168 0.043 calc(var(--aeroc-h) + 6)));
+    filter: drop-shadow(0 1px 1px oklch(0.277 0.085 calc(var(--aeroc-h) + 13) / .35));
+  }
+  /* dentro de botões gel o ícone segue branco, só com sombra */
+  [data-theme="aero"][data-aero="classico"] :is(.btn-primary, .btn-add, .brand, .btn-config.active) .ms {
+    background: none; -webkit-text-fill-color: currentColor; -webkit-text-stroke: 0; filter: drop-shadow(0 1px 1px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .5));
+  }
+  /* ícones: os mesmos do Aero novo (16-icones-xp.css, pacote XP). Glifos da fonte ganham sombra curta e dura;
+     :where() deixa esta regra mais fraca que a de cada PNG (que já traz a própria sombra e tira esta) */
+  :where([data-theme="aero"][data-aero="classico"]) .ms[data-ic] { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.16)); text-shadow: none; }
+  [data-theme="aero"][data-aero="classico"] :is(.punch-slot .ms, .dash-tile-ico) { opacity: 1; } /* ícones coloridos: sem o apagado do glifo da base */
+  /* ícone do card solto, grande, como os ícones do XP (sem a bolha) */
+  [data-theme="aero"][data-aero="classico"] .card-ico, [data-theme="aero"][data-aero="classico"] .card.collapsible.open .card-ico { background: none !important; border: none; box-shadow: none; border-radius: 0; animation: none; } /* !important: as regras por #id do 02-cards */
+  [data-theme="aero"][data-aero="classico"] .card-ico .ms { font-size: 32px; }
+
+
+  /* menos transparência pedida pelo sistema: sem cenário */
+  @media (prefers-reduced-transparency: reduce) {
+    [data-theme="aero"][data-aero="classico"] body::before { background: linear-gradient(180deg, oklch(0.783 0.107 calc(var(--aeroc-h) - 7)), oklch(0.969 0.019 calc(var(--aeroc-h) - 14))); }
+  }
+
+  /* ============================================================
+     GRÁFICOS NO AERO — mesmas cores de série (validadas), com volume:
+     marcas viram "gel" (reflexo na metade de cima), pontos viram orbes de
+     vidro, trilhos viram canaletas de vidro. Tudo estático (sem custo por frame).
+     ============================================================ */
+  [data-theme="aero"][data-aero="classico"], [data-theme="aero"][data-aero="classico"][data-accent="rainbow"] .card-grid > .card {
+    --aeroc-sheen: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.2) 49%, rgba(255,255,255,0) 50%, rgba(255,255,255,0) 82%, rgba(255,255,255,.28) 100%);
+    --aeroc-sheen-x: linear-gradient(90deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 45%, rgba(255,255,255,0) 55%, oklch(0.277 0.085 calc(var(--aeroc-h) + 13) / .10) 100%);
+    --aeroc-orb: radial-gradient(circle at 35% 28%, rgba(255,255,255,.95) 0 16%, rgba(255,255,255,.25) 34%, rgba(255,255,255,0) 52%);
+    --aeroc-groove: linear-gradient(180deg, oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .16), rgba(255,255,255,.55));
+  }
+
+  /* tooltip: balão de vidro claro com borda azul (estilo Vista) */
+  [data-theme="aero"][data-aero="classico"] .ch-tip {
+    background: linear-gradient(180deg, #ffffff 0%, oklch(0.971 0.013 calc(var(--aeroc-h) - 3)) 50%, oklch(0.942 0.025 calc(var(--aeroc-h) - 3)) 51%, oklch(0.964 0.017 calc(var(--aeroc-h) - 3)) 100%); color: var(--text);
+    border: 1px solid oklch(0.746 0.077 var(--aeroc-h)); border-radius: 6px; box-shadow: inset 0 1px 0 #fff, 0 4px 14px oklch(0.392 0.118 calc(var(--aeroc-h) + 12) / .28);
+  }
+  [data-theme="aero"][data-aero="classico"] .ch-legend i:not(.ln) { background: var(--aeroc-sheen), var(--c); box-shadow: inset 0 0 0 1px oklch(0.277 0.085 calc(var(--aeroc-h) + 13) / .18); }
+
+  /* barras (Espelho): tubos de gel, com brilho vertical */
+  [data-theme="aero"][data-aero="classico"] .ch-bar:not(.fut) { position: relative; box-shadow: inset 0 0 0 1px oklch(0.277 0.085 calc(var(--aeroc-h) + 13) / .16), 0 1px 2px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .18); }
+  [data-theme="aero"][data-aero="classico"] .ch-bar:not(.fut)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--aeroc-sheen-x); pointer-events: none; }
+  [data-theme="aero"][data-aero="classico"] .ch-bar.fut { box-shadow: inset 0 0 0 1.5px oklch(0.456 0.121 calc(var(--aeroc-h) + 8) / .3); background: rgba(255,255,255,.5); }
+
+  /* halteres: linha em canaleta, pontas em orbe */
+  [data-theme="aero"][data-aero="classico"] .ch-dumb-bar { height: 4px; margin-top: -2px; background: linear-gradient(180deg, oklch(0.385 0.104 calc(var(--aeroc-h) + 8) / .45), oklch(0.385 0.104 calc(var(--aeroc-h) + 8) / .25)); }
+  [data-theme="aero"][data-aero="classico"] .ch-dumb-a, [data-theme="aero"][data-aero="classico"] .ch-dumb-b { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .4); }
+  [data-theme="aero"][data-aero="classico"] .ch-dumb-a { background: var(--aeroc-orb), var(--ch-3); }
+  [data-theme="aero"][data-aero="classico"] .ch-dumb-b { background: var(--aeroc-orb), var(--ch-2); }
+
+  /* calendário do Resumo: cada dia é uma pastilha de gel */
+  [data-theme="aero"][data-aero="classico"] .cal-day:not(.blank):not(.t-wkd) {
+    background: var(--aeroc-sheen), var(--c, transparent);
+    box-shadow: inset 0 0 0 1px oklch(0.277 0.085 calc(var(--aeroc-h) + 13) / .14), inset 0 1px 0 rgba(255,255,255,.7), 0 1px 2px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .14);
+  }
+  [data-theme="aero"][data-aero="classico"] .cal-day.t-rest { --c: linear-gradient(180deg, #ffffff, oklch(0.932 0.022 calc(var(--aeroc-h) - 1))); }
+  [data-theme="aero"][data-aero="classico"] .cal-day.today { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent), 0 2px 8px oklch(0.530 0.150 calc(var(--aeroc-h) + 10) / .45); }
+  [data-theme="aero"][data-aero="classico"] .ch-stack i { background: var(--aeroc-sheen), var(--c); box-shadow: inset 0 0 0 1px oklch(0.277 0.085 calc(var(--aeroc-h) + 13) / .14); }
+
+  /* régua do saldo (Banco): tubo de vidro com o preenchimento em gel e ponteiro em orbe */
+  [data-theme="aero"][data-aero="classico"] .ch-saldo-bar { height: 14px; }
+  [data-theme="aero"][data-aero="classico"] .ch-saldo-zone { top: 2px; bottom: 2px; box-shadow: inset 0 1px 2px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .22); }
+  [data-theme="aero"][data-aero="classico"] .ch-saldo-fill { background: var(--aeroc-sheen), var(--aeroc-gel-green); border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(30,90,10,.4), 0 1px 3px rgba(30,90,10,.3); }
+  [data-theme="aero"][data-aero="classico"] .ch-saldo.neg .ch-saldo-fill { background: var(--aeroc-sheen), linear-gradient(180deg, #ffd98a, #f29b1c 50%, #e3850a 51%, #f7b545); box-shadow: inset 0 0 0 1px rgba(140,70,0,.4); }
+  [data-theme="aero"][data-aero="classico"] .ch-saldo.risco .ch-saldo-fill { background: var(--aeroc-sheen), linear-gradient(180deg, #ff9d9d, #e43a3a 50%, #c91f1f 51%, #ee5d5d); box-shadow: inset 0 0 0 1px rgba(130,0,0,.4); }
+  [data-theme="aero"][data-aero="classico"] .ch-saldo-dot { width: 18px; height: 18px; left: -9px; margin-top: -9px; background: var(--aeroc-orb), radial-gradient(circle at 50% 70%, oklch(0.697 0.139 calc(var(--aeroc-h) - 4)), oklch(0.471 0.118 calc(var(--aeroc-h) + 7)));
+    box-shadow: 0 0 0 2px #fff, 0 2px 5px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .45); }
+  [data-theme="aero"][data-aero="classico"] .bank-hero {
+    background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 45%), linear-gradient(135deg, oklch(0.966 0.021 calc(var(--aeroc-h) - 12)) 0%, #d8f5c4 100%);
+    border: 1px solid rgba(255,255,255,.95); box-shadow: inset 0 1px 0 #fff, 0 2px 10px oklch(0.424 0.119 calc(var(--aeroc-h) + 10) / .14);
+  }
+
+  /* anéis (Panorama e contagem): sombra de volume nos arcos e miolo de vidro (orbe) */
+  [data-theme="aero"][data-aero="classico"] .rr-track { stroke: oklch(0.948 0.018 calc(var(--aeroc-h) - 2)); }
+  [data-theme="aero"][data-aero="classico"] .rr { filter: url(#aeroGel) drop-shadow(0 2px 3px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .25)); }
+  /* intervalo no anel com o mesmo laranja gel das outras marcas */
+  [data-theme="aero"][data-aero="classico"] .rr-brk { stroke: #e07c06; }
+  [data-theme="aero"][data-aero="classico"] .day-ring-center::before {
+    content: ''; position: absolute; inset: 22%; border-radius: 50%; z-index: -1;
+    background: radial-gradient(circle at 50% 18%, rgba(255,255,255,.98) 0 22%, rgba(255,255,255,0) 60%), radial-gradient(circle at 50% 85%, oklch(0.935 0.033 calc(var(--aeroc-h) - 8)), oklch(0.985 0.008 calc(var(--aeroc-h) + 2)) 70%);
+    box-shadow: inset 0 -2px 6px oklch(0.456 0.121 calc(var(--aeroc-h) + 8) / .15), 0 1px 3px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .18);
+  }
+  [data-theme="aero"][data-aero="classico"] .day-ring-center { z-index: 0; }
+  [data-theme="aero"][data-aero="classico"] .ch-ring { filter: url(#aeroGel) drop-shadow(0 1px 2px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .28)); }
+  [data-theme="aero"][data-aero="classico"] .ch-ring-track { stroke: oklch(0.932 0.022 calc(var(--aeroc-h) - 1)); }
+
+  /* linha do saldo projetado: traço azul Aero com brilho; pontos em orbe */
+  [data-theme="aero"][data-aero="classico"] .ch-stroke { stroke: var(--accent); stroke-width: 2.5; filter: drop-shadow(0 2px 2px oklch(0.500 0.149 calc(var(--aeroc-h) + 12) / .3)); }
+  [data-theme="aero"][data-aero="classico"] .ch-mark, [data-theme="aero"][data-aero="classico"] .ch-pt { background: var(--aeroc-orb), var(--accent); box-shadow: 0 0 0 2px #fff, 0 1px 3px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .4); }
+  [data-theme="aero"][data-aero="classico"] .ch-mark.zera { background: var(--aeroc-orb), var(--ch-good); }
+  [data-theme="aero"][data-aero="classico"] .ch-mark.fim { background: var(--aeroc-orb), var(--text-2); }
+  [data-theme="aero"][data-aero="classico"] .ch-ref span { background: #fff; border-radius: 4px; }
+
+  /* cards translúcidos: a cortina na cor do card (::after) apareceria como mancha sólida;
+     no Aero a revelação é um recorte que se abre (no fim, sem clip: nada fica cortado) */
+  [data-theme="aero"][data-aero="classico"] .ch-reveal::after { display: none; }
+  [data-theme="aero"][data-aero="classico"] .ch-reveal { animation: aeroc-rev-diag 1s cubic-bezier(.35, 0, .2, 1) backwards; }
+  [data-theme="aero"][data-aero="classico"] .ch-bars-plot.ch-reveal { animation-name: aeroc-rev-up; animation-duration: 1.1s; }
+  [data-theme="aero"][data-aero="classico"] .ch-dumb-plot.ch-reveal { animation-name: aeroc-rev-x; }
+  [data-theme="aero"][data-aero="classico"] .card.collapsible:not(.open) .ch-reveal { animation: none; }
+  @keyframes aeroc-rev-diag { from { clip-path: polygon(0 0, 0 0, 0 0); } to { clip-path: polygon(-10% -10%, 230% -10%, -10% 230%); } }
+  @keyframes aeroc-rev-up { from { clip-path: inset(100% -10px -10px -10px); } to { clip-path: inset(-10px); } }
+  @keyframes aeroc-rev-x { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
+
+  /* ===== Metas de saída: linha do tempo com orbes e pílulas gel ===== */
+  [data-theme="aero"][data-aero="classico"] .tl-item { --mc: var(--text-3); }
+  [data-theme="aero"][data-aero="classico"] .tl-item[data-color="green"] { --mc: var(--green); }
+  [data-theme="aero"][data-aero="classico"] .tl-item[data-color="amber"] { --mc: var(--accent); }
+  [data-theme="aero"][data-aero="classico"] .tl-item[data-color="orange"] { --mc: var(--orange); }
+  [data-theme="aero"][data-aero="classico"] .tl-item[data-color="red"] { --mc: var(--red); }
+  [data-theme="aero"][data-aero="classico"] .tl-item[data-color="purple"] { --mc: var(--purple); }
+  /* trilho: canaleta de vidro; trecho já percorrido em tubo verde */
+  [data-theme="aero"][data-aero="classico"] .tl-item::before, [data-theme="aero"][data-aero="classico"] .tl-now::before { width: 5px; left: 11px; border-radius: 3px;
+    background: linear-gradient(90deg, oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .2), rgba(255,255,255,.85) 45%, oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .14)); }
+  [data-theme="aero"][data-aero="classico"] .tl-item.passed::before, [data-theme="aero"][data-aero="classico"] .tl-now::before {
+    background: linear-gradient(90deg, #4f9a25, #c6f29c 40%, #6cc33a 60%, #4f9a25); }
+  /* bolinhas: orbes de vidro (vazias: vidro com aro colorido; atingida/próxima: cheias) */
+  [data-theme="aero"][data-aero="classico"] .tl-dot { width: 21px; height: 21px; left: 3px; border: 2px solid var(--mc);
+    background: var(--aeroc-orb), radial-gradient(circle at 50% 75%, color-mix(in srgb, var(--mc) 28%, #fff), #fff 75%);
+    box-shadow: 0 1px 3px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .35), inset 0 -2px 3px color-mix(in srgb, var(--mc) 25%, transparent); }
+  [data-theme="aero"][data-aero="classico"] .tl-item.passed .tl-dot { border-color: #4f9a25; background: var(--aeroc-orb), radial-gradient(circle at 50% 70%, #8bd65a, #3f9a1c); }
+  [data-theme="aero"][data-aero="classico"] .tl-item.passed .tl-dot .ms { color: #fff; -webkit-text-fill-color: #fff; background: none; -webkit-text-stroke: 0; filter: drop-shadow(0 1px 0 rgba(0,60,0,.5)); }
+  [data-theme="aero"][data-aero="classico"] .tl-item.next .tl-dot { border-color: oklch(0.520 0.121 calc(var(--aeroc-h) + 2));
+    background: var(--aeroc-orb), radial-gradient(circle at 50% 70%, oklch(0.697 0.139 calc(var(--aeroc-h) - 4)), oklch(0.471 0.118 calc(var(--aeroc-h) + 7)));
+    box-shadow: 0 0 0 4px oklch(0.733 0.130 calc(var(--aeroc-h) - 8) / .3), 0 1px 3px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .4); }
+  /* linha da próxima meta: faixa de vidro destacada */
+  [data-theme="aero"][data-aero="classico"] .tl-item.next {
+    background: linear-gradient(180deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,.25) 50%, rgba(255,255,255,0) 51%), oklch(0.90 0.05 calc(var(--aeroc-h) - 10) / .55);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), 0 1px 3px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .15); }
+  /* pílulas: vidro claro; próxima = gel azul; atingida = gel verde */
+  [data-theme="aero"][data-aero="classico"] .tl-badge, [data-theme="aero"][data-aero="classico"] .tl-now-chip, [data-theme="aero"][data-aero="classico"] .nolunch-chip {
+    color: oklch(0.385 0.104 calc(var(--aeroc-h) + 8)); border: 1px solid oklch(0.62 0.1 var(--aeroc-h) / .4);
+    background: var(--aeroc-gloss), linear-gradient(180deg, #fff, oklch(0.93 0.035 calc(var(--aeroc-h) - 8)));
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .2); text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+  [data-theme="aero"][data-aero="classico"] .tl-item.next .tl-badge {
+    background: var(--aeroc-gel-blue); color: #fff; border-color: oklch(0.520 0.121 calc(var(--aeroc-h) + 2));
+    text-shadow: 0 1px 1px oklch(0.311 0.087 calc(var(--aeroc-h) + 9) / .55);
+    box-shadow: var(--aeroc-gel-sh); }
+  [data-theme="aero"][data-aero="classico"] .tl-item.passed .tl-badge {
+    background: var(--aeroc-gel-green); color: #133a00; border-color: #4f9a25; text-shadow: 0 1px 0 rgba(255,255,255,.6);
+    box-shadow: var(--aeroc-gel-sh-verde); }
+  [data-theme="aero"][data-aero="classico"] .tl-now-dot { width: 11px; height: 11px; left: 8px;
+    background: var(--aeroc-orb), radial-gradient(circle at 50% 70%, oklch(0.697 0.139 calc(var(--aeroc-h) - 4)), oklch(0.471 0.118 calc(var(--aeroc-h) + 7)));
+    box-shadow: 0 0 0 2px #fff, 0 1px 3px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .4); }
+  [data-theme="aero"][data-aero="classico"] .tl-now-line { border-top-color: oklch(0.62 0.1 var(--aeroc-h) / .45); }
+
+  /* ============================================================
+     EXTRAS DO AERO: faixas de luz, partículas, água, gotas no vidro,
+     barra de progresso gel e pulso de brilho nas barras de progresso
+     ============================================================ */
+  /* faixas curvas de luz (estilo papel de parede do Vista): SVG periódico deslizando */
+  .aeroc-fita { width: 200vw; height: 34vh; line-height: 0; }
+  .aeroc-fita svg { width: 100%; height: 100%; display: block; }
+  .aeroc-fita.fb { height: 26vh; opacity: .8; }
+  /* partículas de luz desfocadas (bokeh) perto do sol */
+  .aeroc-bokeh { border-radius: 50%; opacity: 0;
+    background: radial-gradient(closest-side, rgba(255,255,235,.55) 0, rgba(255,255,235,.3) 62%, rgba(255,255,255,.75) 82%, rgba(255,255,255,0) 100%); }
+
+  /* gotas d'água paradas no vidro dos cards; de vez em quando uma escorre */
+  .aeroc-gotas { display: none; }
+  [data-theme="aero"][data-aero="classico"] .aeroc-gotas { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .aeroc-gotas i { position: absolute; width: var(--s); height: calc(var(--s) * 1.12); border-radius: 50% 50% 48% 48% / 46% 46% 54% 54%; transform-origin: 50% 0;
+    background:
+      radial-gradient(circle at 34% 28%, rgba(255,255,255,.95) 0 13%, rgba(255,255,255,0) 30%),
+      radial-gradient(circle at 60% 78%, rgba(255,255,255,.7) 0 16%, rgba(255,255,255,0) 40%),
+      radial-gradient(closest-side, oklch(0.9 0.04 var(--aeroc-h) / .12) 55%, oklch(0.45 0.12 var(--aeroc-h) / .38) 100%);
+    box-shadow: 0 1px 1.5px oklch(0.35 0.1 var(--aeroc-h) / .28); }
+  .aeroc-gotas i.escorre { animation: aeroc-escorre 3.6s cubic-bezier(.55, 0, .9, .6) forwards; }
+  .aeroc-gotas i.volta { animation: aeroc-gota-volta 1.4s ease-out; }
+  @keyframes aeroc-escorre {
+    0% { transform: none; opacity: 1; }
+    12% { transform: translateY(2px) scaleY(1.2); }
+    100% { transform: translateY(120px) scale(.7, 1.6); opacity: 0; } }
+  @keyframes aeroc-gota-volta { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* barra de progresso gel (estilo Vista) enquanto sincroniza com o Ícarus */
+  .aeroc-progresso { display: none; }
+  [data-theme="aero"][data-aero="classico"].aeroc-sinc .aeroc-progresso { display: block; position: fixed; z-index: 56; width: 170px; height: 13px; border-radius: 7px; overflow: hidden; pointer-events: none;
+    background: linear-gradient(180deg, oklch(0.85 0.03 var(--aeroc-h)), #fff 70%); border: 1px solid oklch(0.6 0.08 var(--aeroc-h) / .6);
+    box-shadow: inset 0 1px 2px oklch(0.35 0.1 var(--aeroc-h) / .3), 0 1px 0 rgba(255,255,255,.8); }
+  .aeroc-progresso i { position: absolute; top: 0; bottom: 0; left: 0; width: 38%; border-radius: 6px;
+    background: var(--aeroc-sheen), linear-gradient(90deg, rgba(108,195,58,0), #6cc33a 30%, #6cc33a 70%, rgba(108,195,58,0));
+    animation: aeroc-marquee 1.5s cubic-bezier(.45, 0, .55, 1) infinite; }
+  @keyframes aeroc-marquee { from { transform: translateX(-110%); } to { transform: translateX(270%); } }
+
+  /* pulso de luz percorrendo as barras de progresso (saldo e trabalhado no período), como no Vista */
+  [data-theme="aero"][data-aero="classico"] .ch-saldo-fill { overflow: hidden; }
+  [data-theme="aero"][data-aero="classico"] .ch-stack i:first-child { position: relative; overflow: hidden; }
+  [data-theme="aero"][data-aero="classico"] .ch-saldo-fill::after, [data-theme="aero"][data-aero="classico"] .ch-stack i:first-child::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.65) 50%, rgba(255,255,255,0));
+    animation: aeroc-pulso 3.2s cubic-bezier(.4, 0, .3, 1) 1.5s infinite backwards; }
+  @keyframes aeroc-pulso { 0% { transform: translateX(-100%); } 55%, 100% { transform: translateX(260%); } }
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme="aero"][data-aero="classico"] .ch-saldo-fill::after, [data-theme="aero"][data-aero="classico"] .ch-stack i:first-child::after, .aeroc-progresso i { animation: none; }
+  }
+
+  /* opção nas Preferências (só no tema Aero) e elementos do cenário desligados */
+  .aero-only { display: none !important; }
+  [data-theme="aero"][data-aero="classico"] .aero-only { display: flex !important; }
+  [data-theme="aero"][data-aero="classico"] .cena-btn:not(.active) { background: linear-gradient(180deg, #fff, oklch(0.94 0.02 calc(var(--aeroc-h) - 6))); color: var(--text-2);
+    border: 1px solid oklch(0.62 0.1 var(--aeroc-h) / .35); text-shadow: none; box-shadow: inset 0 1px 0 #fff; text-decoration: line-through; }
+  .aero-sem-borboletas .aeroc-borboleta { display: none !important; }

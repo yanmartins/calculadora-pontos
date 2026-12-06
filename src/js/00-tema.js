@@ -1,8 +1,12 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ===== THEME =====
+  // "aero-classico" é o Aero de antes da reforma: o mesmo data-theme="aero" mais data-aero="classico"
+  // (os seletores do Aero novo excluem o clássico; ver 17-tema-aero-classico.css)
   window.setTheme = function (t) {
-    document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.setAttribute('data-theme', t === 'aero-classico' ? 'aero' : t);
+    if (t === 'aero-classico') document.documentElement.setAttribute('data-aero', 'classico');
+    else document.documentElement.removeAttribute('data-aero');
     document.querySelectorAll('.theme-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-theme-val') === t);
     });
@@ -48,7 +52,7 @@
   document.addEventListener('DOMContentLoaded', function () { aplicaCena(cenaOff()); });
   aplicaCena(cenaOff());
   (function () {
-    var VALID = ['light', 'dark', 'contrast', 'aero'], s;
+    var VALID = ['light', 'dark', 'contrast', 'aero', 'aero-classico'], s;
     try { s = localStorage.getItem('calc-theme'); } catch (e) {}
     setTheme(VALID.indexOf(s) >= 0 ? s : 'dark'); // temas easter egg antigos caem no dark
     var a; try { a = localStorage.getItem('calc-accent'); } catch (e) {}
