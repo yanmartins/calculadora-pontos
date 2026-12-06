@@ -1,11 +1,13 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ===== THEME =====
-  // "aero-classico" é o Aero de antes da reforma: o mesmo data-theme="aero" mais data-aero="classico"
-  // (os seletores do Aero novo excluem o clássico; ver 17-tema-aero-classico.css)
+  // O tema Aero é o clássico: data-theme="aero" mais data-aero="classico" (os seletores de
+  // 17-tema-aero-classico.css e o cenário 23b dependem dos dois). "aero-classico", de versões
+  // anteriores, vira "aero".
   window.setTheme = function (t) {
-    document.documentElement.setAttribute('data-theme', t === 'aero-classico' ? 'aero' : t);
-    if (t === 'aero-classico') document.documentElement.setAttribute('data-aero', 'classico');
+    if (t === 'aero-classico') t = 'aero';
+    document.documentElement.setAttribute('data-theme', t);
+    if (t === 'aero') document.documentElement.setAttribute('data-aero', 'classico');
     else document.documentElement.removeAttribute('data-aero');
     document.querySelectorAll('.theme-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-theme-val') === t);
@@ -31,8 +33,8 @@
     var c = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim();
     if (c) m.setAttribute('content', c);
   }
-  // ===== CENÁRIO DO AERO: as borboletas podem ser desligadas (classe no <html>, lida pelo cenário) =====
-  var CENA = ['borboletas'];
+  // ===== AERO: borboletas e translucidez podem ser desligadas (classe aero-sem-* no <html>, lida pelo cenário e pelo CSS) =====
+  var CENA = ['borboletas', 'translucidez'];
   function aplicaCena(off) {
     CENA.forEach(function (k) { document.documentElement.classList.toggle('aero-sem-' + k, off.indexOf(k) >= 0); });
     document.querySelectorAll('.cena-btn').forEach(function (b) {
@@ -52,7 +54,7 @@
   document.addEventListener('DOMContentLoaded', function () { aplicaCena(cenaOff()); });
   aplicaCena(cenaOff());
   (function () {
-    var VALID = ['light', 'dark', 'contrast', 'aero', 'aero-classico'], s;
+    var VALID = ['light', 'dark', 'contrast', 'aero', 'aero-classico'], s;   // aero-classico (antigo) vira aero
     try { s = localStorage.getItem('calc-theme'); } catch (e) {}
     setTheme(VALID.indexOf(s) >= 0 ? s : 'dark'); // temas easter egg antigos caem no dark
     var a; try { a = localStorage.getItem('calc-accent'); } catch (e) {}

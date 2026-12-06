@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "fonts": "node scripts/fontes.mjs",
     "icons-xp": "node scripts/icones-xp.mjs",
-    "papeis-xp": "node scripts/papeis-xp.mjs"
+    "mock": "node scripts/mock-icarus.mjs"
   },
   "devDependencies": {
     "html-minifier-terser": "^7.2.0",

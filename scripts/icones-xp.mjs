@@ -1,5 +1,5 @@
 // Ícones do Windows XP para o tema Frutiger Aero, tirados do "Windows XP High Resolution Icon Pack"
-// (March Mountain; ver src/icons/xp/LEIA-ME.txt). Só se usam ícones desse pacote: nada desenhado à mão.
+// (March Mountain; ver src/icons/xp/LEIA-ME.txt). Só se usam ícones desse pacote (exceto as setas verdes enviadas pelo usuário; ver o LEIA-ME): nada desenhado à mão.
 // Cada src/icons/xp/<nome>.png (64x64) substitui o ícone <nome> do Material Symbols no tema Aero.
 // Gera src/styles/16-icones-xp.css com cada PNG embutido (data URI). Rode de novo (npm run icons-xp)
 // depois de pôr, trocar ou tirar um PNG. O build não depende disto.
@@ -25,8 +25,7 @@ let css = `/* GERADO por \`npm run icons-xp\` (scripts/icones-xp.mjs) — não e
 for (const nome of nomes) {
   const b64 = readFileSync(resolve(PASTA, `${nome}.png`)).toString('base64');
   const sel = NO_LUGAR[nome] || `.ms[data-ic="${nome}"]`;
-  // vale nos dois Aero (o novo e o clássico), com a mesma força de seletor nos dois
-  css += `[data-theme="aero"]:not([data-aero="classico"]) ${sel}, [data-theme="aero"][data-aero="classico"] ${sel} { background-image: url("data:image/png;base64,${b64}"); ${BASE} }\n`;
+  css += `[data-theme="aero"][data-aero="classico"] ${sel} { background-image: url("data:image/png;base64,${b64}"); ${BASE} }\n`;
 }
 writeFileSync(resolve(import.meta.dirname, '..', 'src', 'styles', '16-icones-xp.css'), css);
 console.log(`${nomes.length} ícones XP · ${(css.length / 1024).toFixed(1)} KB`);

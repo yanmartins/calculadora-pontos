@@ -76,9 +76,6 @@
           <button class="theme-btn" data-theme-val="aero" title="Frutiger Aero" onclick="setTheme('aero')">
             <span class="ms" aria-hidden="true">cloud</span>
           </button>
-          <button class="theme-btn" data-theme-val="aero-classico" title="Frutiger Aero cl&aacute;ssico" onclick="setTheme('aero-classico')">
-            <span class="ms" aria-hidden="true">eco</span>
-          </button>
         </div>
       </div>
       <div class="config-row">
@@ -95,13 +92,13 @@
           <button class="accent-btn" data-accent-val="rainbow" title="Colorido" aria-label="Colorido" onclick="setAccent('rainbow')"></button>
         </div>
       </div>
-      <div class="config-row aero-only papel-row">
-        <span class="config-label">Papel de parede<br><small class="config-hint">Cen&aacute;rio animado ou um dos pap&eacute;is de parede do Windows XP</small></span>
-        <div class="papel-grid" id="papelGrid" role="group" aria-label="Papel de parede"></div>
-      </div>
       <div class="config-row aero-only">
         <span class="config-label">Borboletas no cen&aacute;rio<br><small class="config-hint">Voam pela tela e pousam nos cards</small></span>
         <button class="btn-config cena-btn" data-cena="borboletas" aria-pressed="true" onclick="toggleCenaAero('borboletas')">Borboletas</button>
+      </div>
+      <div class="config-row aero-only">
+        <span class="config-label">Translucidez<br><small class="config-hint">Cards, bolhas e rel&oacute;gio quase transparentes, com volume de &aacute;gua</small></span>
+        <button class="btn-config cena-btn" data-cena="translucidez" aria-pressed="true" onclick="toggleCenaAero('translucidez')">Translucidez</button>
       </div>
       <div class="config-row">
         <span class="config-label">Notifica&ccedil;&otilde;es de sa&iacute;da (5 min antes)</span>

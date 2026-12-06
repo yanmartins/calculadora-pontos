@@ -1,6 +1,6 @@
   // ===== CENÁRIO VIVO DO TEMA AERO CLÁSSICO =====
   // Cópia do cenário do Aero antes da reforma estilo Windows 7 (classes com prefixo aeroc-); só roda
-  // com data-aero="classico". O cenário do Aero novo fica em 23-cenario-aero.js.
+  // com data-aero="classico".
   // Atrás dos cards: sol com reflexo de lente que acompanha o mouse, faixas de aurora ondulando,
   // nuvens de vidro atravessando o céu, bolhas que flutuam e fogem do mouse e ondinha ao clicar
   // no fundo. Nos botões gel, um brilho passa de tempos em tempos.
@@ -657,8 +657,7 @@
           medeCrista(W, H); cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + 'px'; cv.style.height = H + 'px';
         }
         espera -= dt;
-        if (espera <= 0 && !saltos.length) espera = novoGrupo(W) && !document.documentElement.classList.contains('aero-papel') ? sorteio(14, 28) : .7;   // sem lugar à vista agora: tenta de novo logo
-        if (document.documentElement.classList.contains('aero-papel')) saltos.length = 0;   // com papel de parede não há colinas
+        if (espera <= 0 && !saltos.length) espera = novoGrupo(W) ? sorteio(14, 28) : .7;   // sem lugar à vista agora: tenta de novo logo
         if (!saltos.length && !gotas.length) { if (!limpo) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); limpo = true; } return; }
         limpo = false;
         gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

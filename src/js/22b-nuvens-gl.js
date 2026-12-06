@@ -1,5 +1,5 @@
 
-  // ===== NUVENS EM WEBGL (usadas pelos cenários do Aero: 23-cenario-aero.js e 23b-cenario-aero-classico.js) =====
+  // ===== NUVENS EM WEBGL (usadas pelo cenário do Aero: 23b-cenario-aero-classico.js) =====
   // Para a nuvem mudar como um gás, sem cortes, ela é calculada de novo a cada quadro, na placa de vídeo:
   //  - forma: os gomos do cúmulo (círculos, que o cenário anima devagar) somados viram um campo de densidade;
   //  - fluido: esse campo é lido através de um ruído que evolui no tempo (domain warping) e a borda é corroída por

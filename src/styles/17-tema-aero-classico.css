@@ -85,7 +85,7 @@
       linear-gradient(180deg, oklch(0.671 0.136 var(--aeroc-h)) 0%, oklch(0.783 0.107 calc(var(--aeroc-h) - 7)) 30%, oklch(0.899 0.061 calc(var(--aeroc-h) - 10)) 62%, oklch(0.969 0.019 calc(var(--aeroc-h) - 14)) 100%);
   }
 
-  /* ===== cenário vivo (src/js/23-cenario-aero.js) =====
+  /* ===== cenário vivo (src/js/23b-cenario-aero-classico.js) =====
      sol + reflexo de lente que segue o mouse, faixas de aurora ondulando, nuvens de vidro,
      bolhas que fogem do mouse e ondinha no clique. Tudo posicionado só por transform. */
   .aeroc-cena { display: none; }
@@ -453,3 +453,181 @@
   [data-theme="aero"][data-aero="classico"] .cena-btn:not(.active) { background: linear-gradient(180deg, #fff, oklch(0.94 0.02 calc(var(--aeroc-h) - 6))); color: var(--text-2);
     border: 1px solid oklch(0.62 0.1 var(--aeroc-h) / .35); text-shadow: none; box-shadow: inset 0 1px 0 #fff; text-decoration: line-through; }
   .aero-sem-borboletas .aeroc-borboleta { display: none !important; }
+
+  /* ===== translucidez (opcional, ligada por padrão; Configurações > "Translucidez"): cards, blocos internos,
+       bolhas do topo e relógio quase transparentes, com volume de água: sombra por dentro no alto, luz por dentro
+     embaixo e sombra projetada. Desligada, volta o vidro claro acima. ===== */
+  html[data-theme="aero"][data-aero="classico"]:not(.aero-sem-translucidez) .card:not(.page-back-bar) {
+    --gh: var(--aeroc-h, 240);
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.4), rgba(255,255,255,0)) calc(var(--mx, -999px) - 190px) calc(var(--my, -999px) - 190px) / 380px 380px no-repeat,
+      radial-gradient(70% 60% at 70% 92%, rgba(255,255,255,.4), rgba(255,255,255,0) 70%),
+      oklch(0.95 0.03 var(--gh) / .3) !important;
+    border: 1px solid rgba(255,255,255,.55) !important; outline: 0 !important;
+    box-shadow:
+      8px 12px 22px oklch(0.3 0.1 var(--gh) / .2),
+      16px 22px 44px oklch(0.3 0.1 var(--gh) / .12),
+      -6px -6px 16px rgba(255,255,255,.3),
+      inset 8px 11px 18px oklch(0.3 0.1 var(--gh) / .2),
+      inset 16px 22px 36px oklch(0.3 0.1 var(--gh) / .08),
+      inset -10px -13px 18px rgba(255,255,255,.8),
+      inset -20px -26px 36px rgba(255,255,255,.3) !important;
+  }
+  html[data-theme="aero"][data-aero="classico"]:not(.aero-sem-translucidez) :is(.dash-tile, .cal-stat, .punch-slot) {
+    --gh: var(--aeroc-h, 240);
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.45), rgba(255,255,255,0)) calc(var(--mx, -999px) - 100px) calc(var(--my, -999px) - 100px) / 200px 200px no-repeat,
+      radial-gradient(70% 60% at 70% 90%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
+      oklch(0.96 0.025 var(--gh) / .32) !important;
+    border: 1px solid rgba(255,255,255,.5) !important;
+    box-shadow:
+      3px 5px 9px oklch(0.3 0.1 var(--gh) / .16),
+      -3px -3px 7px rgba(255,255,255,.35),
+      inset 4px 6px 9px oklch(0.3 0.1 var(--gh) / .18),
+      inset -5px -7px 9px rgba(255,255,255,.85) !important;
+  }
+  /* texto: uma sombra clara para seguir legível sobre a água */
+  html[data-theme="aero"][data-aero="classico"]:not(.aero-sem-translucidez) .card :is(h2, h3, .card-title, .card-sub, .ps-time, .ps-label, .dt-val, .dt-lbl) { text-shadow: 0 1px 0 rgba(255,255,255,.7), 0 0 8px rgba(255,255,255,.5); }
+  html[data-theme="aero"][data-aero="classico"]:not(.aero-sem-translucidez) :is(.hdr-bubble, .clock) {
+    --gh: var(--aeroc-h, 240);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.16) 49%, rgba(255,255,255,0) 50%),
+      radial-gradient(70% 70% at 70% 100%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
+      oklch(0.95 0.03 var(--gh) / .22) !important;
+    border: 1px solid rgba(255,255,255,.6) !important;
+    box-shadow:
+      4px 7px 14px oklch(0.3 0.1 var(--gh) / .2),
+      -4px -4px 10px rgba(255,255,255,.3),
+      inset 4px 6px 10px oklch(0.3 0.1 var(--gh) / .18),
+      inset -6px -8px 12px rgba(255,255,255,.75) !important;
+  }
+
+
+  /* ============================================================
+     REVISÃO DO AERO: peças que ainda vinham chapadas do Material dos outros temas
+     (pílulas, caixas de marcar, setinhas dos cards, cabeçalhos de tabela, linhas de lista,
+     botões do topo, remover, botões de texto, amostras de cor e diálogos) no padrão
+     vidro/gel do tema. html:root dá a estas regras a força de seletor que vence as do Material.
+     ============================================================ */
+  /* setas de período do Espelho (as setas verdes vêm do pacote de ícones, 16-icones-xp.css) */
+  html:root[data-theme="aero"][data-aero="classico"] .esp-nav-btn { background: none !important; border: 0 !important; box-shadow: none !important; width: 44px; height: 44px; transition: transform .25s cubic-bezier(.3,1.6,.5,1), filter .2s; }
+  html:root[data-theme="aero"][data-aero="classico"] .esp-nav-btn .ms { font-size: 38px; width: 38px; height: 38px; filter: drop-shadow(0 2px 3px rgba(20,80,10,.35)); }
+  html:root[data-theme="aero"][data-aero="classico"] .esp-nav-btn:hover { transform: scale(1.08); filter: brightness(1.08); }
+  html:root[data-theme="aero"][data-aero="classico"] .esp-nav-btn:active { transform: scale(.94); }
+  html:root[data-theme="aero"][data-aero="classico"] .esp-nav-btn:disabled { filter: grayscale(1) opacity(.45); transform: none; }
+  html:root[data-theme="aero"][data-aero="classico"] .conta-back .ms { font-size: 24px; width: 24px; height: 24px; }
+
+  /* setinha de abrir/fechar card: botão redondo de vidro com a seta em azul gel */
+  html:root[data-theme="aero"][data-aero="classico"] .card-caret { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; border-radius: 50%;
+    color: oklch(0.5 0.14 var(--aeroc-h)) !important;
+    background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.5) 50%, rgba(255,255,255,.15) 51%, rgba(255,255,255,.55) 100%), oklch(0.9 0.05 var(--aeroc-h) / .6);
+    border: 1px solid rgba(255,255,255,.95); box-shadow: 0 0 0 1px oklch(0.6 0.1 var(--aeroc-h) / .35), 0 1px 3px oklch(0.35 0.1 var(--aeroc-h) / .25); }
+  html:root[data-theme="aero"][data-aero="classico"] .card-head:hover .card-caret { background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.5) 50%, rgba(255,255,255,.1) 51%, rgba(255,255,255,.5) 100%), oklch(0.82 0.1 var(--aeroc-h) / .8); }
+
+  /* caixas de marcar: quadradinho de vidro; marcada, ganha o "ok" verde do pacote XP */
+  html:root[data-theme="aero"][data-aero="classico"] input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin: 0; border-radius: 4px; cursor: pointer; flex-shrink: 0;
+    background: linear-gradient(180deg, #ffffff, oklch(0.93 0.025 var(--aeroc-h))); border: 1px solid oklch(0.62 0.08 var(--aeroc-h));
+    box-shadow: inset 0 1px 2px oklch(0.35 0.1 var(--aeroc-h) / .25), 0 1px 0 rgba(255,255,255,.8); transition: box-shadow .15s; }
+  html:root[data-theme="aero"][data-aero="classico"] input[type="checkbox"]:hover { border-color: oklch(0.55 0.13 var(--aeroc-h)); box-shadow: inset 0 1px 2px oklch(0.35 0.1 var(--aeroc-h) / .2), 0 0 0 3px oklch(0.82 0.1 var(--aeroc-h) / .45); }
+  html:root[data-theme="aero"][data-aero="classico"] input[type="checkbox"]:checked { background: url("data:image/png;base64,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") center / 92% no-repeat, linear-gradient(180deg, #ffffff, oklch(0.93 0.025 var(--aeroc-h))); }
+
+  html:root[data-theme="aero"][data-aero="classico"] { --cc: oklch(0.6 0.12 var(--aeroc-h, 240)); }
+  /* etiquetas: pílulas de gel na cor de cada uma (reflexo na metade de cima, borda e sombra) */
+  html:root[data-theme="aero"][data-aero="classico"] :where(.esp-tag, .proj-fds-badge, .aniver-badge, .src-icarus, .esp-issues-count, .holiday-period-badge, .abono-period-badge, [id="icarusHeadStatus"], .range-item-days) {
+    display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700;
+    color: color-mix(in oklab, var(--cc) 60%, #000) !important;
+    background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.35) 50%, rgba(255,255,255,0) 51%), linear-gradient(180deg, color-mix(in oklab, var(--cc) 22%, #fff), color-mix(in oklab, var(--cc) 48%, #fff)) !important;
+    border: 1px solid color-mix(in oklab, var(--cc) 75%, #000 5%) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px color-mix(in oklab, var(--cc) 40%, transparent) !important;
+    text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+  html:root[data-theme="aero"][data-aero="classico"] :is(.esp-tag-descanso, .proj-fds-badge) { --cc: #8a5cd6; }
+  html:root[data-theme="aero"][data-aero="classico"] :is(.esp-tag-abono, .holiday-period-badge, .abono-period-badge) { --cc: #4fa82a; }
+  html:root[data-theme="aero"][data-aero="classico"] .esp-tag-falta { --cc: #d93a3a; }
+  html:root[data-theme="aero"][data-aero="classico"] :is(.aniver-badge.hol-soon, .aniver-badge.soon, .esp-issues-count) { --cc: #e8870c; }
+  html:root[data-theme="aero"][data-aero="classico"] .aniver-badge.hol-today { --cc: #4fa82a; }
+  html:root[data-theme="aero"][data-aero="classico"] .aniver-badge:not(.hol-soon):not(.soon):not(.hol-today) { --cc: #8a9bb0; }
+  html:root[data-theme="aero"][data-aero="classico"] [id="icarusHeadStatus"]:not(:empty) { --cc: #4fa82a; }
+  html:root[data-theme="aero"][data-aero="classico"] [id="icarusHeadStatus"]:empty { display: none; }
+
+  /* botão "Falta" da projeção: botãozinho de vidro; marcado vira gel vermelho */
+  html:root[data-theme="aero"][data-aero="classico"] .proj-falta-btn { border-radius: 999px; color: oklch(0.4 0.1 var(--aeroc-h)); border: 1px solid oklch(0.62 0.1 var(--aeroc-h) / .5);
+    background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.55) 50%, rgba(255,255,255,.2) 51%, rgba(255,255,255,.6) 100%), oklch(0.9 0.04 var(--aeroc-h) / .6);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px oklch(0.35 0.1 var(--aeroc-h) / .2); text-shadow: 0 1px 0 #fff; }
+  html:root[data-theme="aero"][data-aero="classico"] .proj-falta-btn.active { color: #fff; border-color: #a41c1c; text-shadow: 0 1px 1px rgba(90,0,0,.5);
+    background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 50%, rgba(255,255,255,0) 51%), linear-gradient(180deg, #ff8a8a, #e43a3a 50%, #c91f1f 51%, #ee5d5d); }
+
+  /* cabeçalho das tabelas (Espelho e plano por dia): faixa de vidro com divisórias, como as listas do Vista */
+  html:root[data-theme="aero"][data-aero="classico"] :is(.esp-table, .proj-table) th { background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.7) 50%, oklch(0.93 0.03 var(--aeroc-h) / .75) 51%, oklch(0.96 0.02 var(--aeroc-h) / .8) 100%) !important;
+    border-bottom: 1px solid oklch(0.75 0.06 var(--aeroc-h)) !important; box-shadow: inset -1px 0 0 oklch(0.82 0.04 var(--aeroc-h)), inset 0 1px 0 #fff; }
+  html:root[data-theme="aero"][data-aero="classico"] :is(.esp-table, .proj-table) th:first-child { border-top-left-radius: 8px; }
+  html:root[data-theme="aero"][data-aero="classico"] :is(.esp-table, .proj-table) th:last-child { border-top-right-radius: 8px; box-shadow: inset 0 1px 0 #fff; }
+
+  /* linhas das listas (feriados, abonos, atestados, inconsistências): vidro claro em vez do bloco chapado */
+  html:root[data-theme="aero"][data-aero="classico"] :is(.holiday-item, .abono-item, .range-item, .esp-issue) {
+    background: linear-gradient(180deg, rgba(255,255,255,.8) 0%, rgba(255,255,255,.45) 50%, rgba(255,255,255,.25) 51%, rgba(255,255,255,.4) 100%) !important;
+    border: 1px solid rgba(255,255,255,.85); box-shadow: 0 1px 2px oklch(0.35 0.1 var(--aeroc-h) / .1); }
+  html:root[data-theme="aero"][data-aero="classico"] :is(.holiday-item, .abono-item, .range-item):hover { background: linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.55) 50%, oklch(0.88 0.06 var(--aeroc-h) / .35) 51%, oklch(0.92 0.05 var(--aeroc-h) / .45) 100%) !important;
+    border-color: oklch(0.75 0.08 var(--aeroc-h) / .8); }
+  /* inconsistência: em vez da borda chapada à esquerda, uma faixa de gel laranja (ou vermelha) */
+  html:root[data-theme="aero"][data-aero="classico"] .esp-issue { border-left: 0 !important; position: relative; padding-left: 18px; }
+  html:root[data-theme="aero"][data-aero="classico"] .esp-issue::before { content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, rgba(255,255,255,.6), rgba(255,255,255,0) 60%), linear-gradient(180deg, #ffc35a, #e8870c); box-shadow: 0 0 0 1px rgba(150,80,0,.35); }
+  html:root[data-theme="aero"][data-aero="classico"] .esp-issue.err::before { background: linear-gradient(90deg, rgba(255,255,255,.6), rgba(255,255,255,0) 60%), linear-gradient(180deg, #ff8a8a, #c91f1f); box-shadow: 0 0 0 1px rgba(130,0,0,.35); }
+
+  /* remover (×): botão vermelho de gel, como o fechar do Windows */
+  html:root[data-theme="aero"][data-aero="classico"] .btn-remove { min-width: 26px; min-height: 22px; width: 26px; height: 22px; padding: 0; border-radius: 5px; opacity: 1; color: #fff !important; font-weight: 700; line-height: 1;
+    border: 1px solid #8f1a1a; text-shadow: 0 1px 1px rgba(80,0,0,.6);
+    background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 50%, rgba(255,255,255,0) 51%), linear-gradient(180deg, #f08a7a, #d8432f 50%, #b8261a 51%, #e0573f) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(120,0,0,.3); }
+  html:root[data-theme="aero"][data-aero="classico"] .btn-remove:hover { filter: brightness(1.12) saturate(1.1); }
+
+  /* botões de texto (Cancelar, Horário, Intervalo, Buscar no Ícarus, Voltar): no mouse, o realce de vidro azul do Windows 7 */
+  html:root[data-theme="aero"][data-aero="classico"] :is(.btn-text, .punch-act, .conta-back) { border: 1px solid transparent; border-radius: 6px; transition: background .15s, border-color .15s, box-shadow .15s; }
+  html:root[data-theme="aero"][data-aero="classico"] :is(.btn-text, .punch-act, .conta-back):hover { border-color: oklch(0.72 0.09 var(--aeroc-h));
+    background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, oklch(0.95 0.03 var(--aeroc-h)) 50%, oklch(0.89 0.06 var(--aeroc-h)) 51%, oklch(0.93 0.045 var(--aeroc-h)) 100%) !important;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.8); }
+
+  /* cores do tema: cada amostra vira uma orbe de vidro */
+  html:root[data-theme="aero"][data-aero="classico"] .accent-btn { background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.95) 0 14%, rgba(255,255,255,.3) 34%, rgba(255,255,255,0) 52%), radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--sw) 60%, #fff), var(--sw) 70%) !important;
+    border: 1px solid color-mix(in srgb, var(--sw) 70%, #000) !important; box-shadow: 0 1px 3px rgba(0,0,0,.25), inset 0 -2px 4px color-mix(in srgb, var(--sw) 60%, #000 20%); }
+  html:root[data-theme="aero"][data-aero="classico"] .accent-btn[data-accent-val="rainbow"] { background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.95) 0 14%, rgba(255,255,255,.3) 34%, rgba(255,255,255,0) 52%), conic-gradient(#e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935) !important; border-color: #666 !important; }
+  html:root[data-theme="aero"][data-aero="classico"] .accent-btn.active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px oklch(0.55 0.14 var(--aeroc-h)), 0 2px 6px rgba(0,0,0,.3) !important; }
+
+  /* diálogos: janela do Aero, com moldura de vidro em volta e o miolo claro */
+  html:root[data-theme="aero"][data-aero="classico"] .dialog { border-radius: 12px; border: 1px solid rgba(255,255,255,.95);
+    background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, oklch(0.975 0.012 var(--aeroc-h)) 100%);
+    box-shadow: 0 0 0 7px oklch(0.85 0.06 var(--aeroc-h) / .55), 0 0 0 8px oklch(0.45 0.1 var(--aeroc-h) / .35), inset 0 1px 0 #fff, 0 18px 50px oklch(0.25 0.08 var(--aeroc-h) / .45); }
+
+  /* pílulas de data nos cabeçalhos dos cards (período, dia de hoje) e status: vidro claro com reflexo */
+  html:root[data-theme="aero"][data-aero="classico"] .chip:not(:empty) {
+    color: oklch(0.36 0.1 var(--aeroc-h)) !important; font-weight: 700;
+    background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.6) 50%, oklch(0.9 0.05 var(--aeroc-h) / .5) 51%, oklch(0.94 0.035 var(--aeroc-h) / .7) 100%) !important;
+    border: 1px solid oklch(0.68 0.09 var(--aeroc-h) / .7) !important;
+    box-shadow: inset 0 1px 0 #fff, 0 1px 3px oklch(0.35 0.1 var(--aeroc-h) / .22) !important; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+  html:root[data-theme="aero"][data-aero="classico"] [id="icarusHeadStatus"]:not(:empty) { color: #1f5a0a !important;
+    background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.35) 50%, rgba(255,255,255,0) 51%), linear-gradient(180deg, #e3f7d2, #b6e597) !important; border-color: #5aa52e !important; }
+
+  /* botões do topo: sem círculo chapado atrás do ícone */
+  /* bater ponto (o destaque): orbe de gel azul */
+  html:root[data-theme="aero"][data-aero="classico"] .acct-btn.acct-punch, html:root[data-theme="aero"][data-aero="classico"] .acct-btn.acct-punch:hover {
+    background: radial-gradient(circle at 50% 120%, oklch(0.78 0.13 calc(var(--aeroc-h) - 15) / .9), rgba(255,255,255,0) 60%),
+      linear-gradient(180deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,.2) 50%, rgba(255,255,255,0) 51%), oklch(0.55 0.15 var(--aeroc-h)) !important;
+    border: 1px solid oklch(0.42 0.12 var(--aeroc-h)); opacity: 1;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 3px oklch(0.3 0.1 var(--aeroc-h) / .4); }
+  html:root[data-theme="aero"][data-aero="classico"] .acct-btn.acct-punch:hover { filter: brightness(1.1); }
+  /* conectado: orbe de vidro claro (em vez do disco azul-claro chapado) */
+  html:root[data-theme="aero"][data-aero="classico"] .acct-btn.logged {
+    background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.6) 50%, oklch(0.88 0.06 var(--aeroc-h) / .6) 51%, oklch(0.93 0.04 var(--aeroc-h) / .8) 100%) !important;
+    border: 1px solid oklch(0.68 0.09 var(--aeroc-h) / .6); box-shadow: inset 0 1px 0 #fff, 0 1px 2px oklch(0.35 0.1 var(--aeroc-h) / .2); }
+  /* mouse por cima: realce de vidro azul (Windows 7) */
+  html:root[data-theme="aero"][data-aero="classico"] .acct-btn:not(.acct-punch):hover {
+    background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, oklch(0.95 0.03 var(--aeroc-h)) 50%, oklch(0.86 0.07 var(--aeroc-h)) 51%, oklch(0.92 0.05 var(--aeroc-h)) 100%) !important;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), 0 0 0 1px oklch(0.68 0.09 var(--aeroc-h) / .7); }
+  /* contagem do topo (19d): pílula de gel na cor do motivo */
+  html:root[data-theme="aero"][data-aero="classico"] .hdr-cd-chip { --cc: #e8870c; color: color-mix(in oklab, var(--cc) 45%, #000) !important; font-weight: 800;
+    background: linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.4) 50%, rgba(255,255,255,0) 51%), linear-gradient(180deg, color-mix(in oklab, var(--cc) 25%, #fff), color-mix(in oklab, var(--cc) 55%, #fff)) !important;
+    border: 1px solid color-mix(in oklab, var(--cc) 75%, #000 5%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 3px color-mix(in oklab, var(--cc) 45%, transparent); text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+  html:root[data-theme="aero"][data-aero="classico"] .hdr-cd-chip.cd-ferias { --cc: #2f86d6; }
+  html:root[data-theme="aero"][data-aero="classico"] .hdr-cd-chip.cd-aniver { --cc: #d64f8e; }
+  html:root[data-theme="aero"][data-aero="classico"] .hdr-cd-chip:hover { filter: brightness(1.06); }

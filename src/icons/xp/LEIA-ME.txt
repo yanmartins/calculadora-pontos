@@ -5,3 +5,6 @@ Copyright (C) 2019-2022 March Mountain Productions. Os desenhos originais são d
 O pacote não traz licença de uso nem de redistribuição.
 Cada arquivo tem o nome do ícone do Material Symbols que ele substitui no tema Aero
 (scripts/icones-xp.mjs embute estes PNGs em src/styles/16-icones-xp.css).
+
+Exceção: arrow_back.png, chevron_left.png e chevron_right.png (setas verdes de voltar/avançar)
+não são do pacote: foram enviadas pelo usuário para o tema.
