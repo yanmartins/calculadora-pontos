@@ -92,6 +92,7 @@
   .tl-item.passed .tl-time { color: var(--green); opacity: .8; }
   .tl-item.passed .tl-name, .tl-item.passed .tl-dur { color: var(--text-3); }
   .tl-item.passed .tl-badge { color: var(--on-green-c); background: var(--green-soft); }
+  .tl-item.missed { opacity: .62; }   /* meta depois da saída batida: não atingida */
   .tl-item.next { background: var(--accent-soft); padding-right: 10px; }
   .tl-item.next .tl-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
   .tl-item.next .tl-time, .tl-item.next .tl-name { color: var(--on-accent-c); }

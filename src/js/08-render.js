@@ -156,17 +156,18 @@
   function renderBoard(st) {
     var board=$('board'), exits=calcExits(st);
     if(!exits.length){setHTML(board,'<div class="board-empty">Insira o horário de entrada</div>');return;}
-    var now=nowMins(),foundNext=false,placedNow=false;
+    var now=nowMins(),foundNext=false,placedNow=false,saiu=st.saidaReal!=null;
     var nowRow='<div class="tl-now"><span class="tl-now-dot"></span><span class="tl-now-chip">'+nowTimeStr()+' &middot; agora</span><span class="tl-now-line"></span></div>';
     var html='<div class="tl">';
     exits.forEach(function(e){
       var rem=e.exit-now,status='future';
-      if(rem<=0)status='passed'; else if(!foundNext){status='next';foundNext=true;}
-      if(status!=='passed'&&!placedNow){html+=nowRow;placedNow=true;}
-      var badge=status==='passed'?'LIVRE':fmtRem(rem);
+      if(saiu) status=e.exit<=st.saidaReal?'passed':'missed';
+      else if(rem<=0)status='passed'; else if(!foundNext){status='next';foundNext=true;}
+      if(rem>0&&!placedNow){html+=nowRow;placedNow=true;}   // "agora" sempre na ordem do horário
+      var badge=status==='passed'?'LIVRE':status==='missed'?'N&Atilde;O ATINGIDA':fmtRem(rem);
       var rm=e.custom?'<button class="tl-remove" aria-label="Remover meta" onclick="removeMeta(\''+e.id+'\')" title="Remover meta">&times;</button>':'';
       var nl=(e.noLunch?' <span class="nolunch-chip">sem almo&ccedil;o</span>':'')+(e.zerar?' <span class="nolunch-chip zerar-chip" title="É também a saída de hoje no plano da Projeção">plano do banco</span>':'');
-      html+='<div class="tl-item '+status+'" data-color="'+e.color+'">'+
+      html+='<div class="tl-item '+(status==='missed'?'future missed':status)+'" data-color="'+e.color+'"'+(status==='missed'?' title="Voc&ecirc; saiu &agrave;s '+fmtTime(st.saidaReal)+', antes desta meta"':'')+'>'+
         '<span class="tl-dot">'+(status==='passed'?'<span class="ms" aria-hidden="true">check</span>':'')+'</span>'+
         '<span class="tl-time">'+fmtTime(e.exit)+'</span>'+
         '<span class="tl-info"><span class="tl-name">'+e.label+'</span><span class="tl-dur">'+e.desc+nl+'</span></span>'+
@@ -295,7 +296,7 @@
       outer.forEach(function(e,q){
         var prev=q?outer[q-1]:okr;
         var f=chClamp((end-prev.exit)/Math.max(1,e.exit-prev.exit),0,1), passed=end>=e.exit, shown=passed?1:Math.min(f,0.97);
-        var tip='<b>'+e.label+' '+fmtTime(prev.exit)+'&ndash;'+fmtTime(e.exit)+'</b><small>'+e.desc+' &middot; '+(passed?'atingida':'faltam '+fmtDur(e.exit-now))+
+        var tip='<b>'+e.label+' '+fmtTime(prev.exit)+'&ndash;'+fmtTime(e.exit)+'</b><small>'+e.desc+' &middot; '+(passed?'atingida':fim?'n&atilde;o atingida (sa&iacute;da &agrave;s '+fmtTime(end)+')':'faltam '+fmtDur(e.exit-now))+
           '<br>Anel de fora: enche da sa&iacute;da '+(q?'da meta anterior ('+outer[q-1].label+')':'das 8h')+' at&eacute; a desta meta</small>';
         var d=chN(0.6+q*0.25);
         put('mt'+e.id,'rr-meta rr-mtrack',rr[q],sw,0,1,{color:e.color,delay:d});
