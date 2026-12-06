@@ -16,7 +16,7 @@
     syncThemeColor();
   };
   // cor-tema (paleta); alto contraste ignora e mantém a própria paleta
-  var ACCENTS = ['teal', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'rainbow'];
+  var ACCENTS = ['teal', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black', 'gray', 'white', 'rainbow'];
   window.setAccent = function (a) {
     if (ACCENTS.indexOf(a) < 0) a = 'teal';
     document.documentElement.setAttribute('data-accent', a);
@@ -33,16 +33,34 @@
     var c = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim();
     if (c) m.setAttribute('content', c);
   }
-  // ===== AERO: as borboletas podem ser desligadas (classe aero-sem-* no <html>, lida pelo cenário) =====
-  var CENA = ['borboletas'];
+  // ===== AERO: cada elemento do cenário pode ser desligado (classe aero-sem-* no <html>; o CSS esconde e o
+  // cenário para de calcular). Os peixes são "peixinhos" porque "peixes" já foi usado numa versão antiga.
+  var CENA = ['bolhas', 'peixinhos', 'golfinhos', 'morros', 'luzgrama', 'nuvens', 'sol', 'aurora', 'particulas', 'borboletas', 'gotas', 'brilhos'];
   function aplicaCena(off) {
     CENA.forEach(function (k) { document.documentElement.classList.toggle('aero-sem-' + k, off.indexOf(k) >= 0); });
-    document.querySelectorAll('.cena-btn').forEach(function (b) {
-      var on = off.indexOf(b.getAttribute('data-cena')) < 0;
-      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
-      b.title = on ? 'Ligado — clique para desligar' : 'Desligado — clique para ligar';
-    });
+    document.querySelectorAll('input[data-cena]').forEach(function (b) { b.checked = off.indexOf(b.getAttribute('data-cena')) < 0; });
+    var r = $('cenaResumo'), lig = CENA.length - off.length;
+    if (r) r.textContent = !off.length ? 'Todos ligados' : !lig ? 'Todos desligados' : lig + ' de ' + CENA.length + ' ligados';
   }
+  // lista suspensa: abre/fecha no botão e fecha ao clicar fora dela
+  window.abreCenaAero = function (abrir) {
+    var b = $('cenaBtn'), l = $('cenaLista'); if (!b || !l) return;
+    if (abrir === undefined) abrir = l.hidden;
+    l.hidden = !abrir; b.setAttribute('aria-expanded', abrir); b.classList.toggle('aberto', abrir);
+  };
+  document.addEventListener('click', function (e) {
+    var l = $('cenaLista'); if (l && !l.hidden && !l.contains(e.target) && !$('cenaBtn').contains(e.target)) abreCenaAero(false);
+  });
+  // ===== AERO: quadros por segundo do cenário (24 a 200; o monitor também limita) =====
+  window.aeroFps = 200;
+  window.setFpsAero = function (v) {
+    v = Math.round(Number(v)); if (!(v > 0)) v = 200; v = Math.max(10, Math.min(200, v));
+    window.aeroFps = v;
+    try { localStorage.setItem('calc-aero-fps', String(v)); } catch (e) {}
+    var s = $('fpsSel'); if (s) s.value = String(v);
+  };
+  (function () { var v = null; try { v = localStorage.getItem('calc-aero-fps'); } catch (e) {} if (v) window.aeroFps = Math.max(10, Math.min(200, Number(v) || 200));
+    document.addEventListener('DOMContentLoaded', function () { var s = $('fpsSel'); if (s) s.value = String(window.aeroFps); }); })();
   // só valem nomes conhecidos (sobras de versões antigas, como "agua" e "peixes", são ignoradas)
   function cenaOff() { var v = ''; try { v = localStorage.getItem('calc-aero-cena-off') || ''; } catch (e) {} return v ? v.split(',').filter(function (k) { return CENA.indexOf(k) >= 0; }) : []; }
   window.toggleCenaAero = function (k) {

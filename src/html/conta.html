@@ -89,12 +89,44 @@
           <button class="accent-btn" data-accent-val="blue" style="--sw:#1e88e5" title="Azul" aria-label="Azul" onclick="setAccent('blue')"></button>
           <button class="accent-btn" data-accent-val="purple" style="--sw:#8e24aa" title="Roxo" aria-label="Roxo" onclick="setAccent('purple')"></button>
           <button class="accent-btn" data-accent-val="pink" style="--sw:#ec407a" title="Rosa" aria-label="Rosa" onclick="setAccent('pink')"></button>
+          <button class="accent-btn" data-accent-val="black" style="--sw:#111111" title="Preto" aria-label="Preto" onclick="setAccent('black')"></button>
+          <button class="accent-btn" data-accent-val="gray" style="--sw:#8a8d91" title="Cinza" aria-label="Cinza" onclick="setAccent('gray')"></button>
+          <button class="accent-btn" data-accent-val="white" style="--sw:#ffffff" title="Branco" aria-label="Branco" onclick="setAccent('white')"></button>
           <button class="accent-btn" data-accent-val="rainbow" title="Colorido" aria-label="Colorido" onclick="setAccent('rainbow')"></button>
         </div>
       </div>
+      <div class="config-row aero-only cena-row">
+        <span class="config-label">Elementos do cen&aacute;rio<br><small class="config-hint">O que aparece e se move no fundo</small></span>
+        <button type="button" class="btn-config cena-drop" id="cenaBtn" aria-expanded="false" aria-controls="cenaLista" onclick="abreCenaAero()"><span id="cenaResumo">Todos ligados</span></button>
+          <div class="cena-lista" id="cenaLista" hidden role="group" aria-label="Elementos do cen&aacute;rio">
+            <label><input type="checkbox" data-cena="bolhas" checked onchange="toggleCenaAero('bolhas')"> Bolhas</label>
+            <label><input type="checkbox" data-cena="peixinhos" checked onchange="toggleCenaAero('peixinhos')"> Peixes nas bolhas</label>
+            <label><input type="checkbox" data-cena="golfinhos" checked onchange="toggleCenaAero('golfinhos')"> Golfinhos</label>
+            <label><input type="checkbox" data-cena="morros" checked onchange="toggleCenaAero('morros')"> Morros</label>
+            <label><input type="checkbox" data-cena="luzgrama" checked onchange="toggleCenaAero('luzgrama')"> Luz e sombra na grama</label>
+            <label><input type="checkbox" data-cena="nuvens" checked onchange="toggleCenaAero('nuvens')"> Nuvens</label>
+            <label><input type="checkbox" data-cena="sol" checked onchange="toggleCenaAero('sol')"> Sol e reflexos</label>
+            <label><input type="checkbox" data-cena="aurora" checked onchange="toggleCenaAero('aurora')"> Aurora e faixas de luz</label>
+            <label><input type="checkbox" data-cena="particulas" checked onchange="toggleCenaAero('particulas')"> Part&iacute;culas de luz</label>
+            <label><input type="checkbox" data-cena="borboletas" checked onchange="toggleCenaAero('borboletas')"> Borboletas</label>
+            <label><input type="checkbox" data-cena="gotas" checked onchange="toggleCenaAero('gotas')"> Gotas nos cards</label>
+            <label><input type="checkbox" data-cena="brilhos" checked onchange="toggleCenaAero('brilhos')"> Brilhos nos bot&otilde;es e gr&aacute;ficos</label>
+          </div>
+      </div>
       <div class="config-row aero-only">
-        <span class="config-label">Borboletas no cen&aacute;rio<br><small class="config-hint">Voam pela tela e pousam nos cards</small></span>
-        <button class="btn-config cena-btn" data-cena="borboletas" aria-pressed="true" onclick="toggleCenaAero('borboletas')">Borboletas</button>
+        <span class="config-label">Quadros por segundo<br><small class="config-hint">Fluidez do cen&aacute;rio (a tela tamb&eacute;m limita: num monitor de 60 Hz, o m&aacute;ximo &eacute; 60)</small></span>
+        <select id="fpsSel" class="fps-sel" aria-label="Quadros por segundo" onchange="setFpsAero(this.value)">
+          <option value="24">24</option>
+          <option value="30">30</option>
+          <option value="45">45</option>
+          <option value="60">60</option>
+          <option value="75">75</option>
+          <option value="90">90</option>
+          <option value="120">120</option>
+          <option value="144">144</option>
+          <option value="165">165</option>
+          <option value="200" selected>200 (m&aacute;x.)</option>
+        </select>
       </div>
       <div class="config-row aero-only">
         <span class="config-label">Transpar&ecirc;ncia<br><small class="config-hint">Quanto o c&eacute;u aparece atrav&eacute;s dos cards, bolhas e rel&oacute;gio</small></span>

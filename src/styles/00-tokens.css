@@ -137,6 +137,19 @@
   [data-theme="light"][data-accent="pink"] { --ground: #fff8f7; --surface: #ffe8eb; --raised: #fce2e6; --input-bg: #f6dce0; --border: #ddbfc4; --text: #26181b; --text-2: #564145; --text-3: #8a7175;
     --accent: #bb0055; --on-accent: #ffffff; --accent-soft: #ffd9df; --on-accent-c: #8f003f; --sec-c: #ffdad6; --on-sec-c: #663b37; }
   /* colorido: cada card ganha a primária de uma cor (fundo da página segue o teal padrão) */
+  /* cores neutras: preto (escuro = fundo preto puro, bom em OLED), cinza e branco (escuro = destaque branco) */
+  [data-theme="dark"][data-accent="black"] { --ground: #000000; --surface: #0f0f0f; --raised: #1a1a1a; --input-bg: #242424; --border: #333333; --text: #e6e6e6; --text-2: #bdbdbd; --text-3: #858585;
+    --accent: #d6d6d6; --on-accent: #000000; --accent-soft: #2e2e2e; --on-accent-c: #ededed; --sec-c: #2a2a2a; --on-sec-c: #e0e0e0; }
+  [data-theme="light"][data-accent="black"] { --ground: #f7f7f7; --surface: #ededed; --raised: #e6e6e6; --input-bg: #e0e0e0; --border: #c4c4c4; --text: #111111; --text-2: #444444; --text-3: #737373;
+    --accent: #111111; --on-accent: #ffffff; --accent-soft: #dcdcdc; --on-accent-c: #111111; --sec-c: #d6d6d6; --on-sec-c: #1f1f1f; }
+  [data-theme="dark"][data-accent="gray"] { --ground: #161718; --surface: #222324; --raised: #2c2d2f; --input-bg: #37383a; --border: #4a4b4e; --text: #e3e3e4; --text-2: #c3c4c6; --text-3: #8f9093;
+    --accent: #aeb0b3; --on-accent: #1b1c1e; --accent-soft: #46484b; --on-accent-c: #e6e7e9; --sec-c: #3d3e41; --on-sec-c: #e0e1e3; }
+  [data-theme="light"][data-accent="gray"] { --ground: #eceded; --surface: #e1e2e3; --raised: #d9dadb; --input-bg: #d2d3d5; --border: #b5b7ba; --text: #1b1c1e; --text-2: #46484b; --text-3: #6f7174;
+    --accent: #5d6064; --on-accent: #ffffff; --accent-soft: #cfd1d4; --on-accent-c: #2e3033; --sec-c: #cacbce; --on-sec-c: #2e3033; }
+  [data-theme="dark"][data-accent="white"] { --ground: #1c1c1c; --surface: #272727; --raised: #313131; --input-bg: #3b3b3b; --border: #4e4e4e; --text: #f5f5f5; --text-2: #d4d4d4; --text-3: #9a9a9a;
+    --accent: #ffffff; --on-accent: #000000; --accent-soft: #4a4a4a; --on-accent-c: #ffffff; --sec-c: #424242; --on-sec-c: #f2f2f2; }
+  [data-theme="light"][data-accent="white"] { --ground: #ffffff; --surface: #fafafa; --raised: #f4f4f4; --input-bg: #efefef; --border: #dedede; --text: #1a1a1a; --text-2: #4d4d4d; --text-3: #7a7a7a;
+    --accent: #3d3d3d; --on-accent: #ffffff; --accent-soft: #f0f0f0; --on-accent-c: #1a1a1a; --sec-c: #ebebeb; --on-sec-c: #262626; }
   [data-theme="dark"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+1) { --accent: #ffb4ac; --on-accent: #690006; --accent-soft: #93000d; --on-accent-c: #ffdad6; --sec-c: #653c2a; --on-sec-c: #ffdbcd; }
   [data-theme="light"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+1) { --accent: #c00015; --on-accent: #ffffff; --accent-soft: #ffdad6; --on-accent-c: #93000d; --sec-c: #ffdbcd; --on-sec-c: #653c2a; }
   [data-theme="dark"][data-accent="rainbow"] .card-grid > .card:nth-child(7n+2) { --accent: #ffb77b; --on-accent: #4c2700; --accent-soft: #6d3a00; --on-accent-c: #ffdcc2; --sec-c: #5c421a; --on-sec-c: #ffddb3; }
