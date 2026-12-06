@@ -412,22 +412,21 @@
   .aeroc-bokeh { border-radius: 50%; opacity: 0;
     background: radial-gradient(closest-side, rgba(255,255,235,.55) 0, rgba(255,255,235,.3) 62%, rgba(255,255,255,.75) 82%, rgba(255,255,255,0) 100%); }
 
-  /* gotas d'água paradas no vidro dos cards; de vez em quando uma escorre */
+  /* gotas d'água no vidro dos cards (o movimento vem do cenário: 23b-cenario-aero-classico.js) */
   .aeroc-gotas { display: none; }
-  [data-theme="aero"][data-aero="classico"] .aeroc-gotas { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-  .aeroc-gotas i { position: absolute; width: var(--s); height: calc(var(--s) * 1.12); border-radius: 50% 50% 48% 48% / 46% 46% 54% 54%; transform-origin: 50% 0;
+  [data-theme="aero"][data-aero="classico"] .aeroc-gotas { display: block; position: absolute; inset: 0; pointer-events: none; z-index: -1; border-radius: inherit; overflow: hidden; }
+  /* as gotas ficam no vidro do card, por trás do conteúdo (blocos, textos, botões) */
+  [data-theme="aero"][data-aero="classico"] .card:has(> .aeroc-gotas) { isolation: isolate; }
+  .aeroc-gotas i { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 50% 50% 48% 48% / 46% 46% 54% 54%; transform-origin: 50% 100%; will-change: transform;
     background:
       radial-gradient(circle at 34% 28%, rgba(255,255,255,.95) 0 13%, rgba(255,255,255,0) 30%),
       radial-gradient(circle at 60% 78%, rgba(255,255,255,.7) 0 16%, rgba(255,255,255,0) 40%),
-      radial-gradient(closest-side, oklch(0.9 0.04 var(--aeroc-h) / .12) 55%, oklch(0.45 0.12 var(--aeroc-h) / .38) 100%);
+      radial-gradient(closest-side, oklch(0.9 0.04 var(--aeroc-h) / .14) 50%, oklch(0.42 0.13 var(--aeroc-h) / .5) 100%);
     box-shadow: 0 1px 1.5px oklch(0.35 0.1 var(--aeroc-h) / .28); }
-  .aeroc-gotas i.escorre { animation: aeroc-escorre 3.6s cubic-bezier(.55, 0, .9, .6) forwards; }
-  .aeroc-gotas i.volta { animation: aeroc-gota-volta 1.4s ease-out; }
-  @keyframes aeroc-escorre {
-    0% { transform: none; opacity: 1; }
-    12% { transform: translateY(2px) scaleY(1.2); }
-    100% { transform: translateY(120px) scale(.7, 1.6); opacity: 0; } }
-  @keyframes aeroc-gota-volta { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* descendo: gota de lágrima, fina em cima (cauda) e cheia embaixo (cabeça) */
+  .aeroc-gotas i.corre { border-radius: 50% 50% 50% 50% / 66% 66% 34% 34%; }
+  /* gotinhas do rastro: mais rasas (menos lente, menos sombra) */
+  .aeroc-gotas i.rastro { box-shadow: 0 .5px 1px oklch(0.35 0.1 var(--aeroc-h) / .2); opacity: .85; }
 
   /* barra de progresso gel (estilo Vista) enquanto sincroniza com o Ícarus */
   .aeroc-progresso { display: none; }

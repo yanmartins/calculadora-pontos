@@ -1260,6 +1260,7 @@
         tr(p.e, p.x - p.r, p.y - p.r);
       });
       morros(t, dt, W, H);
+      gotasPasso(dt);
       // borboletas (desligáveis nas Preferências: aí nem surgem)
       var semBorb = html.classList.contains('aero-sem-borboletas');
       if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2 && !semBorb) novoBicho(W, H); proxBicho = 10 + Math.random() * 14; } }
@@ -1393,33 +1394,88 @@
       quadro(ts / 1000, dt);
     }
 
-    // gotas d'água no vidro dos cards (posições fixas por card, perto das bordas); de vez em quando uma escorre
-    var gotas = [];
-    [].forEach.call(document.querySelectorAll('.card:not(.page-back-bar)'), function (card, ci) {
-      var r = ci * 7919 + 13, box = document.createElement('div');
-      function rnd() { r = (r * 9301 + 49297) % 233280; return r / 233280; }
-      box.className = 'aeroc-gotas'; box.setAttribute('aria-hidden', 'true');
-      var n = 2 + Math.floor(rnd() * 3);
-      for (var i = 0; i < n; i++) {
-        var g = document.createElement('i'), canto = rnd() < .65;
-        g.style.setProperty('--s', (5 + rnd() * 7).toFixed(1) + 'px');
-        g.style.left = (canto ? 86 + rnd() * 11 : 2 + rnd() * 10).toFixed(1) + '%';
-        g.style.top = canto ? (6 + rnd() * 34).toFixed(0) + 'px' : (55 + rnd() * 40).toFixed(0) + '%';
-        box.appendChild(g); gotas.push(g);
-        g.addEventListener('animationend', function () {
-          if (this.classList.contains('escorre')) { this.classList.remove('escorre'); this.classList.add('volta'); }
-          else this.classList.remove('volta');
-        });
-      }
+    // gotas d'água no vidro dos cards, com o movimento de gota de verdade: parada, cada gota vai juntando água
+    // (cresce devagar, como condensação); quando fica pesada, desce aos trancos (gruda, solta, acelera), serpenteando
+    // um pouco, esticada pela velocidade (cabeça larga embaixo, cauda fina em cima). No caminho larga gotinhas que
+    // evaporam devagar e vai perdendo água; leve demais, para de novo. Se encosta noutra gota, as duas viram uma
+    // (e ela balança com o tranco). Quem sai pela borda de baixo some; depois outra se forma em outro ponto.
+    // Tudo por transform; o tamanho do card é relido só uma vez por segundo.
+    var GB = 12, G_DESCE = 6.2, G_PARA = 3.6, gotasCards = [], gotasRelê = 0;
+    function novaGota(c, x, y, r, rastro) {
+      var e = document.createElement('i'); if (rastro) e.className = 'rastro';
+      c.box.appendChild(e);
+      var g = { e: e, x: x, y: y, r: r, v: 0, desce: false, gruda: 0, fase: Math.random() * 6.3, dist: 0, prox: 6 + Math.random() * 9,
+        cresce: .7 + Math.random() * .6, vida: rastro ? 5 + Math.random() * 7 : 0, idade: 0, nasce: 0, bate: 0, r0: r };
+      c.gs.push(g); return g;
+    }
+    function lugarGota(c) {   // perto das bordas (cantos de cima à direita, lateral esquerda embaixo): longe do texto
+      var canto = Math.random() < .65;
+      return canto ? [c.w * (.74 + Math.random() * .23), 6 + Math.random() * 44] : [c.w * (.02 + Math.random() * .16), c.h * (.4 + Math.random() * .55)];
+    }
+    [].forEach.call(document.querySelectorAll('.card:not(.page-back-bar)'), function (card) {
+      var box = document.createElement('div'); box.className = 'aeroc-gotas'; box.setAttribute('aria-hidden', 'true');
       card.appendChild(box);
+      var c = { box: box, gs: [], w: 0, h: 0, falta: 6 + Math.floor(Math.random() * 4), espera: Math.random() * 1.5 };
+      gotasCards.push(c);
     });
-    function escorre() {
-      if (!raf) return;
-      var vis = gotas.filter(function (g) {
-        if (g.classList.contains('escorre') || g.classList.contains('volta')) return false;
-        var r = g.getBoundingClientRect(); return r.width > 0 && r.top > 0 && r.bottom < innerHeight;
+    function tiraGota(c, k) { var g = c.gs[k]; g.e.remove(); c.gs.splice(k, 1); }
+    function gotasPasso(dt) {
+      if (!dt) return;
+      dt = Math.min(dt, .05);
+      gotasRelê -= dt;
+      var rele = gotasRelê <= 0; if (rele) gotasRelê = 1;
+      gotasCards.forEach(function (c) {
+        if (rele) { c.w = c.box.clientWidth; c.h = c.box.clientHeight; }
+        if (!c.w || !c.h) return;   // card fechado ou em outra página
+        // gotas novas surgem aos poucos até completar o card
+        if (c.falta > 0) { c.espera -= dt; if (c.espera <= 0) { var p = lugarGota(c); novaGota(c, p[0], p[1], 3.6 + Math.random() * 2); c.falta--; c.espera = 1 + Math.random() * 3; } }
+        for (var k = c.gs.length - 1; k >= 0; k--) {
+          var g = c.gs[k]; if (!g) continue;
+          g.idade += dt; g.nasce = Math.min(1, g.nasce + dt * 1.2);
+          if (g.vida) {   // gotinha do rastro: evapora encolhendo
+            var q = 1 - g.idade / g.vida; if (q <= 0) { tiraGota(c, k); continue; }
+            pinta(g, g.r * Math.sqrt(q), 1, 1); continue;
+          }
+          if (!g.desce) {
+            g.r += g.cresce * dt / g.r;   // junta água; cresce cada vez mais devagar
+            if (g.r > G_DESCE) { g.desce = true; g.v = 0; g.gruda = .2; }
+          } else {
+            var a = 300 * (g.r - G_PARA) / g.r;   // peso menos a aderência do vidro
+            if (g.gruda > 0) { g.gruda -= dt; g.v *= Math.pow(.01, dt); }
+            else { g.v += (a - 2.4 * g.v) * dt; if (Math.random() < dt * 1.1) g.gruda = .12 + Math.random() * .7; }
+            g.fase += dt * (1.5 + g.v * .04);
+            g.x += (Math.sin(g.fase) * .55 + (Math.random() - .5)) * g.v * dt * .22;   // serpenteia
+            g.y += g.v * dt; g.dist += g.v * dt;
+            if (g.dist > g.prox && g.v > 5) {   // larga uma gotinha e perde essa água
+              g.dist = 0; g.prox = 6 + Math.random() * 10;
+              var rr = g.r * (.2 + Math.random() * .16);
+              novaGota(c, g.x + (Math.random() - .5) * 1.5, g.y - g.r * .5, rr, true);
+              g.r = Math.sqrt(Math.max(0, g.r * g.r - rr * rr * 1.4));
+            }
+            if (g.r < G_PARA) { g.desce = false; g.v = 0; g.cresce = .4 + Math.random() * .4; }
+            if (g.y - g.r * 3 > c.h) { tiraGota(c, k); c.falta++; c.espera = 1.5 + Math.random() * 4; continue; }
+            // encostou noutra gota: viram uma (a água soma pela área) e a gota balança
+            for (var o = c.gs.length - 1; o >= 0; o--) {
+              var h = c.gs[o]; if (h === g || h.vida) continue;
+              var dx = h.x - g.x, dy = h.y - g.y;
+              if (dx * dx + dy * dy < (g.r + h.r) * (g.r + h.r) * .8) {
+                g.r = Math.sqrt(g.r * g.r + h.r * h.r); g.bate = 1; g.v *= .6;
+                tiraGota(c, o); if (o < k) k--; c.falta++; c.espera = 4 + Math.random() * 8;
+              }
+            }
+          }
+          var s = g.desce ? Math.min(.75, g.v / 110) : 0;
+          g.bate = Math.max(0, g.bate - dt * 2.2);
+          var w = Math.sin(g.idade * 28) * .16 * g.bate;
+          g.e.classList.toggle('corre', g.desce && g.v > 4);
+          pinta(g, g.r * g.nasce, (1 + w) / Math.sqrt(1 + s), (1 - w) * (1 + s));
+        }
       });
-      if (vis.length) vis[Math.floor(Math.random() * vis.length)].classList.add('escorre');
+    }
+    // a base do desenho (cabeça da gota) fica no ponto da gota; esticar puxa a cauda para cima
+    function pinta(g, r, sx, sy) {
+      var k = 2 * r / GB;
+      g.e.style.transform = 'translate3d(' + (g.x - GB / 2).toFixed(2) + 'px,' + (g.y + r - GB).toFixed(2) + 'px,0) scale(' + (k * sx).toFixed(3) + ',' + (k * sy).toFixed(3) + ')';
     }
 
     // brilho que segue o mouse (como o "hot-track" do Windows 7): o card e o botão sob o ponteiro
@@ -1481,7 +1537,7 @@
     var GRAF = '.rr, .ch-ring, .ch-line-plot svg, .ch-bars-plot, .ch-saldo-bar, .ch-stack, .ch-dumb-plot';
     var MARCAS_SVG = '.rr-seg:not(.zero), .rr-mval:not(.zero), .ch-ring-val:not(.zero), .ch-ring-extra:not(.zero), .ch-stroke, .ch-area';
     var MARCAS = '.ch-bar:not(.fut), .ch-saldo-fill, .ch-stack i, .ch-dumb-bar';
-    var NS = 'http://www.w3.org/2000/svg', shineT = 0, gotaT = 0, vez = 0, gseq = 0;
+    var NS = 'http://www.w3.org/2000/svg', shineT = 0, vez = 0, gseq = 0;
     function visiveis(sel) {
       return [].filter.call(document.querySelectorAll(sel), function (x) {
         var r = x.getBoundingClientRect();
@@ -1562,8 +1618,8 @@
 
     function sync() {
       var on = aeroClassico() && !document.hidden && !reduz.matches;
-      if (on && !raf) { t0 = 0; raf = requestAnimationFrame(passo); shineT = setInterval(brilho, 7000); gotaT = setInterval(escorre, 9000); }
-      else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; clearInterval(shineT); clearInterval(gotaT); }
+      if (on && !raf) { t0 = 0; raf = requestAnimationFrame(passo); shineT = setInterval(brilho, 7000); }
+      else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; clearInterval(shineT); }
       if (!on && aeroClassico()) quadro(0, 0); // parado, mas no lugar
     }
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-theme', 'data-aero', 'class'] });
