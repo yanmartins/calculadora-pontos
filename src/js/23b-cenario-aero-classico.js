@@ -741,6 +741,19 @@
       corpo = corpo.replace('<path d="' + MORROS[1][0] + '" fill="url(#m1)"/>', '<path d="' + MORROS[0][0] + '" fill="url(#nevoa)"/><path d="' + MORROS[1][0] + '" fill="url(#m1)"/>');
       return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400"><defs>' + defs + '</defs>' + corpo + '</svg>';
     }
+    // sombra leve da cor do céu nas cristas: uma faixa desfocada ao longo do alto de cada morro, só dentro dele,
+    // mais forte nos picos (degradê de cima para baixo entre o pico e o vale da crista) e mais fraca nos de trás
+    var CRISTA = [[132, 236], [206, 330], [314, 388]];
+    function tomSvg() {
+      var defs = '<filter id="b" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>', corpo = '';
+      MORROS.forEach(function (m, i) {
+        var c = CRISTA[i], a = [.55, .8, 1][i];
+        defs += '<linearGradient id="g' + i + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + c[0] + '" x2="0" y2="' + c[1] + '"><stop offset="0" stop-color="#fff" stop-opacity="' + a + '"/><stop offset="1" stop-color="#fff" stop-opacity="' + (a * .3).toFixed(2) + '"/></linearGradient>' +
+          '<mask id="r' + i + '"><path d="' + m[0] + '" fill="#fff"/>' + (i < MORROS.length - 1 ? '<path d="' + MORROS[i + 1][0] + '" fill="#000"/>' : '') + '</mask>';
+        corpo += '<g mask="url(#r' + i + ')"><path d="' + m[0] + '" fill="none" stroke="url(#g' + i + ')" stroke-width="34" filter="url(#b)"/></g>';
+      });
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400"><defs>' + defs + '</defs>' + corpo + '</svg>';
+    }
     function uri(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'; }
     // gramado pintado num canvas (uma vez, em pedaços para não travar): o SVG acima fica só de prévia até ele ficar pronto.
     // Cada ponto do morro ganha cor conforme a luz (encosta virada para o sol à esquerda fica mais clara, crista acesa,
@@ -851,6 +864,7 @@
       (function anda() { var f = fila.shift(); if (!f) return; f(); setTimeout(anda, 0); })();
     }
     var colinas = el('aeroc-colinas'); colinas.style.backgroundImage = uri(colinasSvg());
+    var tom = el('aeroc-colinas-tom'); tom.style.webkitMaskImage = tom.style.maskImage = uri(tomSvg());
     // luz e sombra de cada morro, em camadas separadas: cada nível tem a sua luz (o de trás, mais longe, recebe a brisa
     // mais devagar, em faixas mais estreitas e mais fracas, com o azul da distância) e a luz que corre é multiplicada pelo
     // mapa de luz do morro (encosta ao sol e crista refletem mais, vale e pé quase nada): a faixa acende o relevo em vez

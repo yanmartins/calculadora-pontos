@@ -111,8 +111,13 @@
   /* duas camadas por nuvem (o quadro novo esmaece por cima do anterior: a nuvem muda de forma enquanto anda) */
   .aeroc-nuvem > i { position: absolute; inset: 0; background: no-repeat 0 0 / 100% 100%; opacity: 0; will-change: opacity; }
   /* colinas pintadas (estáticas) + luz da brisa e sombras de nuvem dentro da silhueta delas */
-  .aeroc-cena > .aeroc-colinas, .aeroc-cena > .aeroc-colinas-luz { top: auto; bottom: 0; width: 100%; height: 34vh; min-height: 230px; }
+  .aeroc-cena > .aeroc-colinas, .aeroc-cena > .aeroc-colinas-luz, .aeroc-cena > .aeroc-colinas-tom { top: auto; bottom: 0; width: 100%; height: 34vh; min-height: 230px; }
   .aeroc-colinas { background: no-repeat 50% 100% / cover; }
+  /* sombra da cor do céu nas cristas (máscara: tomSvg, em 23b) */
+  .aeroc-colinas-tom { -webkit-mask: no-repeat 50% 100% / cover; mask: no-repeat 50% 100% / cover; opacity: .34;
+    background: oklch(0.5 calc(0.16 * var(--aeroc-c)) calc(var(--aeroc-h) + 6)); }
+  [data-accent="black"] .aeroc-colinas-tom { background: #0b0d10; }
+  [data-accent="white"] .aeroc-colinas-tom { background: #ffffff; opacity: .5; }
   .aeroc-colinas-luz { overflow: hidden; -webkit-mask: no-repeat 50% 100% / cover; mask: no-repeat 50% 100% / cover; }
   .aeroc-colinas-luz > * { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; will-change: transform, opacity; }
   /* luz da brisa por morro: o de trás reflete uma luz mais fria e pálida (distância); o da frente, mais quente */
@@ -463,7 +468,7 @@
   .aero-sem-borboletas .aeroc-borboleta { display: none !important; }
   /* elementos do cenário desligados nas Preferências */
   .aero-sem-bolhas .aeroc-bubble, .aero-sem-peixinhos .bb-peixes, :is(.aero-sem-golfinhos, .aero-sem-morros) .aeroc-cena canvas.golfinhos,
-  .aero-sem-morros :is(.aeroc-colinas, .aeroc-colinas-luz), .aero-sem-luzgrama .aeroc-colinas-luz, .aero-sem-nuvens :is(.aeroc-nuvem, .aeroc-sombra),
+  .aero-sem-morros :is(.aeroc-colinas, .aeroc-colinas-luz, .aeroc-colinas-tom), .aero-sem-luzgrama .aeroc-colinas-luz, .aero-sem-nuvens :is(.aeroc-nuvem, .aeroc-sombra),
   .aero-sem-sol :is(.aeroc-sol, .aeroc-flare), .aero-sem-aurora :is(.aeroc-aurora, .aeroc-fita), .aero-sem-particulas .aeroc-bokeh,
   .aero-sem-gotas .aeroc-gotas, .aero-sem-brilhos .aeroc-shine { display: none !important; }
   /* lista suspensa dos elementos */

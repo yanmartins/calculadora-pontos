@@ -32,10 +32,16 @@
   .card[data-page="hoje"], .card[data-page="calendario"], .card[data-page="banco"], .card[data-page="espelho"], .card[data-page="conta"], .card[data-page="config"], .card[data-page="bater"] { flex-basis: 100%; } /* colapsados empilham em coluna única */
   .card.collapsible { display: grid; grid-template-rows: auto 0fr; transition: grid-template-rows .4s var(--ease), background .3s, box-shadow .3s; }
   .card.collapsible.open { grid-template-rows: auto 1fr; }
-  .card.collapsible .card-head { cursor: pointer; user-select: none; }
-  .card.collapsible:not(.open) .card-head { padding-bottom: 14px; }
+  /* o espaço de baixo do cabeçalho também anima (antes pulava 12 px no primeiro quadro: o tranco do começo) */
+  .card.collapsible .card-head { cursor: pointer; user-select: none; transition: padding .4s var(--ease); }
+  .card.collapsible:not(.open):not(.fechando) .card-head { padding-bottom: 14px; }
   .card.collapsible .card-body { overflow: hidden; min-height: 0; transition: padding .4s var(--ease); }
-  .card.collapsible:not(.open) .card-body { padding-top: 0; padding-bottom: 0; }
+  .card.collapsible:not(.open):not(.fechando) .card-body { padding-top: 0; padding-bottom: 0; }
+  /* abrindo/fechando pelo JS (toggleCard): o estado troca de uma vez e só a altura do card anima, recortando o conteúdo;
+     fechando, o conteúdo segue aberto por dentro até o fim */
+  .card.collapsible.sem-trans, .card.collapsible.sem-trans :is(.card-head, .card-body) { transition: none; }
+  .card.collapsible.animando { overflow: hidden; align-self: flex-start; }
+  .card.collapsible.fechando { grid-template-rows: auto 1fr; }
   .card-caret { color: var(--text-3); font-size: 22px; margin-left: 2px; transition: transform .35s var(--spring); }
   .card.collapsible.open .card-caret { transform: rotate(180deg); }
   /* card aberto = ícone preenchido (mesmo vocabulário da nav: filled = ativo) */

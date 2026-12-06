@@ -1,7 +1,34 @@
   // ===== CARDS COLAPSÁVEIS (Calendário) =====
+  // Abre/fecha animando a ALTURA do card, medida antes e depois (a troca de estado é instantânea e o card recorta o
+  // conteúdo enquanto cresce/encolhe). Antes animava grid-template-rows e o padding pelo CSS, e no começo dava um
+  // tranco: o cabeçalho pulava 12 px e, lado a lado em tela grande, o card esticava de uma vez até a altura do vizinho.
+  // Fechando, o conteúdo fica visível (classe fechando) até a animação terminar.
+  var reduzCard = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function animaCard(c, abrir) {
+    if (c._anim) { c._anim.cancel(); c._anim = null; }
+    c.classList.remove('fechando');
+    var antes = c.getBoundingClientRect().height;
+    c.classList.add('sem-trans');
+    c.classList.toggle('open', abrir);
+    var depois = c.getBoundingClientRect().height;
+    if (!abrir) c.classList.add('fechando');
+    if (reduzCard.matches || !c.animate || Math.abs(depois - antes) < 2) { c.classList.remove('fechando'); void c.offsetHeight; c.classList.remove('sem-trans'); return; }
+    // a duração cresce com a distância (raiz: um card alto, como a Projeção, não pode abrir "voando", nem um baixo arrastar)
+    var dist = Math.abs(depois - antes), dur = Math.min(900, 300 + Math.sqrt(dist) * 16) * (abrir ? 1 : .82);
+    var a = c._anim = c.animate([{ height: antes + 'px' }, { height: depois + 'px' }],
+      { duration: dur, easing: abrir ? 'cubic-bezier(.2, 0, 0, 1)' : 'cubic-bezier(.3, 0, .1, 1)' });
+    c.classList.add('animando');
+    // no fim, o estado final entra ainda sem transição (senão o CSS animava o fechamento de novo) e só depois as
+    // transições voltam
+    a.onfinish = a.oncancel = function () {
+      if (c._anim !== a) return; c._anim = null;
+      c.classList.remove('fechando', 'animando'); void c.offsetHeight; c.classList.remove('sem-trans');
+    };
+  }
   window.toggleCard = function (id) {
     var c = $(id); if (!c) return;
-    var open = c.classList.toggle('open');
+    var open = !c.classList.contains('open');
+    animaCard(c, open);
     var h = c.querySelector('.card-head'); if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
     try {
       var st = JSON.parse(localStorage.getItem('calc-cards') || '{}');
