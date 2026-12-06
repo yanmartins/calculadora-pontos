@@ -208,7 +208,6 @@
     pontos.forEach(function (p) {
       var d = icarusDayStr(p);
       if (!d) return;
-      if (p.saldoBanco != null) abonoAntGuardarBase(d, p.saldoBanco);
       if (d === todayStr) todayRec = p;
       else if (d < todayStr && p.saldoBanco != null && (!prevDay || d > prevDay)) { prevDay = d; prevRec = p; }
     });

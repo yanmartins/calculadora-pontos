@@ -8,8 +8,6 @@
   .bank-hero-val.negative { background-image: linear-gradient(135deg, var(--red), var(--orange)); }
   .bank-hero-src { font-size: .74rem; color: var(--text-2); margin-top: 6px; line-height: 1.5; }
   .bank-hero-row { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .ant-warn { color: var(--orange); cursor: help; font-size: 1.6rem; }
-  .dash-tile-lbl .ant-warn { font-size: 1.1em; vertical-align: -.2em; margin-left: 2px; }
   .bank-hero-src b { color: var(--text-1); font-family: var(--mono); font-weight: 600; }
   .bank-results { display: flex; flex-direction: column; }
   .bank-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; }

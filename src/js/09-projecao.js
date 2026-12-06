@@ -37,24 +37,24 @@
     return {inicio:ini,fim:fim,days:days};
   }
   // enche sempre o dia mais leve, minuto a minuto, contando cada dia pelo que vale no banco (tolWork).
-  // Na faixa de tolerância não adianta ficar: do piso (8h38 / 7h50, já vale a jornada) o próximo passo útil é tolMax+1.
+  // Na faixa de tolerância não adianta ficar: do piso (7h50, já vale a jornada) o próximo passo útil é tolMax+1.
   function distributeWork(dayConfigs,totalWork){
     var n=dayConfigs.length,w=dayConfigs.map(function(){return 0;});
     if(totalWork<=0||!n) return w;
     // ponto de partida: divisão igual abaixo da faixa de cada dia (o laço só acerta o resto)
     var base=Math.floor(totalWork/n),got=0;
-    dayConfigs.forEach(function(dc,i){ w[i]=Math.max(0,Math.min(base,dc.r.tolMin-1,Math.floor(dc.maxWork))); got+=w[i]; });
-    function next(v,r){ return v===r.tolMin?r.tolMax+1:v+1; }
+    dayConfigs.forEach(function(dc,i){ w[i]=Math.max(0,Math.min(base,REGRA.tolMin-1,Math.floor(dc.maxWork))); got+=w[i]; });
+    function next(v){ return v===REGRA.tolMin?REGRA.tolMax+1:v+1; }
     while(got<totalWork){
       var best=-1;
-      for(var i=0;i<n;i++) if(next(w[i],dayConfigs[i].r)<=dayConfigs[i].maxWork&&(best<0||w[i]<w[best])) best=i;
+      for(var i=0;i<n;i++) if(next(w[i])<=dayConfigs[i].maxWork&&(best<0||w[i]<w[best])) best=i;
       if(best<0) break; // todos no limite de saída
-      var r=dayConfigs[best].r,nx=next(w[best],r);
-      got+=tolWork(nx,r)-tolWork(w[best],r); w[best]=nx;
+      var nx=next(w[best]);
+      got+=tolWork(nx)-tolWork(w[best]); w[best]=nx;
     }
     return w;
   }
-  // "Priorizar piso da tolerância" (8h38 na escala 44h, 7h50 na de 40h): fixa o piso do primeiro dia em diante enquanto
+  // "Priorizar piso da tolerância" (7h50): fixa o piso do primeiro dia em diante enquanto
   // isso diminui o trabalho total e os outros dias não ficam abaixo do piso; no fim, quem ficou a até `arred` min do
   // piso sobe para ele (você aceita trabalhar um pouco a mais)
   var priorCache={key:null,val:null};
@@ -64,20 +64,20 @@
     var n=dayConfigs.length,fix=dayConfigs.map(function(){return false;});
     function plan(){
       var rest=[],idx=[],need=totalWork,w=[];
-      dayConfigs.forEach(function(dc,i){ if(fix[i]){w[i]=dc.r.tolMin;need-=dc.r.jornada;} else {rest.push(dc);idx.push(i);} });
+      dayConfigs.forEach(function(dc,i){ if(fix[i]){w[i]=REGRA.tolMin;need-=REGRA.jornada;} else {rest.push(dc);idx.push(i);} });
       var a=distributeWork(rest,need);
       idx.forEach(function(i,j){w[i]=a[j];});
-      var vale=a.reduce(function(t,v,j){return t+tolWork(v,rest[j].r);},0);
+      var vale=a.reduce(function(t,v,j){return t+tolWork(v);},0);
       return {w:w,ok:vale>=need-0.5&&idx.every(function(i){return w[i]>=piso;}),total:w.reduce(function(t,v){return t+v;},0)};
     }
     var best=plan(),i;
     if(best.ok) for(i=0;i<n;i++){
-      if(dayConfigs[i].maxWork<dayConfigs[i].r.tolMin) continue;
+      if(dayConfigs[i].maxWork<REGRA.tolMin) continue;
       fix[i]=true; var p=plan();
       if(p.ok&&p.total<=best.total) best=p; else { fix[i]=false; break; }
     }
     for(i=0;i<n;i++){
-      var w=best.w[i],tm=dayConfigs[i].r.tolMin;
+      var w=best.w[i],tm=REGRA.tolMin;
       if(fix[i]||w>=tm||w<tm-arred||dayConfigs[i].maxWork<tm) continue;
       fix[i]=true; var q=plan();
       if(q.ok) best=q; else { fix[i]=false; best.w[i]=tm; } // os outros já estão no piso: só este sobe
@@ -105,12 +105,11 @@
       // hoje herda entrada e almoço reais da aba Hoje (a menos que haja override na projeção)
       var entrada=(hoje&&entradaHoje!=null&&ov.entrada==null)?entradaHoje:(ov.entrada!=null?ov.entrada:entradaDef);
       var almoco=ov.almoco!=null?ov.almoco:(hoje?almocoHoje:almocoDef);
-      var r=regra(ds);
       // teto do dia: a saída máxima e o limite legal de 2h extras (10h na jornada de 8h)
-      var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,r.maxDia));
+      var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,REGRA.maxDia));
       var saidaLock=ov.saida!=null?ov.saida:null;
-      var expected=weekend?0:480; // meta líquida: 8h/dia (44h: jornada 8h48 − 48min de abono; 40h: jornada 8h); FDS não tem meta
-      return {date:ds,r:r,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
+      var expected=weekend?0:480; // meta líquida: 8h/dia; FDS não tem meta
+      return {date:ds,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
     }
     var dayConfigs=days.map(dayConfig);
     var totalExpected=0;
@@ -124,7 +123,7 @@
         allocated[i]=0;
       } else if(dc.saidaLock!=null){
         var w=Math.max(0,dc.saidaLock-dc.entrada-dc.almoco);
-        allocated[i]=w;lockedWork+=dc.weekend?w:tolWork(w,dc.r);
+        allocated[i]=w;lockedWork+=dc.weekend?w:tolWork(w);
       } else if(dc.weekend){
         allocated[i]=0; // fim de semana desligado por padrão; só conta se você definir uma saída
       } else {
@@ -142,7 +141,7 @@
       if(dc.falta||(dc.weekend&&dc.saidaLock==null)) dc.saida=null;
       else dc.saida=dc.saidaLock!=null?dc.saidaLock:Math.round(dc.entrada+work+dc.almoco);
     });
-    var deficit=Math.round(freeWork-freeAlloc.reduce(function(a,b,j){return a+tolWork(b,freeConfigs[j].r);},0));
+    var deficit=Math.round(freeWork-freeAlloc.reduce(function(a,b,j){return a+tolWork(b);},0));
     var nCur=dayConfigs.length,proxInfo=null;
     // não zera neste período: segue pelo próximo, saindo o mais tarde que der (até a saída máxima), até atingir o alvo
     if(prox&&deficit>1){
@@ -152,8 +151,8 @@
         if(dc.falta) w=0;
         else if(dc.saidaLock!=null) w=Math.max(0,dc.saidaLock-dc.entrada-dc.almoco);
         else if(dc.weekend) w=0;
-        else w=Math.min(dc.maxWork,tolMeta(dc.expected+falta,dc.r));
-        falta-=(dc.weekend?w:tolWork(w,dc.r))-dc.expected;
+        else w=Math.min(dc.maxWork,tolMeta(dc.expected+falta));
+        falta-=(dc.weekend?w:tolWork(w))-dc.expected;
         dc.saida=(dc.falta||(dc.weekend&&dc.saidaLock==null))?null:(dc.saidaLock!=null?dc.saidaLock:Math.round(dc.entrada+w+dc.almoco));
         dayConfigs.push(dc); allocated.push(w);
         if(falta<=1) zera=dc.date;
@@ -178,17 +177,6 @@
     var proj=calcProjection(bank);
     if(!proj){c.innerHTML='<div class="empty-hint">Nenhum dia restante no período</div>';projRendering=false;return;}
     var dayConfigs=proj.dayConfigs,allocated=proj.allocated,saldoPos=proj.saldoPos,todayStr=proj.todayStr;
-    // rótulos do "Priorizar" seguem a regra dos dias projetados (44h até 30/11/2026, 40h depois)
-    var regrasProj={};
-    dayConfigs.forEach(function(dc){ if(!dc.weekend) regrasProj[dc.r.jornada]=dc.r; });
-    var rp=Object.keys(regrasProj).sort().reverse().map(function(k){return regrasProj[k];});
-    if(rp.length){
-      var fh=fmtDur;
-      $('projPriorTit').textContent='Priorizar '+rp.map(function(r){return fh(r.tolMin);}).join(' / ');
-      $('projPriorDesc').textContent='Cada dia em '+rp.map(function(r){return fh(r.tolMin)+' vale '+fh(r.jornada);}).join(' (at\u00e9 30/11) e em ')+
-        (rp.length>1?' (a partir de 01/12)':'')+' \u2014 10 min de gra\u00e7a. Os outros dias ficam mais curtos para compensar.';
-      $('projArredLbl').textContent='Completar '+rp.map(function(r){return fh(r.tolMin);}).join(' / ');
-    }
     var weekDays=['dom','seg','ter','qua','qui','sex','sáb'];
     var html='<div class="esp-scroll proj-scroll"><table class="esp-table proj-table"><thead><tr>'+
       '<th scope="col">Dia</th><th scope="col">Entrada</th><th scope="col">Almo&ccedil;o</th><th scope="col">Sa&iacute;da</th><th scope="col">Trabalho</th><th scope="col">Saldo</th><th scope="col"></th></tr></thead><tbody>',totalAlloc=0;
@@ -203,7 +191,7 @@
           ' <small>(come&ccedil;a com '+fmtSaldo(Math.round(runningSaldo))+')</small></td></tr>';
       }
       var work=Math.max(0,allocated[i]);totalAlloc+=work;
-      var vale=dc.weekend?work:tolWork(work,dc.r); // FDS não tem jornada, então não tem tolerância
+      var vale=dc.weekend?work:tolWork(work); // FDS não tem jornada, então não tem tolerância
       runningSaldo+=vale-dc.expected;
       var saida=dc.saida!=null?dc.saida:Math.round(dc.entrada+work+dc.almoco);
       var isLocked=dc.saidaLock!=null;
@@ -225,7 +213,7 @@
             (isLocked?'<button class="proj-reset" aria-label="Resetar sa\u00edda" onclick="resetProjSaida(\''+dc.date+'\')" title="Resetar">&times;</button>':'')+'</span></td>';
         }
       }
-      var tolTxt=!dc.falta&&!dc.weekend&&vale!==work?' <small class="proj-tol" title="Dentro da toler\u00e2ncia de 10 min: conta como '+fmtDur(dc.r.jornada)+'">= '+fmtDur(dc.r.jornada)+'</small>':'';
+      var tolTxt=!dc.falta&&!dc.weekend&&vale!==work?' <small class="proj-tol" title="Dentro da toler\u00e2ncia de 10 min: conta como '+fmtDur(REGRA.jornada)+'">= '+fmtDur(REGRA.jornada)+'</small>':'';
       html+='<td class="esp-td-num">'+(dc.falta?'\u2014':(weekendOff?'folga':(work>0&&dc.weekend?'+'+fmtDur(work)+' HE':fmtDur(work))))+tolTxt+'</td>';
       html+='<td class="esp-td-num '+(runningSaldo<0?'negative':'positive')+'">'+fmtSaldo(Math.round(runningSaldo))+'</td>';
       var pt={v:Math.round(runningSaldo),d:dc.date,t:dayName+' '+fmtDateBr(dc.date).slice(0,5)+' &middot; '+(dc.falta?'falta':(weekendOff?'folga':'sa&iacute;da <b>'+fmtTime(saida)+'</b>'))+
@@ -247,7 +235,7 @@
       '<div class="ch-legend"><span><i style="--c:var(--ch-good)"></i>Saldo positivo</span><span><i style="--c:var(--ch-bad)"></i>Saldo negativo</span><span><i class="ln" style="--c:var(--text-2)"></i>'+(alvoChart===0?'Zero':'Alvo')+'</span></div>'+
       '<div class="ch-title">Plano por dia</div>'+html;
     var saldoFinal=Math.round(saldoPos);
-    dayConfigs.forEach(function(dc,i){var w=Math.max(0,allocated[i]);saldoFinal+=Math.round((dc.weekend?w:tolWork(w,dc.r))-dc.expected);});
+    dayConfigs.forEach(function(dc,i){var w=Math.max(0,allocated[i]);saldoFinal+=Math.round((dc.weekend?w:tolWork(w))-dc.expected);});
     var deficit=proj.deficit;
     var alvoFinal=parseSaldo($('projAlvo').value)||0;
     var metaTxt=alvoFinal===0?'zerar':'atingir '+fmtSaldo(alvoFinal);

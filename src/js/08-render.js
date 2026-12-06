@@ -17,8 +17,8 @@
       {v:st.diasRest,l:'Restantes',c:st.diasRest<=3?'warn':''},
       {v:ausencias,l:'Ausências',c:ausencias>0?'negative':''}
     ];
-    // abono de 48 min só nos dias úteis trabalhados até 30/11/2026 (escala 44h) + abonos parciais do Ícarus
-    var abonoTotal = st.abonoTrab + st.abonoRest + (st.abonoMinutos||0);
+    // abonos parciais do Ícarus no período
+    var abonoTotal = st.abonoMinutos||0;
     items.push({v:fmtDur(abonoTotal),l:'Abono Período',c:'positive'});
     setHTML($('calSummary'), items.map(function(i){
       return '<div class="cal-stat"><div class="cal-stat-val '+i.c+'">'+i.v+'</div><div class="cal-stat-lbl">'+i.l+'</div></div>';
@@ -195,16 +195,14 @@
     var margem=bank.saldoPos+lim;
     var html='<div class="bank-layout"><div class="bank-hero '+(bank.saldoPos>=0?'pos':'neg')+'">'+
       '<div class="bank-hero-row"><div class="bank-hero-val '+(bank.saldoPos>=0?'positive':'negative')+'">'+chCu('bankHero',bank.saldoPos,'saldo')+'</div>'+
-      (bank.ant.pendente?'<span class="ms ant-warn" role="img" tabindex="0" aria-label="'+abonoAntTip(bank.ant)+'" title="'+abonoAntTip(bank.ant)+'">warning</span>':'')+'</div>'+
+      '</div>'+
       chSaldo(bank.saldoPos,lim,{
         plrLbl:'limite PLR '+fmtSaldo(-lim), zeroLbl:'zerado',
         tip:'Saldo <b>'+fmtSaldo(bank.saldoPos)+'</b><small>'+(margem>=0?fmtSaldo(margem)+' acima do limite da PLR':fmtSaldo(margem)+' abaixo do limite da PLR')+'</small>',
         label:'Saldo '+fmtSaldo(bank.saldoPos)+', limite da PLR '+fmtSaldo(-lim)+', margem '+fmtSaldo(margem)})+
       '<div class="bank-hero-src">Icarus <b>'+fmtSaldo(st.saldoIcarus)+'</b>'+
         (saldoIcarusDate?' ('+fmtDateBr(saldoIcarusDate)+')':'')+
-        (st.diasTrabAbono?' + abono <b>'+fmtDur(48)+'</b> × <b>'+st.diasTrabAbono+'</b> dias trabalhados':'')+
-        (st.abonoMinutos?' + <b>'+fmtDur(st.abonoMinutos)+'</b> de abonos parciais':'')+
-        (bank.ant.pendente?' + abono do per\u00edodo anterior <b>'+fmtDur(bank.ant.mins)+'</b>':'')+'</div>';
+        (st.abonoMinutos?' + <b>'+fmtDur(st.abonoMinutos)+'</b> de abonos parciais':'')+'</div>';
     // o saldo é naturalmente "de ontem"; só está defasado se houver dia ÚTIL completo depois dele
     var saldoStale=false;
     if(saldoIcarusDate){
@@ -255,9 +253,6 @@
     } else {
       bancoEl.textContent='--:--'; bancoEl.className='dash-tile-val';
     }
-    var warnEl=$('dashBancoWarn'),tip=bank&&bank.ant.pendente?abonoAntTip(bank.ant):'';
-    warnEl.hidden=!tip;
-    if(warnEl.title!==tip){ warnEl.title=tip; warnEl.setAttribute('aria-label',tip); }
 
     if(st.entrada==null){
       trabEl.textContent='--:--';

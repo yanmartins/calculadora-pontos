@@ -39,8 +39,7 @@
       saldoIcarus: parseSaldo($('saldoIcarus').value),
       diasUteis:cal.diasUteis, diasTrab:cal.diasTrab,
       diasAtest:cal.diasAtest, diasFerias:cal.diasFerias, diasAbono:cal.diasAbono,
-      diasRest:cal.diasRest, abonoMinutos:cal.abonoMinutos,
-      abonoTrab:cal.abonoTrab, abonoRest:cal.abonoRest, diasTrabAbono:cal.diasTrabAbono
+      diasRest:cal.diasRest, abonoMinutos:cal.abonoMinutos
     };
   }
 
@@ -58,62 +57,13 @@
       return { id:t.id, label:t.label, desc:t.desc, color:t.color, mins:t.mins, exit:st.entrada+t.mins+(noLunch?0:st.almoco), custom:t.custom, noLunch:noLunch };
     }).filter(Boolean).sort(function (a, b) { return a.exit - b.exit; });
   }
-  // Abono de 48 min do período anterior: o RH só lança no Ícarus alguns dias depois da virada, então até lá o saldo
-  // do Ícarus fica sem ele. Dias que valem: o espelho do Ícarus, se estiver carregado para aquele período (dias com
-  // batida e sem falta); senão, o calendário (dias úteis fora de feriado, férias, atestado e abono de dia inteiro).
-  function abonoAnterior() {
-    var p = periodByOffset(-1), ini = toStr(p.inicio), fim = toStr(p.fim), dias = 0, fonte = 'calendário';
-    if (espelho && espelho.ini === ini && espelho.days) {
-      fonte = 'espelho';
-      espelho.days.forEach(function (dy) {
-        if (dy.d >= ini && dy.d <= fim && !isWeekend(fromStr(dy.d)) && dy.t.length >= 2 && !dy.falta && regra(dy.d).abono) dias++;
-      });
-    } else {
-      var hd = holidaySetBetween(ini, fim), abInt = {};
-      abonos.forEach(function (a) { if (a.tipo === 'integral') abInt[a.date] = true; });
-      for (var d = new Date(p.inicio); d <= p.fim; d = addDays(d, 1)) {
-        var ds = toStr(d);
-        if (!isWeekend(d) && !hd[ds] && !abInt[ds] && !isInRanges(ds, ferias) && !isInRanges(ds, atestados) && regra(ds).abono) dias++;
-      }
-    }
-    var mins = dias * 48, det = abonoAntDetect(mins);
-    return { ini: ini, fim: fim, dias: dias, mins: mins, fonte: fonte, pendente: dias > 0 && !(det && det.lancado) };
-  }
-  // O RH já lançou? Saldo do fim do período anterior (guardado na 1ª vez que foi visto) + extras − faltantes de cada dia
-  // do período atual (espelho do Ícarus) é o saldo esperado SEM o abono. Se o saldo real passou disso em pelo menos 60%
-  // do abono, ele entrou — seja lançado num dia novo, seja retroativo no período anterior.
-  function abonoAntDetect(mins) {
-    var k = toStr(period.inicio), base = abonoAntBase[k], saldo = parseSaldo($('saldoIcarus').value), ate = saldoIcarusDate;
-    if (base == null || saldo == null || !ate || !mins) return null;
-    // sem o espelho do período (saldo digitado à mão, por ex.), compara direto com a base: poucos dias de extra/falta
-    // ficam bem abaixo do salto do abono
-    var soma = 0;
-    if (ate >= k && espelho && espelho.ini === k && espelho.days)
-      espelho.days.forEach(function (dy) { if (dy.d >= k && dy.d <= ate) soma += (dy.e || 0) - (dy.f || 0); });
-    var dif = saldo - base - soma;
-    return { lancado: dif >= mins * 0.6, dif: dif };
-  }
-  // guarda o saldo do último dia do período anterior (só a primeira leitura: se o RH lançar retroativo, a base não muda)
-  function abonoAntGuardarBase(dia, saldo) {
-    var k = toStr(period.inicio);
-    if (saldo == null || abonoAntBase[k] != null || dia !== toStr(addDays(period.inicio, -1))) return;
-    abonoAntBase[k] = saldo;
-    var ks = Object.keys(abonoAntBase).sort(); while (ks.length > 3) delete abonoAntBase[ks.shift()];
-  }
-  // texto do aviso (ícone ao lado do saldo) enquanto o abono do período anterior não entra no Ícarus
-  function abonoAntTip(ant) {
-    return 'O RH ainda n\u00e3o lan\u00e7ou no \u00cdcarus o abono de ' + fmtDateBr(ant.ini) + ' a ' + fmtDateBr(ant.fim) + ': ' +
-      fmtDur(48) + ' \u00d7 ' + ant.dias + ' dias = ' + fmtDur(ant.mins) + ', j\u00e1 somado aqui. ' +
-      'Quando ele aparecer no saldo do \u00cdcarus, o app percebe na sincroniza\u00e7\u00e3o e o aviso some.';
-  }
   function calcBank(st) {
     if (st.saldoIcarus == null || !st.diasUteis) return null;
     var dr = st.diasRest; if (dr <= 0) return null;
-    var ant = abonoAnterior(), abonoAnt = ant.pendente ? ant.mins : 0;
-    var abono = st.abonoTrab, saldoPos = st.saldoIcarus + abono + (st.abonoMinutos||0) + abonoAnt;
+    var saldoPos = st.saldoIcarus + (st.abonoMinutos||0);   // + abonos parciais do Ícarus que ainda não entraram no saldo
     var porDia = saldoPos / dr, margemPlr = saldoPos - plrLimit(), plrPorDia = margemPlr / dr;
     var saidaBonus = null;
     if (st.entrada != null) saidaBonus = st.entrada + tolMeta(480 - porDia) + st.almoco;
-    return {diasRest:dr,abono:abono,ant:ant,saldoPos:saldoPos,porDia:porDia,margemPlr:margemPlr,plrPorDia:plrPorDia,saidaBonus:saidaBonus};
+    return {diasRest:dr,saldoPos:saldoPos,porDia:porDia,margemPlr:margemPlr,plrPorDia:plrPorDia,saidaBonus:saidaBonus};
   }
 

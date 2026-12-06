@@ -4,7 +4,6 @@
   var customTargets = []; // metas personalizadas: {id, label, mins}
   var saldoIcarusDate = null; // dia em que o saldo Icarus foi informado
   var projOverrides = {};
-  var abonoAntBase = {};    // início do período → saldo do Ícarus no último dia do período anterior, como visto pela 1ª vez
   var notificationsEnabled = false, notifiedToday = {}, notifDate = toStr(new Date());
 
   function applyOverrides(list) {
@@ -51,7 +50,7 @@
   }
   function calcCalendar() {
     var hd = getActiveHolidayDates(), abonoInt = getAbonoIntegralDates(), todayStr = toStr(new Date());
-    var diasUteis=0, diasTrab=0, diasFerias=0, diasAtest=0, diasAbono=0, diasRest=0, abonoMinutos=0, abonoTrab=0, abonoRest=0, diasTrabAbono=0;
+    var diasUteis=0, diasTrab=0, diasFerias=0, diasAtest=0, diasAbono=0, diasRest=0, abonoMinutos=0;
     var ini=toStr(period.inicio),fim=toStr(period.fim);
     var d = new Date(period.inicio);
     while (d <= period.fim) {
@@ -64,14 +63,13 @@
           var abonoParc = null;
           abonos.forEach(function(a){ if(a.tipo==='parcial'&&a.date===ds) abonoParc=a; });
           if(abonoParc) abonoMinutos+=abonoParc.minutos;
-          if (ds < todayStr) { diasTrab++; abonoTrab += regra(ds).abono; if (regra(ds).abono) diasTrabAbono++; }
-          else { diasRest++; abonoRest += regra(ds).abono; }
+          if (ds < todayStr) diasTrab++; else diasRest++;
         }
       } else if(!isWeekend(d) && abonoInt[ds]) {
         diasAbono++;
       }
       d = addDays(d, 1);
     }
-    return {diasUteis:diasUteis,diasTrab:diasTrab,diasFerias:diasFerias,diasAtest:diasAtest,diasAbono:diasAbono,diasRest:diasRest,abonoMinutos:abonoMinutos,abonoTrab:abonoTrab,abonoRest:abonoRest,diasTrabAbono:diasTrabAbono};
+    return {diasUteis:diasUteis,diasTrab:diasTrab,diasFerias:diasFerias,diasAtest:diasAtest,diasAbono:diasAbono,diasRest:diasRest,abonoMinutos:abonoMinutos};
   }
 

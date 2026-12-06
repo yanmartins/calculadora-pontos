@@ -11,7 +11,7 @@
       if (closed && n === 2 && mins[1] - mins[0] > 360) add(dy, 'Jornada de <b>' + fmtDur(mins[1] - mins[0]) + '</b> sem intervalo');
       var trab = 0;
       for (var i = 1; i < n; i += 2) trab += mins[i] - mins[i - 1];
-      var maxDia = regra(dy.d).maxDia; // jornada + 2h extras (CLT art. 59): 10h48 até 30/11/2026, 10h depois
+      var maxDia = REGRA.maxDia; // jornada + 2h extras (CLT art. 59): 10h
       if (trab > maxDia) add(dy, 'Jornada de <b>' + fmtDur(trab) + '</b> (acima de ' + fmtDur(maxDia) + ')');
     });
     // interjornada: dias consecutivos (lista vem do mais recente para o mais antigo)
@@ -106,7 +106,7 @@
     days.forEach(function (dy) { porDia[dy.d] = dy; });
     // período 26 → 25 a partir do início dos dados carregados (a navegação pode estar em outro período até o sync)
     var per = { inicio: ini, fim: new Date(ini.getFullYear(), ini.getMonth() + 1, 25) };
-    var jorn = regra(toStr(per.fim)).jornada;
+    var jorn = REGRA.jornada;
     for (var d = new Date(per.inicio); d <= per.fim; d = addDays(d, 1), i++) {
       var ds = toStr(d), dy = porDia[ds], wk = isWeekend(d), lbl = ds.slice(8);
       var nome = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()] + ' ' + fmtDateBr(ds);
