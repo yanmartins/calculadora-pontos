@@ -52,30 +52,9 @@
   .ch-ring-extra { stroke: var(--ch-good); stroke-width: 9; animation-delay: .5s; }
   @keyframes ch-ring-in { from { stroke-dasharray: 0 100; } }
 
-  /* ===== régua do saldo (Banco) ===== */
-  .ch-saldo { position: relative; z-index: 1; width: min(440px, 100%); margin: 14px auto 2px; padding: 0 6px; }
-  .ch-saldo-bar { position: relative; height: 10px; }
-  .ch-saldo-zone { position: absolute; top: 2px; bottom: 2px; }
   .z-risco { background: color-mix(in srgb, var(--red) 32%, transparent); border-radius: 4px 0 0 4px; }
   .z-neg { background: color-mix(in srgb, var(--text) 13%, transparent); }
   .z-pos { background: color-mix(in srgb, var(--green) 24%, transparent); border-radius: 0 4px 4px 0; }
-  .ch-saldo-tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-2); }
-  .ch-saldo-fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--green); transform-origin: left;
-    animation: ch-growx .9s var(--ch-ease) backwards; }
-  .ch-saldo-fill.rev { transform-origin: right; }
-  .ch-saldo.neg .ch-saldo-fill { background: var(--orange); }
-  .ch-saldo.risco .ch-saldo-fill { background: var(--red); }
-  /* o ponto sai do zero e corre até o saldo: o trilho tem a largura da régua, então translateX(%) = posição */
-  .ch-saldo-run { position: absolute; inset: 0; pointer-events: none; transform: translateX(var(--v)); animation: ch-saldo-run .9s var(--ch-ease) backwards; }
-  @keyframes ch-saldo-run { from { transform: translateX(var(--z)); } }
-  .ch-saldo-dot { position: absolute; left: -8px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; pointer-events: auto; cursor: default;
-    background: var(--text); box-shadow: 0 0 0 3px var(--surface); }
-  .ch-saldo-dot::before { content: ''; position: absolute; inset: -8px; } /* área de toque maior que o ponto */
-  .ch-saldo-lbls { position: relative; height: 16px; margin-top: 8px; font-family: var(--mono); font-size: .62rem; font-weight: 600; color: var(--text-2); }
-  .ch-saldo-lbls span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-4px); }
-  .ch-saldo-lbls span.end { transform: translateX(calc(-100% + 4px)); }
-  .ch-saldo-lbls.duas { height: 30px; }
-  .ch-saldo-lbls span.baixo { top: 14px; }
   @keyframes ch-pop { from { transform: scale(0); opacity: 0; } }
 
   /* ===== linha / área ===== */
@@ -126,6 +105,9 @@
   .ch-bar.open { background: repeating-linear-gradient(135deg, var(--ch-1) 0 4px, color-mix(in srgb, var(--ch-1) 45%, transparent) 4px 8px); }
   @keyframes ch-grow { from { transform: scaleY(0); } }
   .ch-bars .ch-ref { z-index: 1; }
+  /* 2ª linha de referência: limite da PLR */
+  .ch-ref.ch-ref2 { border-top-color: color-mix(in srgb, var(--red) 75%, transparent); }
+  .ch-ref.ch-ref2 span { color: var(--red); }
   .ch-bars .ch-ref span { right: auto; left: 0; bottom: 3px; }
   .ch-bars-x { display: flex; gap: 2px; margin-top: 4px; }
   .ch-bars-x span { flex: 1; min-width: 0; text-align: center; font-family: var(--mono); font-size: .55rem; color: var(--text-3); overflow: hidden; }
@@ -148,7 +130,7 @@
   @keyframes ch-growx { from { transform: scaleX(0); } }
 
   /* card colapsado: zera as animações para elas rodarem de novo ao abrir */
-  .card.collapsible:not(.open) :is(.ch-ring-val, .ch-ring-extra, .ch-saldo-fill, .ch-saldo-run, .ch-line-plot > svg, .ch-area, .ch-mark, .ch-stack i, .ch-reveal::after) { animation: none; }
+  .card.collapsible:not(.open) :is(.ch-ring-val, .ch-ring-extra, .ch-line-plot > svg, .ch-area, .ch-mark, .ch-stack i, .ch-reveal::after) { animation: none; }
 
   /* ===== HOJE: Panorama = anel das 8h (com os anéis das metas em volta) + tiles ===== */
   .dash-hero { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: center; }
@@ -222,27 +204,17 @@
   .cd-ferias .cd-ring .ch-ring-val { stroke: var(--blue); }
   .cd-txt { min-width: 0; }
 
-
   /* ============================================================
      ADAPTATIVO: os gráficos se ajustam à largura do CARD (container queries),
      não da janela — o mesmo card pode estar em coluna única ou lado a lado.
      ============================================================ */
   .card-body { container-type: inline-size; }
 
-
   /* Panorama largo: anel maior */
   @container (min-width: 640px) {
     .dash-hero { grid-template-columns: 220px 1fr; gap: 20px; }
     .day-ring { width: 220px; }
     .day-ring-val { font-size: 2.1rem; }
-  }
-
-  /* Banco: hero e metas/PLR lado a lado */
-  .bank-layout { display: grid; gap: 14px; }
-  .bank-side .bank-sec-title:first-child { margin-top: 0; }
-  @container (min-width: 760px) {
-    .bank-layout { grid-template-columns: minmax(300px, 5fr) 6fr; align-items: stretch; }
-    .bank-hero { display: flex; flex-direction: column; justify-content: center; }
   }
 
   /* Projeção: gráfico mais alto quando há largura */

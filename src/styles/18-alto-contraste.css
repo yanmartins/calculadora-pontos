@@ -27,8 +27,8 @@
   html.alto-contraste[data-theme="aero"] :is(.btn-config.active, .brand, .tl-item.next .tl-badge, .proj-falta-btn.active, .btn-remove, .acct-btn.acct-punch, .btn-primary, .btn-add, .punch-act-primary) { --hc-halo: #000; }
   html.alto-contraste[data-theme="dark"] :is(.btn-primary, .btn-add, .punch-act-primary, .tl-item.next .tl-badge, .acct-btn.acct-punch) { --hc-halo: #fff; }
   /* textos em degradê (relógio e ícones do Aero, valores do banco): o contorno vem por filtro */
-  html.alto-contraste[class][class] :is(.clock .od, .bank-hero-val.positive, .bank-hero-val.negative, [data-theme="aero"] .ms) { text-shadow: none !important; }
-  html.alto-contraste[class][class] :is(#clockMain, #clockSec, .bank-hero-val.positive, .bank-hero-val.negative) {
+  html.alto-contraste[class][class] :is(.clock .od, [data-theme="aero"] .ms) { text-shadow: none !important; }
+  html.alto-contraste[class][class] :is(#clockMain, #clockSec) {
     filter: drop-shadow(1.5px 0 0 var(--hc-halo)) drop-shadow(-1.5px 0 0 var(--hc-halo)) drop-shadow(0 1.5px 0 var(--hc-halo)) drop-shadow(0 -1.5px 0 var(--hc-halo)) !important; }
   html.alto-contraste[data-theme="aero"] :is(#clockMain, #clockSec) { --hc-halo: #000; }
   html.alto-contraste[class][class][data-theme="aero"] .ms {

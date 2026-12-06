@@ -1,7 +1,6 @@
   /* ===== CHIPS ===== */
   .chip { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: .72rem; font-weight: 600; color: var(--on-blue-c); background: var(--blue-soft); padding: 5px 12px; border-radius: var(--r-full); white-space: nowrap; }
   .nolunch-chip { display: inline-block; font-family: var(--mono); font-size: .58rem; font-weight: 700; color: var(--on-orange-c); background: var(--orange-soft); padding: 2px 8px; border-radius: var(--r-full); letter-spacing: .03em; text-transform: uppercase; vertical-align: middle; margin-left: 5px; }
-  .bank-stale { display: inline-block; margin-top: 10px; font-size: .7rem; font-weight: 600; color: var(--on-orange-c); background: var(--orange-soft); padding: 4px 12px; border-radius: var(--r-full); }
 
   /* ===== CAMPOS (text field preenchido, M3) ===== */
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

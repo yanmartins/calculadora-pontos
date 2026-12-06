@@ -42,6 +42,7 @@
   .dash-tile.t-saldo input.dash-tile-val::placeholder { color: var(--text-2); opacity: .55; }
   .dash-tile.t-saldo .dash-tile-lbl small { font-weight: 600; text-transform: none; letter-spacing: 0; opacity: .8; }
   .dash-tile.t-saldo .dash-tile-lbl small:empty { display: none; }
+  .banco-defasado { color: var(--orange); cursor: help; font-size: 1.1em; vertical-align: -.2em; margin-left: 2px; }
 
   /* ===== PANORAMA: progresso + tiles + saída ===== */
   .board-empty, .empty-hint { padding: 16px 12px; text-align: center; color: var(--text-2); font-size: .88rem; }

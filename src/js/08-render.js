@@ -6,7 +6,6 @@
   function renderPeriodLabel() {
     var lbl = fmtDateBr(toStr(period.inicio))+' — '+fmtDateBr(toStr(period.fim));
     $('periodLabel').textContent = lbl;
-    $('bankPeriodLabel').textContent = lbl;
   }
 
   function renderCalSummary(st) {
@@ -179,69 +178,6 @@
   }
 
 
-  function renderBank(st) {
-    var c=$('bankResults'),bank=calcBank(st);
-    if(!bank){
-      setHTML(c,'<div class="empty-hint">'+(st.saldoIcarus==null
-        ?'Informe o Saldo Icarus na aba Hoje para ver o banco.'
-        :'Nenhum dia útil restante no período.')+'</div>');
-      return;
-    }
-    function tile(v,l,cls){ return '<div class="cal-stat"><div class="cal-stat-val '+(cls||'')+'">'+v+'</div><div class="cal-stat-lbl">'+l+'</div></div>'; }
-    var todayStr=toStr(new Date());
-
-    // Hero: saldo atual + de onde ele vem
-    var lim=Math.abs(plrLimit());
-    var margem=bank.saldoPos+lim;
-    var html='<div class="bank-layout"><div class="bank-hero '+(bank.saldoPos>=0?'pos':'neg')+'">'+
-      '<div class="bank-hero-row"><div class="bank-hero-val '+(bank.saldoPos>=0?'positive':'negative')+'">'+chCu('bankHero',bank.saldoPos,'saldo')+'</div>'+
-      '</div>'+
-      chSaldo(bank.saldoPos,lim,{
-        plrLbl:'limite PLR '+fmtSaldo(-lim), zeroLbl:'zerado',
-        tip:'Saldo <b>'+fmtSaldo(bank.saldoPos)+'</b><small>'+(margem>=0?fmtSaldo(margem)+' acima do limite da PLR':fmtSaldo(margem)+' abaixo do limite da PLR')+'</small>',
-        label:'Saldo '+fmtSaldo(bank.saldoPos)+', limite da PLR '+fmtSaldo(-lim)+', margem '+fmtSaldo(margem)})+
-      '<div class="bank-hero-src">Icarus <b>'+fmtSaldo(st.saldoIcarus)+'</b>'+
-        (saldoIcarusDate?' ('+fmtDateBr(saldoIcarusDate)+')':'')+
-        (st.abonoMinutos?' + <b>'+fmtDur(st.abonoMinutos)+'</b> de abonos parciais':'')+'</div>';
-    // o saldo é naturalmente "de ontem"; só está defasado se houver dia ÚTIL completo depois dele
-    var saldoStale=false;
-    if(saldoIcarusDate){
-      var hdStale=getActiveHolidayDates(), dStale=addDays(fromStr(saldoIcarusDate),1);
-      while(toStr(dStale)<todayStr){
-        if(!isWeekend(dStale)&&!hdStale[toStr(dStale)]){saldoStale=true;break;}
-        dStale=addDays(dStale,1);
-      }
-    }
-    if(saldoStale)
-      html+='<div class="bank-stale">Saldo de '+fmtDateBr(saldoIcarusDate)+' — há dias úteis mais recentes, sincronize na aba Hoje</div>';
-    html+='</div>';
-
-    html+='<div class="bank-side">';
-    // Para zerar até o fim do período
-    var metaDia=tolMeta(Math.max(0,480-bank.porDia)); // 8h líquidas/dia ± ajuste do saldo, respeitando a tolerância de hoje
-    html+='<div class="bank-sec-title">Para zerar até '+fmtDateBr(toStr(period.fim))+'</div>';
-    html+='<div class="bank-tiles">';
-    html+=tile(bank.diasRest,'Dias úteis restantes','');
-    html+=tile(fmtDur(metaDia),'Trabalhe por dia',bank.porDia<0?'warn':'positive');
-    // saída de hoje vem do mesmo motor da Projeção (respeita travas, faltas e saída máxima)
-    var proj=calcProjection(bank),saidaHoje=null,hojeNaProj=false;
-    if(proj) proj.dayConfigs.forEach(function(dc){ if(dc.date===proj.todayStr){hojeNaProj=true;saidaHoje=dc.saida;} });
-    if(!hojeNaProj&&bank.saidaBonus!=null) saidaHoje=Math.round(bank.saidaBonus);
-    if(saidaHoje!=null)
-      html+=tile(fmtTime(saidaHoje),'Saindo hoje às','accent-c');
-    html+='</div>';
-
-    // PLR
-    html+='<div class="bank-sec-title">PLR</div>';
-    html+='<div class="bank-tiles">';
-    html+=tile(fmtSaldo(plrLimit()),'Limite do período','');
-    html+=tile(fmtSaldo(bank.margemPlr),'Margem até o limite',bank.margemPlr>0?'positive':'negative');
-    html+=tile(fmtSaldo(bank.plrPorDia),'Tolerância por dia',bank.plrPorDia>0?'positive':'negative');
-    html+='</div></div></div>';
-
-    setHTML(c,html); chCount(c);
-  }
-
   function renderDash(st) {
     var trabEl=$('trabalhado'), restEl=$('dashRestante'), intEl=$('dashIntervalo');
 
@@ -250,6 +186,8 @@
     sEl.classList.toggle('positive',sv!=null&&sv>=0); sEl.classList.toggle('negative',sv!=null&&sv<0);
     var sub=st.abonoMinutos?'+'+fmtDur(st.abonoMinutos)+' de abonos':'';
     if($('dashBancoSub').textContent!==sub) $('dashBancoSub').textContent=sub;
+    var velho=saldoDefasado(), vEl=$('dashBancoVelho'), vTip=velho?'Saldo de '+fmtDateBr(saldoIcarusDate)+': h\u00e1 dias \u00fateis mais recentes. Sincronize com o \u00cdcarus.':'';
+    vEl.hidden=!velho; if(vEl.title!==vTip){ vEl.title=vTip; vEl.setAttribute('aria-label',vTip); }
 
     if(st.entrada==null){
       trabEl.textContent='--:--';

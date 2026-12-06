@@ -46,12 +46,7 @@
   .theme-btn:active::after, .nav-item:active .nav-pill::after { opacity: .12; }
 
   /* ===== VIDA (M3 Expressive): a interface respira e responde ===== */
-  /* hero do saldo respirando: escala sutil + gradiente à deriva; brilho quando positivo */
-  .bank-hero { background-size: 220% 220%; animation: hero-breathe 7s ease-in-out infinite; }
-  @keyframes hero-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(.988); } }
-  .bank-hero.pos::before { content: ''; position: absolute; inset: -25%; pointer-events: none; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--green) 22%, transparent), transparent 62%); animation: glow-pulse 5s ease-in-out infinite; }
   @keyframes glow-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
-  .bank-hero > * { position: relative; z-index: 1; }
   /* odômetro: dígito que muda rola de baixo pra cima */
   .od { display: inline-block; }
   .od-t { animation: od-roll .35s var(--md-sys-motion-easing-emphasized-decelerate); }
@@ -93,10 +88,9 @@
   @keyframes sync-sweep-move { from { transform: translateX(0); } to { transform: translateX(280%); } }
   @media (prefers-reduced-motion: reduce) { .sync-sweep { display: none; } }
 
-
   /* ===== JANELA EM SEGUNDO PLANO: loops decorativos param =====
      Animações infinitas mantêm a GPU desenhando a 60 fps o dia todo, mesmo com a janela
      atrás de outras (no Linux o navegador não detecta a janela coberta). html.bg é ligado
      quando a janela perde o foco ou fica oculta; ao voltar, os loops recomeçam. */
-  html.bg .bank-hero, html.bg .bank-hero.pos::before, html.bg .punch-slot.next .ms,
+  html.bg .punch-slot.next .ms,
   html.bg .tl-now-dot::after, html.bg .ch-mark.today::after { animation: none; }

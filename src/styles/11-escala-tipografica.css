@@ -22,7 +22,7 @@
   .btn-primary, .btn-add, .btn-config, .proj-falta-btn, .theme-btn { font-size: var(--tt-l-l); font-weight: 500; letter-spacing: .00625rem; }
   .nav-item { font-size: var(--tt-l-m); letter-spacing: .03125rem; }
   .chip { font-size: var(--tt-l-l); font-weight: 500; }
-  .tl-badge, .nolunch-chip, .bank-stale, .proj-fds-badge, .holiday-period-badge, .abono-period-badge { font-size: var(--tt-l-s); }
+  .tl-badge, .nolunch-chip, .proj-fds-badge, .holiday-period-badge, .abono-period-badge { font-size: var(--tt-l-s); }
   .field input, .field select, .meta-add input, .proj-table input[type="time"], .proj-table input[type="number"], .holiday-date-edit, .icarus-mini-input { font-size: var(--tt-b-l); letter-spacing: .03125rem; }
   .field label { font-size: var(--tt-b-s); font-weight: 400; }
   .holiday-item, .range-item, .abono-item, .reverse-label, .config-label { font-size: var(--tt-b-l); }
@@ -32,11 +32,10 @@
   .esp-td-bat { font-size: var(--tt-b-m); }
   .esp-table th { font-size: var(--tt-l-m); }
   .clock { font-size: var(--tt-d-l); }
-  .bank-hero-val { font-size: var(--tt-d-s); }
   .dash-tile-val, .punch-slot input, .cal-stat-val { font-size: var(--tt-h-s); }
   .tl-time { font-size: var(--tt-t-l); }
   .timer, .brand { font-size: var(--tt-l-m); }
-  .bank-sec-title, .dash-tile-lbl, .punch-lbl, .cal-stat-lbl, .esp-td-dia small { font-size: var(--tt-l-s); letter-spacing: .03125rem; }
+  .dash-tile-lbl, .punch-lbl, .cal-stat-lbl, .esp-td-dia small { font-size: var(--tt-l-s); letter-spacing: .03125rem; }
   .meta-add-hint, .icarus-status, .empty-hint, .board-empty { font-size: var(--tt-b-s); }
   /* >>> FIM DO TESTE DE TYPE SCALE <<< */
 

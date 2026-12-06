@@ -63,8 +63,6 @@
     .cal-stat-lbl { font-size: .52rem; }
     .reverse-label { font-size: .74rem; }
     .reverse-time { font-size: .92rem; }
-    .bank-label, .bank-value { font-size: .74rem; }
-    .bank-hero-val { font-size: 2.2rem; }
     .add-row { flex-direction: column; }
     .add-row .btn-add { width: 100%; }
   }

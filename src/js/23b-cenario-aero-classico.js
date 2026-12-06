@@ -1600,9 +1600,9 @@
     // brilho nos botões gel e nos gráficos: a cada ~7 s passa por um (visível na tela), alternando
     // entre botões e gráficos. Nos gráficos o reflexo fica recortado nas marcas (barras, anéis, linha).
     var SHINE = '.brand, .btn-primary, .btn-add, .btn-config, .theme-btn.active, .nav-item.active .nav-pill';
-    var GRAF = '.rr, .ch-ring, .ch-line-plot svg, .ch-bars-plot, .ch-saldo-bar, .ch-stack, .ch-dumb-plot';
+    var GRAF = '.rr, .ch-ring, .ch-line-plot svg, .ch-bars-plot, .ch-stack, .ch-dumb-plot';
     var MARCAS_SVG = '.rr-seg:not(.zero), .rr-mval:not(.zero), .ch-ring-val:not(.zero), .ch-ring-extra:not(.zero), .ch-stroke, .ch-area';
-    var MARCAS = '.ch-bar:not(.fut), .ch-saldo-fill, .ch-stack i, .ch-dumb-bar';
+    var MARCAS = '.ch-bar:not(.fut), .ch-stack i, .ch-dumb-bar';
     var NS = 'http://www.w3.org/2000/svg', shineT = 0, vez = 0, gseq = 0;
     function visiveis(sel) {
       return [].filter.call(document.querySelectorAll(sel), function (x) {

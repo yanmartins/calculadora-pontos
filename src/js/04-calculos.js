@@ -61,9 +61,15 @@
     if (st.saldoIcarus == null || !st.diasUteis) return null;
     var dr = st.diasRest; if (dr <= 0) return null;
     var saldoPos = st.saldoIcarus + (st.abonoMinutos||0);   // + abonos parciais do Ícarus que ainda não entraram no saldo
-    var porDia = saldoPos / dr, margemPlr = saldoPos - plrLimit(), plrPorDia = margemPlr / dr;
-    var saidaBonus = null;
-    if (st.entrada != null) saidaBonus = st.entrada + tolMeta(480 - porDia) + st.almoco;
-    return {diasRest:dr,saldoPos:saldoPos,porDia:porDia,margemPlr:margemPlr,plrPorDia:plrPorDia,saidaBonus:saidaBonus};
+    var margemPlr = saldoPos - plrLimit(), plrPorDia = margemPlr / dr;
+    return {diasRest:dr,saldoPos:saldoPos,margemPlr:margemPlr,plrPorDia:plrPorDia};
+  }
+  // o saldo do Ícarus é naturalmente "de ontem"; está defasado se houver dia ÚTIL completo depois dele
+  function saldoDefasado() {
+    if (!saldoIcarusDate) return false;
+    var hd = getActiveHolidayDates(), hoje = toStr(new Date());
+    for (var d = addDays(fromStr(saldoIcarusDate), 1); toStr(d) < hoje; d = addDays(d, 1))
+      if (!isWeekend(d) && !hd[toStr(d)]) return true;
+    return false;
   }
 

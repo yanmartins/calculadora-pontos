@@ -228,11 +228,13 @@
     html+='</tbody></table></div>';
     // gráfico do saldo dia a dia (a tabela abaixo é a versão detalhada/editável)
     var xs=[], passo=Math.max(1,Math.ceil((chPts.length-1)/6));
+    // linha do limite da PLR só quando a curva passa por ele (encosta ou fica abaixo de −8h em algum dia)
+    var plrNoGraf=chPts.some(function(p){ return p.v<=plrLimit(); });
     for(var xi=1;xi<chPts.length;xi+=passo) xs.push({i:xi,l:fmtDateBr(chPts[xi].d).slice(0,5)});
     html='<div class="ch-title">Saldo projetado dia a dia<small>'+fmtSaldo(Math.round(saldoPos))+' &rarr; '+fmtSaldo(Math.round(chPts[chPts.length-1].v))+'</small></div>'+
-      chLine(chPts,{id:'chProj',ref:alvoChart,refLbl:alvoChart===0?'zero':'alvo '+fmtSaldo(alvoChart),fmt:function(v){return fmtSaldo(v).replace(/:00$/,'h');},xs:xs,
+      chLine(chPts,{id:'chProj',ref:alvoChart,refLbl:alvoChart===0?'zero':'alvo '+fmtSaldo(alvoChart),ref2:plrNoGraf?plrLimit():null,ref2Lbl:'limite PLR '+fmtSaldo(plrLimit()),fmt:function(v){return fmtSaldo(v).replace(/:00$/,'h');},xs:xs,
         label:'Saldo projetado de '+fmtSaldo(Math.round(saldoPos))+' até '+fmtSaldo(Math.round(chPts[chPts.length-1].v))})+
-      '<div class="ch-legend"><span><i style="--c:var(--ch-good)"></i>Saldo positivo</span><span><i style="--c:var(--ch-bad)"></i>Saldo negativo</span><span><i class="ln" style="--c:var(--text-2)"></i>'+(alvoChart===0?'Zero':'Alvo')+'</span></div>'+
+      '<div class="ch-legend"><span><i style="--c:var(--ch-good)"></i>Saldo positivo</span><span><i style="--c:var(--ch-bad)"></i>Saldo negativo</span><span><i class="ln" style="--c:var(--text-2)"></i>'+(alvoChart===0?'Zero':'Alvo')+'</span>'+(plrNoGraf?'<span><i class="ln" style="--c:var(--red)"></i>Limite PLR</span>':'')+'</div>'+
       '<div class="ch-title">Plano por dia</div>'+html;
     var saldoFinal=Math.round(saldoPos);
     dayConfigs.forEach(function(dc,i){var w=Math.max(0,allocated[i]);saldoFinal+=Math.round((dc.weekend?w:tolWork(w))-dc.expected);});
@@ -248,6 +250,9 @@
       if(proj.prox.zera) html+='<div class="proj-final proj-final-sub"><span>'+(alvoFinal===0?'Zera':'Atinge '+fmtSaldo(alvoFinal))+' em</span><span class="positive">'+fmtDateBr(proj.prox.zera)+' '+weekDays[fromStr(proj.prox.zera).getDay()]+'</span></div>';
       else html+='<div class="proj-warn">Nem até '+fmtDateBr(proj.prox.fim)+' dá para '+metaTxt+' com a saída máxima atual. Ainda faltariam '+fmtDur(proj.prox.falta)+'.</div>';
     }
+    // PLR: quanto o saldo de hoje está acima do limite do período (−8h) e quanto dá para ficar abaixo das 8h por dia útil
+    html+='<div class="proj-final proj-final-sub"><span>Margem at\u00e9 o limite da PLR ('+fmtSaldo(plrLimit())+')</span><span class="'+(bank.margemPlr>0?'positive':'negative')+'">'+
+      fmtSaldo(Math.round(bank.margemPlr))+' <small>('+fmtSaldo(Math.round(bank.plrPorDia))+' por dia \u00fatil)</small></span></div>';
     html+='<div class="proj-final"><span>Saldo projetado</span><span class="'+(Math.abs(saldoFinal-alvoFinal)<2?'positive':saldoFinal>=alvoFinal?'positive':'negative')+'">'+fmtSaldo(saldoFinal)+'</span></div>';
     html+='</div>';
     c.innerHTML=html;

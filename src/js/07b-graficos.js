@@ -22,39 +22,14 @@
   }
 
   // ---- gauge semicircular divergente: v em [-lim, +lim], zero no topo ----
-  // ---- régua do saldo: onde o saldo está em relação ao zero e ao limite da PLR ----
-  // escala automática (nunca corta o valor), faixas: abaixo do limite | entre limite e zero | positivo
-  function chSaldo(v, lim, o) {
-    o = o || {};
-    var plr = -Math.abs(lim), lo = Math.min(plr, v, 0), hi = Math.max(v, 0, Math.abs(plr) * 0.25);
-    var pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
-    function X(m) { return chN((m - lo) / (hi - lo) * 100); }
-    var P = X(plr), Z = X(0), V = X(v), st = v >= 0 ? 'pos' : v >= plr ? 'neg' : 'risco';
-    var a = Math.min(Z, V), w = chN(Math.abs(V - Z));
-    return '<div class="ch-saldo ' + st + '" role="img" aria-label="' + chA(o.label || '') + '">' +
-      '<div class="ch-saldo-bar">' +
-        '<span class="ch-saldo-zone z-risco" style="left:0;width:' + P + '%"></span>' +
-        '<span class="ch-saldo-zone z-neg" style="left:' + P + '%;width:' + chN(Z - P) + '%"></span>' +
-        '<span class="ch-saldo-zone z-pos" style="left:' + Z + '%;right:0"></span>' +
-        '<span class="ch-saldo-tick" style="left:' + P + '%"></span><span class="ch-saldo-tick" style="left:' + Z + '%"></span>' +
-        '<span class="ch-saldo-fill' + (v < 0 ? ' rev' : '') + '" style="left:' + a + '%;width:' + w + '%"></span>' +
-        '<span class="ch-saldo-run" style="--v:' + V + '%;--z:' + Z + '%"><i class="ch-saldo-dot" tabindex="0" data-cht="' + chA(o.tip || '') + '"></i></span>' +
-      '</div>' +
-      // rótulo do PLR à esquerda da marca quando cabe; senão ele cresce para a direita e o "zerado" desce uma linha
-      '<div class="ch-saldo-lbls' + (P < 22 ? ' duas' : '') + '">' +
-        '<span class="' + (P >= 22 ? 'end' : '') + '" style="left:' + P + '%">' + chA(o.plrLbl || '') + '</span>' +
-        '<span class="' + (Z > 78 ? 'end' : '') + (P < 22 ? ' baixo' : '') + '" style="left:' + Z + '%">' + chA(o.zeroLbl || '') + '</span>' +
-      '</div>' +
-    '</div>';
-  }
-
   // ---- linha/área ao longo de dias (pts: [{v, t (tooltip), cls (marcador), lbl (rótulo do marcador)}]) ----
   // o.ref = linha de referência (ex.: 0 / saldo-alvo); o.refLbl; o.fmt para os rótulos do eixo
   function chLine(pts, o) {
     o = o || {};
     if (pts.length < 2) return '';
-    var vs = pts.map(function (p) { return p.v; }), ref = o.ref || 0;
+    var vs = pts.map(function (p) { return p.v; }), ref = o.ref || 0, ref2 = o.ref2;
     var lo = Math.min(ref, Math.min.apply(null, vs)), hi = Math.max(ref, Math.max.apply(null, vs));
+    if (ref2 != null) { lo = Math.min(lo, ref2); hi = Math.max(hi, ref2); }   // 2ª linha (ex.: limite da PLR) sempre à vista
     if (hi - lo < 1) { hi += 30; lo -= 30; }
     var pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
     var n = pts.length;
@@ -74,6 +49,7 @@
           '<path class="ch-stroke" d="' + d + '" vector-effect="non-scaling-stroke"/>' +
         '</svg>' +
         '<div class="ch-ref" style="top:' + yr + '%"><span>' + chA(o.refLbl || fmt(ref)) + '</span></div>' +
+        (ref2 != null ? '<div class="ch-ref ch-ref2" style="top:' + chN(Y(ref2)) + '%"><span>' + chA(o.ref2Lbl || fmt(ref2)) + '</span></div>' : '') +
         '<span class="ch-ax ch-ax-hi">' + chA(fmt(Math.round(hi))) + '</span>' +
         '<span class="ch-ax ch-ax-lo">' + chA(fmt(Math.round(lo))) + '</span>';
     pts.forEach(function (p, i) {

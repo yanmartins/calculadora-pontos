@@ -2,7 +2,7 @@
   function render() {
     var st=getState();
     renderCalSummary(st);renderDash(st);renderBoard(st);renderHojeCountdown();
-    renderBank(st);updatePunchSlots();
+    updatePunchSlots();
     checkNotifications(st);save();
   }
   // férias: lista dos períodos (clicar edita no diálogo; × remove) e o botão "Adicionar férias" (até 3)
