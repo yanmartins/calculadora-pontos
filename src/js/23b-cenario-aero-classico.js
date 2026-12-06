@@ -648,9 +648,12 @@
           t -= seg / sp;
         }
       }
+      // respingo ao sair e ao mergulhar. As gotinhas que passam atrás de um card podem bater no vidro dele e virar
+      // gotas do card (respingaNoVidro, nas gotas dos cards): os cards na tela são medidos uma vez, aqui
       function respingo(x, y, vx, vy, L, nv) {
+        var vidros = vidrosNaTela();
         for (var k = 0; k < 9; k++) gotas.push({ nv: nv, x: x, y: y, vx: vx * sorteio(.1, .35) + sorteio(-1, 1) * L * .9, vy: Math.abs(vy) * sorteio(.15, .4) + sorteio(.2, 1) * L * 1.2,
-          r: sorteio(3, 6.5) * L / 100, v: 0, vida: sorteio(.7, 1.2) });
+          r: sorteio(3, 6.5) * L / 100, v: 0, vida: sorteio(.7, 1.2), vidros: vidros, bate: Math.random() < .6 });
       }
       function passo(dt, W, H, sx, sy, forca, D) {
         if (W !== cW || H !== cH || (colinas.offsetHeight || 0) !== cHc) {
@@ -693,6 +696,12 @@
         for (k = gotas.length - 1; k >= 0; k--) {
           var g = gotas[k]; g.v += dt; g.vy -= 900 * dt * (g.r / 4); g.x += g.vx * dt; g.y += g.vy * dt;
           if (g.v > g.vida) { gotas.splice(k, 1); continue; }
+          // passando atrás de um card (depois de subir um pouco): bate no vidro e gruda nele
+          if (g.bate && g.v > .12 && g.vidros.length && Math.random() < dt * 9) {
+            var ty = H - g.y, vd = null;
+            for (var q = 0; q < g.vidros.length; q++) { var b = g.vidros[q]; if (g.x > b.l && g.x < b.r && ty > b.t && ty < b.b) { vd = b; break; } }
+            if (vd && respingaNoVidro(vd.c, g.x - vd.l, ty - vd.t, g.r)) { gotas.splice(k, 1); continue; }
+          }
           if (n < 200) { aGt[n * 4] = g.x; aGt[n * 4 + 1] = g.y; aGt[n * 4 + 2] = g.r * 2 * D; aGt[n * 4 + 3] = Math.min(.999, 1 - Math.pow(g.v / g.vida, 3)) + g.nv * 2; n++; }
         }
         if (n) {
@@ -1440,6 +1449,42 @@
       gotasCards.push(c);
     });
     function tiraGota(c, k) { var g = c.gs[k]; g.e.remove(); c.gs.splice(k, 1); }
+    // cards visíveis agora, com a posição na tela (só no instante de um respingo de golfinho)
+    function vidrosNaTela() {
+      if (sem.gotas) return [];
+      var o = [], H = innerHeight;
+      gotasCards.forEach(function (c) {
+        if (!c.w || !c.h) return;
+        var r = c.box.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < H && r.width) o.push({ c: c, l: r.left, t: r.top, r: r.right, b: r.bottom });
+      });
+      return o;
+    }
+    // uma gotinha do respingo bateu no vidro do card: vira uma gota dele (já inteira, balançando com o tranco) e
+    // espirra umas gotículas em volta, que evaporam logo. Depois ela segue a vida de qualquer gota do card.
+    function respingaNoVidro(c, x, y, r) {
+      if (sem.gotas || c.gs.length > 22) return false;
+      r = Math.max(1.8, Math.min(4.6, r * 1.1));
+      // caiu em cima de uma gota: as duas viram uma (a água soma pela área); pesada demais, ela já desce escorrendo
+      var g = null;
+      for (var k = 0; k < c.gs.length; k++) {
+        var h = c.gs[k]; if (h.vida) continue;
+        var dx = h.x - x, dy = h.y - y;
+        if (dx * dx + dy * dy < (h.r + r) * (h.r + r)) { g = h; break; }
+      }
+      if (g) {
+        g.x = (g.x * g.r * g.r + x * r * r) / (g.r * g.r + r * r); g.r = Math.sqrt(g.r * g.r + r * r);
+        if (!g.desce && g.r > G_DESCE) { g.desce = true; g.v = 0; g.gruda = .15; }
+        x = g.x; y = g.y;
+      } else { g = novaGota(c, x, y, r); g.cresce = .5 + Math.random() * .6; }
+      g.nasce = 1; g.bate = 1;
+      for (var i = 2 + Math.floor(Math.random() * 3); i > 0; i--) {
+        var a = Math.random() * 6.283, d = g.r * (1.6 + Math.random() * 2.2);
+        var p = novaGota(c, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, g.r * (.18 + Math.random() * .2), true);
+        p.nasce = 1; p.vida = 1.2 + Math.random() * 2;
+      }
+      return true;
+    }
     function gotasPasso(dt) {
       if (!dt) return;
       dt = Math.min(dt, .05);
