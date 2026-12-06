@@ -104,15 +104,9 @@
       <div id="board">
         <div class="board-empty">Insira o hor&aacute;rio de entrada</div>
       </div>
-      <div class="meta-add">
-        <input type="text" id="metaNome" placeholder="Nome (opcional)" maxlength="22">
-        <input type="text" id="metaDur" placeholder="6:00" inputmode="text" onkeydown="if(event.key==='Enter')addMeta()">
-        <button class="btn-add" onclick="addMeta()">
-          <span class="ms" aria-hidden="true">add</span>
-          Adicionar
-        </button>
+      <div class="card-add-row">
+        <button class="btn-add" onclick="metaOpen()"><span class="ms" aria-hidden="true">add</span>Adicionar meta</button>
       </div>
-      <div class="meta-add-hint">Informe as horas trabalhadas (ex.: <b>6:00</b> ou <b>6.5</b>) para ver a que horas voc&ecirc; atinge essa meta. Jornadas de at&eacute; <b>6h</b> n&atilde;o somam o almo&ccedil;o.</div>
     </div>
   </section>
 

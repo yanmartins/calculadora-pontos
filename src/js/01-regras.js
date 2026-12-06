@@ -32,7 +32,7 @@
   function getTargets() {
     var all = baseTargets();
     customTargets.forEach(function (t) {
-      all.push({ id:t.id, label:t.label, desc:fmtHoras(t.mins), mins:t.mins, color:'purple', custom:true });
+      all.push({ id:t.id, label:t.label, desc:t.saida != null ? '' : fmtHoras(t.mins), mins:t.mins, saida:t.saida, color:'purple', custom:true });
     });
     all.sort(function (a,b) { return a.mins-b.mins; });
     return all;

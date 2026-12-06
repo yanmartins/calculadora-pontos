@@ -97,6 +97,10 @@
   .tl-now-dot { position: absolute; z-index: 1; left: 9px; top: 50%; transform: translateY(-50%); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
   .tl-now-chip { font-family: var(--mono); font-size: .7rem; font-weight: 700; color: var(--on-accent-c); background: var(--accent-soft); padding: 4px 12px; border-radius: var(--r-full); white-space: nowrap; }
   .tl-now-line { flex: 1; border-top: 2px dashed color-mix(in srgb, var(--accent) 35%, transparent); }
+  .meta-dlg { max-width: 400px; }
+  .meta-dlg .field input { text-align: center; font-family: var(--mono); }
+  .meta-dlg .field input.erro { border-color: var(--red) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 30%, transparent) !important; }
+  .meta-dlg .dialog-note { text-align: left; }
   .meta-add { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
   .meta-add input { background: var(--input-bg); border: 1px solid transparent; border-radius: var(--r-sm); color: var(--text); padding: 8px 14px; font-size: 1rem; min-height: 48px; outline: none; transition: border-color .2s, box-shadow .2s; min-width: 0; }
   .meta-add input#metaNome { flex: 1; }

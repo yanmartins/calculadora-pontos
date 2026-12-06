@@ -59,3 +59,148 @@
 <!-- SWEEP de confirmação de sincronização -->
 <div class="sync-sweep" id="syncSweep" aria-hidden="true"></div>
 
+
+<!-- DIALOG: nova meta de saída (botão "Adicionar meta" do card Metas de saída) -->
+<div class="scrim form-dlg" id="metaScrim" hidden onclick="if(event.target===this)metaClose()">
+  <div class="dialog meta-dlg" role="dialog" aria-modal="true" aria-labelledby="metaDlgTitle">
+    <span class="ms dialog-ico" aria-hidden="true">flag</span>
+    <h2 class="dialog-title" id="metaDlgTitle">Nova meta de sa&iacute;da</h2>
+    <p class="dialog-sub">Responda uma das perguntas, ou as duas</p>
+    <div class="dialog-fields">
+      <div class="field">
+        <label for="metaDur">Que horas voc&ecirc; quer fazer hoje?</label>
+        <input type="text" id="metaDur" placeholder="ex.: 7:00" inputmode="decimal" autocomplete="off" onkeydown="if(event.key==='Enter')metaSalvar()">
+      </div>
+      <div class="field">
+        <label for="metaSaida">Que horas voc&ecirc; quer ir embora?</label>
+        <input type="text" id="metaSaida" placeholder="ex.: 17:30" inputmode="decimal" autocomplete="off" onkeydown="if(event.key==='Enter')metaSalvar()">
+      </div>
+    </div>
+    <p class="dialog-note">Horas trabalhadas como <b>6:00</b> ou <b>6.5</b>; hor&aacute;rio de sa&iacute;da como <b>17:30</b>. A meta entra na linha do card com o hor&aacute;rio de sa&iacute;da e as horas feitas at&eacute; ele. Jornadas de at&eacute; <b>6h</b> n&atilde;o somam o almo&ccedil;o.</p>
+    <div class="dialog-actions">
+      <button class="btn-text" onclick="metaClose()">Cancelar</button>
+      <button class="btn-primary btn-dlg" onclick="metaSalvar()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIALOG: Novo feriado -->
+<div class="scrim form-dlg" id="feriadoDlg" hidden onclick="if(event.target===this)fechaForm('feriadoDlg')">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="feriadoDlgTit">
+    <span class="ms dialog-ico" aria-hidden="true">trip</span>
+    <h2 class="dialog-title" id="feriadoDlgTit">Novo feriado</h2>
+    <p class="dialog-sub">Um feriado que vale para voc&ecirc; (municipal, ponte...)</p>
+      <div class="dialog-fields">
+        <div class="field"><label><span class="ms" aria-hidden="true">calendar_month</span>Data</label><input type="date" id="feriadoData"></div>
+        <div class="field"><label><span class="ms" aria-hidden="true">label</span>Nome</label><input type="text" id="feriadoNome" placeholder="Feriado municipal"></div>
+      </div>
+    <div class="dialog-actions">
+      <button class="btn-text" onclick="fechaForm('feriadoDlg')">Cancelar</button>
+      <button class="btn-primary btn-dlg" onclick="formAdd('feriadoDlg', addCustomHoliday, 'feriadoNome')">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIALOG: Novo aniversariante -->
+<div class="scrim form-dlg" id="aniverDlg" hidden onclick="if(event.target===this)fechaForm('aniverDlg')">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="aniverDlgTit">
+    <span class="ms dialog-ico" aria-hidden="true">cake</span>
+    <h2 class="dialog-title" id="aniverDlgTit">Novo aniversariante</h2>
+    <p class="dialog-sub">A data &eacute; buscada no &Iacute;carus pelo nome</p>
+    <div class="dialog-fields">
+      <div class="field"><label for="aniverNome"><span class="ms" aria-hidden="true">person_search</span>Nome</label><input type="text" id="aniverNome" placeholder="Nome da pessoa" onkeydown="if(event.key==='Enter')addAniver()"></div>
+    </div>
+    <div class="aniver-pick" id="aniverPick"></div>
+    <div class="icarus-status aniver-status" role="status"></div>
+    <div class="dialog-actions">
+      <button class="btn-text" onclick="fechaForm('aniverDlg')">Fechar</button>
+      <button class="btn-primary btn-dlg" onclick="addAniver()">Buscar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIALOG: Novo abono -->
+<div class="scrim form-dlg" id="abonoDlg" hidden onclick="if(event.target===this)fechaForm('abonoDlg')">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="abonoDlgTit">
+    <span class="ms dialog-ico" aria-hidden="true">more_time</span>
+    <h2 class="dialog-title" id="abonoDlgTit">Novo abono</h2>
+    <p class="dialog-sub">Dia inteiro ou algumas horas abonadas</p>
+      <div class="dialog-fields">
+        <div class="field"><label><span class="ms" aria-hidden="true">calendar_month</span>Data</label><input type="date" id="abonoData"></div>
+        <div class="field"><label><span class="ms" aria-hidden="true">list</span>Tipo</label><select id="abonoTipo" onchange="toggleAbonoHoras()"><option value="integral">Dia inteiro</option><option value="parcial">Horas</option></select></div>
+        <div class="field" id="abonoHorasField" style="display:none"><label><span class="ms" aria-hidden="true">schedule</span>Horas</label><input type="number" id="abonoHoras" min="1" max="8" value="4"></div>
+      </div>
+    <div class="dialog-actions">
+      <button class="btn-text" onclick="fechaForm('abonoDlg')">Cancelar</button>
+      <button class="btn-primary btn-dlg" onclick="formAdd('abonoDlg', addAbono, 'abonoData')">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIALOG: Novo atestado -->
+<div class="scrim form-dlg" id="atestadoDlg" hidden onclick="if(event.target===this)fechaForm('atestadoDlg')">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="atestadoDlgTit">
+    <span class="ms dialog-ico" aria-hidden="true">coronavirus</span>
+    <h2 class="dialog-title" id="atestadoDlgTit">Novo atestado</h2>
+    <p class="dialog-sub">Sem fim, vale s&oacute; o dia do in&iacute;cio</p>
+      <div class="dialog-fields grid-2">
+        <div class="field"><label><span class="ms" aria-hidden="true">calendar_month</span>In&iacute;cio</label><input type="date" id="atestadoInicio"></div>
+        <div class="field"><label><span class="ms" aria-hidden="true">flag</span>Fim</label><input type="date" id="atestadoFim"></div>
+      </div>
+    <div class="dialog-actions">
+      <button class="btn-text" onclick="fechaForm('atestadoDlg')">Cancelar</button>
+      <button class="btn-primary btn-dlg" onclick="formAdd('atestadoDlg', addAtestado, 'atestadoInicio')">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIALOG: F&eacute;rias -->
+<div class="scrim form-dlg" id="feriasDlg" hidden onclick="if(event.target===this)fechaForm('feriasDlg')">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="feriasDlgTit">
+    <span class="ms dialog-ico" aria-hidden="true">beach_access</span>
+    <h2 class="dialog-title" id="feriasDlgTit">F&eacute;rias</h2>
+    
+    <input type="hidden" id="feriasDlgIdx" value="-1">
+    <div class="dialog-fields grid-2">
+      <div class="field"><label for="feriasDlgIni"><span class="ms" aria-hidden="true">calendar_month</span>In&iacute;cio</label><input type="date" id="feriasDlgIni"></div>
+      <div class="field"><label for="feriasDlgFim"><span class="ms" aria-hidden="true">flag</span>Fim</label><input type="date" id="feriasDlgFim"></div>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn-text" onclick="fechaForm('feriasDlg')">Cancelar</button>
+      <button class="btn-primary btn-dlg" onclick="salvaFerias()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIALOG: Proje&ccedil;&atilde;o para zerar -->
+<div class="scrim form-dlg" id="projDlg" hidden onclick="if(event.target===this)fechaForm('projDlg')">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="projDlgTit">
+    <span class="ms dialog-ico" aria-hidden="true">refresh</span>
+    <h2 class="dialog-title" id="projDlgTit">Proje&ccedil;&atilde;o para zerar</h2>
+    <p class="dialog-sub">As mudan&ccedil;as j&aacute; valem no plano do card</p>
+    <div class="proj-dlg-corpo">
+        <div class="proj-config">
+          <div class="field"><label><span class="ms" aria-hidden="true">login</span>Entrada padr&atilde;o</label><input type="time" id="projEntrada" value="08:00" onblur="renderProjection()"></div>
+          <div class="field"><label><span class="ms" aria-hidden="true">logout</span>Sa&iacute;da m&aacute;xima</label><input type="time" id="projSaidaMax" value="18:00" onblur="renderProjection()"></div>
+          <div class="field"><label><span class="ms" aria-hidden="true">restaurant</span>Almo&ccedil;o (min)</label><input type="number" id="projAlmoco" value="60" min="0" max="180" onblur="renderProjection()"></div>
+          <div class="field"><label><span class="ms" aria-hidden="true">flag</span>Saldo-alvo</label><input type="text" id="projAlvo" value="0" placeholder="0 = zerar" onblur="renderProjection()"></div>
+        </div>
+        <div class="proj-prior">
+          <label class="proj-prior-chk"><input type="checkbox" id="projPrior" onchange="projPriorToggle()">
+            <span class="proj-prior-txt"><b id="projPriorTit">Priorizar 7:50</b><small id="projPriorDesc">Cada dia em 7:50 vale 8:00 (10 min de gra&ccedil;a). Os outros dias ficam mais curtos para compensar.</small></span></label>
+          <div class="proj-config proj-prior-opts" id="projPriorOpts" hidden>
+            <div class="field"><label><span class="ms" aria-hidden="true">vertical_align_bottom</span>Dia mais curto</label><input type="time" id="projPiso" value="07:00" onblur="renderProjection()"></div>
+            <div class="field"><label><span class="ms" aria-hidden="true">more_time</span><span id="projArredLbl">Completar 7:50</span> se faltar at&eacute; (min)</label><input type="number" id="projArred" value="10" min="0" max="60" onblur="renderProjection()"></div>
+          </div>
+        </div>
+        <div class="proj-prior">
+          <label class="proj-prior-chk"><input type="checkbox" id="projProx" onchange="renderProjection();save()">
+            <span class="proj-prior-txt"><b>Continuar no pr&oacute;ximo per&iacute;odo</b><small>Se n&atilde;o der para zerar at&eacute; o dia 25, o saldo negativo passa para o per&iacute;odo seguinte. Mostra os pr&oacute;ximos dias, saindo no m&aacute;ximo, at&eacute; o dia em que zera.</small></span></label>
+        </div>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn-text" onclick="fechaForm('projDlg')">Fechar</button>
+      <button class="btn-primary btn-dlg" onclick="fechaForm('projDlg')">Pronto</button>
+    </div>
+  </div>
+</div>

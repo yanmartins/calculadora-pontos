@@ -696,3 +696,5 @@
     background: linear-gradient(180deg, #030405 0%, #0c0e11 30%, #1d2024 62%, #34383d 100%); }
   html:root[data-theme="aero"][data-aero="classico"][data-accent="white"] body::before {
     background: linear-gradient(180deg, #ffffff 0%, #fbfbfc 30%, #f3f4f5 62%, #ffffff 100%); }
+  /* ícone do topo dos diálogos: o PNG do pacote XP inteiro, sem o círculo (que cortava os cantos do desenho) */
+  [data-theme="aero"][data-aero="classico"] .ms.dialog-ico { border-radius: 0; background-color: transparent; width: 52px; height: 52px; }

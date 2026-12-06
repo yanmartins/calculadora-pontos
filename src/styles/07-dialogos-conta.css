@@ -93,3 +93,21 @@
   .upd-notas { list-style: none; margin: 0; padding: 0; text-align: left; max-height: 200px; overflow-y: auto; display: grid; gap: 6px; }
   .upd-notas li { position: relative; padding-left: 16px; font-size: .8rem; line-height: 1.35; color: var(--text-1); }
   .upd-notas li::before { content: ''; position: absolute; left: 3px; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  /* ===== formulários em diálogo (07b-formularios.js) ===== */
+  .card-add-row { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 12px; }
+  .card-add-row .btn-add:disabled { opacity: .45; cursor: default; }
+  .form-dlg .dialog { max-width: 420px; max-height: calc(100vh - 48px); overflow-y: auto; }
+  .form-dlg .dialog-fields { text-align: left; }
+  .form-dlg .dialog-fields.grid-2 { display: grid; }
+  .form-dlg .aniver-pick, .form-dlg .icarus-status { text-align: left; margin-top: 10px; }
+  #projDlg .dialog { max-width: 520px; text-align: left; }
+  #projDlg :is(.dialog-ico, .dialog-title, .dialog-sub) { text-align: center; margin-left: auto; margin-right: auto; }
+  .proj-resumo-row { justify-content: space-between; margin: 0 0 12px; }
+  .proj-resumo { font-size: .78rem; color: var(--text-2); line-height: 1.4; }
+  .proj-resumo b { color: var(--text); font-family: var(--mono); }
+  .ferias-slot { display: flex; align-items: center; gap: 6px; }
+  .ferias-slot-btn { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; margin: -6px -8px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .ferias-slot-btn:hover { background: var(--raised); }
+  .ferias-slot-datas { flex: 1; font-size: .82rem; font-family: var(--mono); color: var(--text-2); }
+  #projDlg .ms.dialog-ico { display: flex; }

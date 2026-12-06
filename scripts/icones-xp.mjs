@@ -18,6 +18,9 @@ const BASE = '-webkit-background-clip: border-box; background-clip: border-box; 
 const NO_LUGAR = {
   'conta-login': '.ms#acctIco[data-ic="login"]', // botão de login do topo (a Entrada do Registro segue com login.png)
 };
+// Ícones que aparecem com o PNG também dentro dos botões gel (lá os outros viram glifo branco; ver 17-tema-aero-classico.css)
+const NO_GEL = ['add', 'settings'];
+const GEL = ':is(.btn-primary, .btn-add, .brand, .btn-config.active)';
 const nomes = readdirSync(PASTA).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).sort();
 let css = `/* GERADO por \`npm run icons-xp\` (scripts/icones-xp.mjs) — não editar à mão.
    Tema Aero: ícones do Windows XP (src/icons/xp/) no lugar do glifo da fonte. */
@@ -25,7 +28,8 @@ let css = `/* GERADO por \`npm run icons-xp\` (scripts/icones-xp.mjs) — não e
 for (const nome of nomes) {
   const b64 = readFileSync(resolve(PASTA, `${nome}.png`)).toString('base64');
   const sel = NO_LUGAR[nome] || `.ms[data-ic="${nome}"]`;
-  css += `[data-theme="aero"][data-aero="classico"] ${sel} { background-image: url("data:image/png;base64,${b64}"); ${BASE} }\n`;
+  const gel = NO_GEL.includes(nome) ? `, [data-theme="aero"][data-aero="classico"] ${GEL} ${sel}` : '';
+  css += `[data-theme="aero"][data-aero="classico"] ${sel}${gel} { background-image: url("data:image/png;base64,${b64}"); ${BASE} }\n`;
 }
 writeFileSync(resolve(import.meta.dirname, '..', 'src', 'styles', '16-icones-xp.css'), css);
 console.log(`${nomes.length} ícones XP · ${(css.length / 1024).toFixed(1)} KB`);

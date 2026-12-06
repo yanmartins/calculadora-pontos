@@ -48,9 +48,15 @@
   function calcExits(st) {
     if (st.entrada == null) return [];
     return getTargets().map(function (t) {
+      if (t.saida != null) {   // meta por horário de saída: horas feitas até lá (sem o almoço, se a jornada passa de 6h)
+        var bruto = t.saida - st.entrada, liq = bruto - st.almoco, semAlm = liq <= LUNCH_MIN_WORK;
+        var feito = semAlm ? Math.min(bruto, LUNCH_MIN_WORK) : liq;
+        if (bruto <= 0) return null;
+        return { id:t.id, label:t.label, desc:fmtHoras(Math.max(0, feito))+' feitas', color:t.color, mins:feito, exit:t.saida, custom:t.custom, noLunch:semAlm };
+      }
       var noLunch = t.mins <= LUNCH_MIN_WORK;
       return { id:t.id, label:t.label, desc:t.desc, color:t.color, mins:t.mins, exit:st.entrada+t.mins+(noLunch?0:st.almoco), custom:t.custom, noLunch:noLunch };
-    });
+    }).filter(Boolean).sort(function (a, b) { return a.exit - b.exit; });
   }
   // Abono de 48 min do período anterior: o RH só lança no Ícarus alguns dias depois da virada, então até lá o saldo
   // do Ícarus fica sem ele. Dias que valem: o espelho do Ícarus, se estiver carregado para aquele período (dias com

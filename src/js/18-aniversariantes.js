@@ -2,7 +2,11 @@
   var aniver = []; // [{q, nome, md:'MM-DD'}] — só dia/mês, o ano não é guardado
   function aniverLoad() { try { aniver = JSON.parse(localStorage.getItem('icarus-aniver')) || []; } catch (e) { aniver = []; } }
   function aniverSave() { try { localStorage.setItem('icarus-aniver', JSON.stringify(aniver)); } catch (e) {} }
-  function aniverStatus(msg, cls) { var el = $('aniverStatus'); if (el) { el.textContent = msg || ''; el.className = 'icarus-status' + (cls ? ' ' + cls : ''); } }
+  function aniverStatus(msg, cls) {
+    [$('aniverStatus')].concat([].slice.call(document.querySelectorAll('.aniver-status'))).forEach(function (el) {
+      if (el) { el.textContent = msg || ''; el.className = 'icarus-status' + (el.id ? '' : ' aniver-status') + (cls ? ' ' + cls : ''); }
+    });
+  }
   function escH(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function normNome(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
   function aniverMD(p) {
@@ -46,6 +50,7 @@
     aniver.push({ q: q, nome: p.nome, md: p.md });
     aniverSave(); renderAniver();
     aniverStatus(p.nome + ' adicionado(a)', 'ok');
+    if (window.fechaForm) fechaForm('aniverDlg');
   }
   var aniverPending = null;
   window.addAniver = function () {

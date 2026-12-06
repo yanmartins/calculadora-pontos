@@ -163,7 +163,15 @@
     return {dayConfigs:dayConfigs,allocated:allocated,saldoPos:saldoPos,deficit:deficit,todayStr:todayStr,nCur:nCur,prox:proxInfo};
   }
   var projRendering=false;
+  // resumo das configurações (que ficam no diálogo "Configurar") no alto do card
+  function projResumo(){
+    var rs=$('projResumo'); if(!rs) return;
+    var alvo=$('projAlvo').value.trim()||'0';
+    rs.innerHTML='Entrada <b>'+($('projEntrada').value||'--:--')+'</b> · saída máx. <b>'+($('projSaidaMax').value||'--:--')+'</b> · almoço <b>'+($('projAlmoco').value||0)+' min</b> · alvo <b>'+(alvo==='0'?'zerar':alvo)+'</b>'+
+      ($('projPrior').checked?' · priorizando':'')+($('projProx').checked?' · segue no próximo período':'');
+  }
   window.renderProjection=function(){
+    projResumo();
     projRendering=true;
     var c=$('projResult'),st=getState(),bank=calcBank(st);
     if(!bank){c.innerHTML='<div class="empty-hint">Preencha o saldo do Ícarus</div>';projRendering=false;return;}
