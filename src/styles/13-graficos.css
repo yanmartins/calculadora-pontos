@@ -153,6 +153,7 @@
   /* ===== HOJE: Panorama = anel das 8h (com os anéis das metas em volta) + tiles ===== */
   .dash-hero { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: center; }
   .dash-hero .dash-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dash-hero .dash-tiles > .t-saldo { grid-column: 1 / -1; }   /* Banco: largo, embaixo de Restante e Intervalo */
   .dash-hero .dash-tile { min-width: 0; }
   .day-ring { position: relative; width: 170px; aspect-ratio: 1; }
   .day-ring-svg { position: absolute; inset: 0; }

@@ -13,7 +13,6 @@
   function baseTargets() {
     var r = REGRA;
     return [
-      { id: 'okr',      label: 'OKR',        desc: '8h',               mins: 480,          color: 'green' },
       { id: 'completo', label: 'Completo',   desc: fmtHoras(r.tolMin), mins: r.tolMin,     color: 'green' },
       { id: 'extra',    label: 'Hora Extra', desc: fmtHoras(r.tolMax + 1), mins: r.tolMax + 1, color: 'amber' },
       { id: 'limite',   label: 'Limite CLT', desc: fmtHoras(r.maxDia), mins: r.maxDia,     color: 'red' }

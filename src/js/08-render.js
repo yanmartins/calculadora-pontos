@@ -243,16 +243,13 @@
   }
 
   function renderDash(st) {
-    var trabEl=$('trabalhado'), restEl=$('dashRestante'), intEl=$('dashIntervalo'), bancoEl=$('dashBanco');
+    var trabEl=$('trabalhado'), restEl=$('dashRestante'), intEl=$('dashIntervalo');
 
-    // Banco (independe da entrada; depende do saldo Icarus)
-    var bank=calcBank(st);
-    if(bank){
-      bancoEl.textContent=fmtSaldo(bank.saldoPos);
-      bancoEl.className='dash-tile-val '+(bank.saldoPos>=0?'positive':'negative');
-    } else {
-      bancoEl.textContent='--:--'; bancoEl.className='dash-tile-val';
-    }
+    // Banco: o próprio saldo do Ícarus (campo digitável), na cor do sinal; abonos parciais ainda fora dele, embaixo
+    var sEl=$('saldoIcarus'), sv=st.saldoIcarus;
+    sEl.classList.toggle('positive',sv!=null&&sv>=0); sEl.classList.toggle('negative',sv!=null&&sv<0);
+    var sub=st.abonoMinutos?'+'+fmtDur(st.abonoMinutos)+' de abonos':'';
+    if($('dashBancoSub').textContent!==sub) $('dashBancoSub').textContent=sub;
 
     if(st.entrada==null){
       trabEl.textContent='--:--';
@@ -286,9 +283,9 @@
     var aria='Trabalhado '+fmtDur(worked)+' de 8:00';
     if($('dayRing').getAttribute('aria-label')!==aria) $('dayRing').setAttribute('aria-label',aria);
 
-    var ex=calcExits(st), okr=null, outer=[];
-    ex.forEach(function(e){ if(e.id==='okr') okr=e; });
-    if(okr) ex.forEach(function(e){ if(e!==okr&&e.exit>okr.exit) outer.push(e); });
+    // volta inteira do anel = a jornada de 8h (saída = entrada + 8h + almoço); as metas que saem depois dela viram anéis
+    var ex=calcExits(st), okr=st.entrada!=null?{exit:st.entrada+480+st.almoco}:null, outer=[];
+    if(okr) ex.forEach(function(e){ if(e.exit>okr.exit) outer.push(e); });
     outer.sort(function(a,b){ return a.exit-b.exit; });
     // só entram os anéis já liberados (meta anterior atingida); o tamanho do conjunto acompanha
     var fim=st.saidaReal!=null, end=fim?st.saidaReal:now;
