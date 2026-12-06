@@ -230,21 +230,21 @@
     box-shadow: inset 0 1px 0 #fff, 0 -2px 18px oklch(0.424 0.119 calc(var(--aeroc-h) + 10) / .18);
   }
 
-  /* ===== relógio do topo: cápsula de vidro com algarismos em gel ===== */
-  [data-theme="aero"][data-aero="classico"] .clock {
-    display: table; position: relative; padding: 0 30px 4px; margin: 2px auto 4px; border-radius: 999px;
-    font-weight: 900; letter-spacing: 0;
-    background: linear-gradient(180deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.45) 49%, rgba(255,255,255,.18) 50%, rgba(255,255,255,.4) 100%);
-    border: 1px solid rgba(255,255,255,.95);
-    box-shadow: inset 0 1px 0 #fff, inset 0 -6px 14px oklch(0.803 0.111 var(--aeroc-h) / .35), 0 4px 18px oklch(0.431 0.133 calc(var(--aeroc-h) + 13) / .25), 0 0 0 1px oklch(0.649 0.129 calc(var(--aeroc-h) + 4) / .35);
-  }
+  /* relógio do topo: sem a cápsula, só os algarismos em gel bem glossy: metade de cima clara com o reflexo
+     cortado no meio (como os botões gel), metade de baixo funda e um brilho de volta na base */
+  [data-theme="aero"][data-aero="classico"] .clock { display: table; position: relative; padding: 0 30px 4px; margin: 2px auto 4px; font-weight: 900; letter-spacing: 0; font-variant-numeric: tabular-nums; }
   [data-theme="aero"][data-aero="classico"] .clock .od {
-    background: linear-gradient(180deg, oklch(0.886 0.073 calc(var(--aeroc-h) - 13)) 0%, oklch(0.696 0.141 calc(var(--aeroc-h) - 2)) 47%, oklch(0.487 0.135 calc(var(--aeroc-h) + 9)) 52%, oklch(0.405 0.118 calc(var(--aeroc-h) + 11)) 82%, oklch(0.579 0.139 calc(var(--aeroc-h) + 5)) 100%);
+    background: linear-gradient(180deg,
+      oklch(0.9 0.07 calc(var(--aeroc-h) - 15)) 0%, oklch(0.82 0.11 calc(var(--aeroc-h) - 12)) 22%, oklch(0.72 0.14 calc(var(--aeroc-h) - 6)) 47%,
+      oklch(0.5 0.15 calc(var(--aeroc-h) + 8)) 50%, oklch(0.4 0.13 calc(var(--aeroc-h) + 11)) 72%, oklch(0.52 0.15 calc(var(--aeroc-h) + 4)) 90%, oklch(0.72 0.13 calc(var(--aeroc-h) - 8)) 100%);
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
-  }
-  [data-theme="aero"][data-aero="classico"] #clockMain, [data-theme="aero"][data-aero="classico"] #clockSec {
-    display: inline-block; filter: drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 2px 2px oklch(0.319 0.101 calc(var(--aeroc-h) + 14) / .35));
-  }
+    width: .6em; text-align: center; }
+  /* sem contorno: só o gel (o topo um pouco mais azul para não sumir no céu claro) e uma sombra difusa atrás,
+     centrada, que destaca os números do céu sem cair para baixo */
+  [data-theme="aero"][data-aero="classico"] :is(#clockMain, #clockSec) {
+    display: inline-block; filter: drop-shadow(0 0 6px oklch(0.3 0.1 var(--aeroc-h) / .28)) drop-shadow(0 0 14px oklch(0.3 0.1 var(--aeroc-h) / .18)); }
+  /* cada algarismo numa casa de largura fixa (.6em, acima: o relógio não anda quando os números mudam); os dois-pontos, mais estreitos */
+  [data-theme="aero"][data-aero="classico"] #clockMain .od:nth-child(3) { width: .3em; }
   [data-theme="aero"][data-aero="classico"] .clock-sec { font-weight: 800; }
   [data-theme="aero"][data-aero="classico"] .timer { color: oklch(0.337 0.077 calc(var(--aeroc-h) + 6)); text-shadow: 0 1px 0 rgba(255,255,255,.8); font-weight: 700; }
 
@@ -458,7 +458,7 @@
     border: 1px solid oklch(0.62 0.1 var(--aeroc-h) / .35); text-shadow: none; box-shadow: inset 0 1px 0 #fff; text-decoration: line-through; }
   .aero-sem-borboletas .aeroc-borboleta { display: none !important; }
 
-  /* ===== translucidez: cards, blocos internos, bolhas do topo e relógio em vidro saltado: brilho por dentro no alto,
+  /* ===== translucidez: cards, blocos internos e bolhas do topo em vidro saltado: brilho por dentro no alto,
      aro claro na borda de cima, sombra leve por dentro na base e sombra projetada embaixo. O quanto o céu aparece vem
      de --aeroc-vidro (0 a 1, barra "Transparência" nas Configurações; 1 = o mais transparente, o padrão). ===== */
   html:root[data-theme="aero"][data-aero="classico"] .card:not(.page-back-bar) {
@@ -492,7 +492,7 @@
   }
   /* texto: uma sombra clara para seguir legível sobre a água */
   html:root[data-theme="aero"][data-aero="classico"] .card :is(h2, h3, .card-title, .card-sub, .ps-time, .ps-label, .dt-val, .dt-lbl) { text-shadow: 0 1px 0 rgba(255,255,255,.7), 0 0 8px rgba(255,255,255,.5); }
-  html:root[data-theme="aero"][data-aero="classico"] :is(.hdr-bubble, .clock) {
+  html:root[data-theme="aero"][data-aero="classico"] .hdr-bubble {
     --gh: var(--aeroc-h, 240);
     background:
       linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.16) 49%, rgba(255,255,255,0) 50%),
