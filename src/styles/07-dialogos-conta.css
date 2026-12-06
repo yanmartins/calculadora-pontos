@@ -61,7 +61,6 @@
     border-radius: var(--r-full); background: color-mix(in srgb, var(--surface) 72%, transparent);
     -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: var(--shadow); }
   @media (prefers-reduced-transparency: reduce) { .hdr-bubble { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-  [data-theme="contrast"] .hdr-bubble { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 2px solid var(--border); }
   .acct-btn { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: none; border-radius: var(--r-full); background: transparent; color: var(--text-2); cursor: pointer; transition: background .2s, color .2s, transform .35s var(--spring); }
   .acct-btn { position: relative; }
   /* contagem regressiva compacta, em bolha própria */

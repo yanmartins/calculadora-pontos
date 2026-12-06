@@ -6,6 +6,7 @@
   // anteriores, vira "aero".
   window.setTheme = function (t) {
     if (t === 'aero-classico') t = 'aero';
+    if (t === 'contrast') { t = 'dark'; setContraste(true); }   // o antigo tema "alto contraste" vira escuro + alto contraste
     document.documentElement.setAttribute('data-theme', t);
     if (t === 'aero') document.documentElement.setAttribute('data-aero', 'classico');
     else document.documentElement.removeAttribute('data-aero');
@@ -15,7 +16,19 @@
     try { localStorage.setItem('calc-theme', t); } catch (e) {}
     syncThemeColor();
   };
-  // cor-tema (paleta); alto contraste ignora e mantém a própria paleta
+  // ===== ALTO CONTRASTE: configuração que vale para qualquer tema (classe alto-contraste no <html>, 18-alto-contraste.css)
+  window.setContraste = function (on) {
+    on = !!on;
+    document.documentElement.classList.toggle('alto-contraste', on);
+    var b = $('btnContraste');
+    if (b) { b.textContent = on ? 'Ligado' : 'Desligado'; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); }
+    try { localStorage.setItem('calc-contraste', on ? '1' : '0'); } catch (e) {}
+  };
+  window.toggleContraste = function () { setContraste(!document.documentElement.classList.contains('alto-contraste')); };
+  (function () { var v = null; try { v = localStorage.getItem('calc-contraste'); } catch (e) {}
+    if (v === '1') document.documentElement.classList.add('alto-contraste');
+    document.addEventListener('DOMContentLoaded', function () { setContraste(document.documentElement.classList.contains('alto-contraste')); }); })();
+  // cor-tema (paleta)
   var ACCENTS = ['teal', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black', 'gray', 'white', 'rainbow'];
   window.setAccent = function (a) {
     if (ACCENTS.indexOf(a) < 0) a = 'teal';

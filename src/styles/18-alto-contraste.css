@@ -1,0 +1,53 @@
+  /* ============================================================
+     ALTO CONTRASTE (classe alto-contraste no <html>): uma configuração que vale para qualquer tema e cor.
+     1) contorno em todo texto (um halo da cor oposta à do texto, sem exceção; nos textos em degradê, como o
+        relógio do Aero, o contorno vem por filtro, porque text-shadow ficaria por cima do degradê);
+     2) bordas fortes em cards, blocos, botões e campos;
+     3) no Aero, cards e bolhas opacos (a barra de Transparência deixa de valer);
+     4) textos secundários com a mesma força do principal, e os pequenos mais grossos;
+     5) foco do teclado bem visível.
+     O prefixo repete [class] para ganhar das regras de tema (as do Aero usam !important).
+     ============================================================ */
+  html.alto-contraste { --hc-halo: #000; --hc-inv: #fff; --hc-borda: #fff; }
+  html.alto-contraste[data-theme="light"], html.alto-contraste[data-theme="aero"] { --hc-halo: #fff; --hc-inv: #000; --hc-borda: #000; }
+
+  /* 4) textos: secundários iguais ao principal (também nos cards do "Colorido", que redefinem as cores) */
+  html.alto-contraste, html.alto-contraste .card-grid > .card { --text-2: var(--text) !important; --text-3: var(--text) !important; }
+  html.alto-contraste[data-theme="dark"], html.alto-contraste[data-theme="dark"] .card-grid > .card { --text: #fff !important; }
+  html.alto-contraste[data-theme="light"], html.alto-contraste[data-theme="light"] .card-grid > .card { --text: #000 !important; }
+  html.alto-contraste[data-theme="aero"], html.alto-contraste[data-theme="aero"] .card-grid > .card { --text: #000 !important; }
+  html.alto-contraste :is(small, .config-hint, .card-sub, label, .ps-label, .dt-lbl, .nav-item, .cal-stat-lbl, .stat-label) { font-weight: 600 !important; }
+
+  /* 1) contorno em todo texto: halo de 1 px em oito direções */
+  html.alto-contraste[class][class] body, html.alto-contraste[class][class] body *:not(svg *) {
+    text-shadow: 1px 0 0 var(--hc-halo), -1px 0 0 var(--hc-halo), 0 1px 0 var(--hc-halo), 0 -1px 0 var(--hc-halo),
+      1px 1px 0 var(--hc-halo), -1px -1px 0 var(--hc-halo), 1px -1px 0 var(--hc-halo), -1px 1px 0 var(--hc-halo) !important; }
+  /* texto claro sobre fundo forte (botões principais, gel azul do Aero): o halo inverte */
+  html.alto-contraste :is(.btn-primary, .btn-add, .punch-act-primary, .tl-item.next .tl-badge, .acct-btn.acct-punch, .proj-falta-btn.active, .btn-remove) { --hc-halo: var(--hc-inv); }
+  html.alto-contraste[data-theme="aero"] :is(.btn-config.active, .brand, .tl-item.next .tl-badge, .proj-falta-btn.active, .btn-remove, .acct-btn.acct-punch, .btn-primary, .btn-add, .punch-act-primary) { --hc-halo: #000; }
+  html.alto-contraste[data-theme="dark"] :is(.btn-primary, .btn-add, .punch-act-primary, .tl-item.next .tl-badge, .acct-btn.acct-punch) { --hc-halo: #fff; }
+  /* textos em degradê (relógio e ícones do Aero, valores do banco): o contorno vem por filtro */
+  html.alto-contraste[class][class] :is(.clock .od, .bank-hero-val.positive, .bank-hero-val.negative, [data-theme="aero"] .ms) { text-shadow: none !important; }
+  html.alto-contraste[class][class] :is(#clockMain, #clockSec, .bank-hero-val.positive, .bank-hero-val.negative) {
+    filter: drop-shadow(1.5px 0 0 var(--hc-halo)) drop-shadow(-1.5px 0 0 var(--hc-halo)) drop-shadow(0 1.5px 0 var(--hc-halo)) drop-shadow(0 -1.5px 0 var(--hc-halo)) !important; }
+  html.alto-contraste[data-theme="aero"] :is(#clockMain, #clockSec) { --hc-halo: #000; }
+  html.alto-contraste[class][class][data-theme="aero"] .ms {
+    filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) !important; }
+
+  /* 2) bordas fortes */
+  html.alto-contraste[class][class][class] :is(.card:not(.page-back-bar), .dash-tile, .punch-slot, .cal-stat, .holiday-item, .abono-item, .range-item, .reverse-item,
+    .hdr-bubble, .bottom-nav, .field input, .field select, .fps-sel, .cena-lista, textarea) {
+    border: 2px solid var(--hc-borda) !important; }
+  html.alto-contraste[class][class][class] :is(.btn-config, .btn-primary, .btn-add, .theme-btn.active, .chip, .punch-act, .btn-text, .acct-btn.acct-punch, .hdr-cd-chip) {
+    outline: 2px solid var(--hc-borda) !important; outline-offset: -2px; }
+  html.alto-contraste .tl-item::before, html.alto-contraste .tl-now::before { width: 4px; }
+  html.alto-contraste :is(.tl-time, .tl-name, .stat-value, .cal-stat-val) { font-weight: 800; }
+
+  /* 3) sem vidro: cards e bolhas opacos, sem desfoque atrás da nav e das bolhas do topo */
+  html.alto-contraste { --aeroc-vidro: 0 !important; }
+  html.alto-contraste[class][class] :is(.hdr-bubble, .bottom-nav) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html.alto-contraste:not([data-theme="aero"]) :is(.hdr-bubble, .bottom-nav) { background: var(--surface) !important; }
+  html.alto-contraste[class][class][data-theme="aero"] :is(.hdr-bubble, .bottom-nav) { background: linear-gradient(180deg, #fff, oklch(0.95 calc(0.03 * var(--aeroc-c)) var(--aeroc-h))) !important; }
+
+  /* 5) foco do teclado */
+  html.alto-contraste :focus-visible { outline: 3px solid var(--hc-borda) !important; outline-offset: 2px !important; box-shadow: 0 0 0 6px var(--hc-halo) !important; }

@@ -70,13 +70,14 @@
           <button class="theme-btn active" data-theme-val="dark" title="Escuro" onclick="setTheme('dark')">
             <span class="ms" aria-hidden="true">dark_mode</span>
           </button>
-          <button class="theme-btn" data-theme-val="contrast" title="Alto contraste" onclick="setTheme('contrast')">
-            <span class="ms" aria-hidden="true">contrast</span>
-          </button>
           <button class="theme-btn" data-theme-val="aero" title="Frutiger Aero" onclick="setTheme('aero')">
             <span class="ms" aria-hidden="true">cloud</span>
           </button>
         </div>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Alto contraste<br><small class="config-hint">Contorno em todo texto, bordas fortes e cards opacos, em qualquer tema</small></span>
+        <button class="btn-config cena-btn" id="btnContraste" aria-pressed="false" onclick="toggleContraste()">Desligado</button>
       </div>
       <div class="config-row">
         <span class="config-label">Cor do tema</span>

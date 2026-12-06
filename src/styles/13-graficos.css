@@ -5,7 +5,7 @@
      estes passos próprios. Texto sempre nas tintas de texto, nunca na cor da série.
      ============================================================ */
   :root { --ch-ease: var(--md-sys-motion-easing-emphasized-decelerate); }
-  :root, [data-theme="dark"], [data-theme="contrast"] {
+  :root, [data-theme="dark"] {
     --ch-1: #00a888;  /* trabalhado / série principal (aqua) */
     --ch-2: #e76624;  /* feriado (laranja) */
     --ch-3: #338ced;  /* férias (azul) */

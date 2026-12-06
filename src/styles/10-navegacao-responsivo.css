@@ -23,7 +23,6 @@
   @media (prefers-reduced-transparency: reduce) {
     .bottom-nav { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
-  [data-theme="contrast"] .bottom-nav { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 4px; border: none; background: none; color: var(--text-2); font-size: .72rem; font-weight: 500; cursor: pointer; transition: color .2s; letter-spacing: .02em; }
   .nav-pill { display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: var(--r-full); transition: background .35s var(--spring), color .2s, transform .35s var(--spring); }
   .nav-pill svg { width: 24px; height: 24px; }
@@ -36,16 +35,6 @@
   .card[data-page] { display: none; }
   .card[data-page].page-active { display: block; }
   .card.collapsible[data-page].page-active { display: grid; } /* colapsáveis precisam do grid p/ animar */
-
-  /* ===== ALTO CONTRASTE: bordas explícitas ===== */
-  [data-theme="contrast"] .card, [data-theme="contrast"] .dash-tile, [data-theme="contrast"] .punch-slot,
-  [data-theme="contrast"] .cal-stat,
-  [data-theme="contrast"] .holiday-item, [data-theme="contrast"] .abono-item, [data-theme="contrast"] .range-item,
-  [data-theme="contrast"] .reverse-item { border: 2px solid var(--border); }
-  [data-theme="contrast"] .field input, [data-theme="contrast"] .field select { border: 2px solid var(--border); }
-  [data-theme="contrast"] .tl-item::before, [data-theme="contrast"] .tl-now::before { width: 4px; }
-  [data-theme="contrast"] .tl-time, [data-theme="contrast"] .tl-name,
-  [data-theme="contrast"] .stat-value, [data-theme="contrast"] .cal-stat-val { font-weight: 800; }
 
   /* ===== RESPONSIVO ===== */
   @media (max-width: 360px) {
