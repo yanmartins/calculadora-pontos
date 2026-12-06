@@ -458,52 +458,52 @@
     border: 1px solid oklch(0.62 0.1 var(--aeroc-h) / .35); text-shadow: none; box-shadow: inset 0 1px 0 #fff; text-decoration: line-through; }
   .aero-sem-borboletas .aeroc-borboleta { display: none !important; }
 
-  /* ===== translucidez (opcional, ligada por padrão; Configurações > "Translucidez"): cards, blocos internos,
-       bolhas do topo e relógio quase transparentes, com volume de água: sombra por dentro no alto, luz por dentro
-     embaixo e sombra projetada. Desligada, volta o vidro claro acima. ===== */
-  html[data-theme="aero"][data-aero="classico"]:not(.aero-sem-translucidez) .card:not(.page-back-bar) {
+  /* ===== translucidez: cards, blocos internos, bolhas do topo e relógio em vidro saltado: brilho por dentro no alto,
+     aro claro na borda de cima, sombra leve por dentro na base e sombra projetada embaixo. O quanto o céu aparece vem
+     de --aeroc-vidro (0 a 1, barra "Transparência" nas Configurações; 1 = o mais transparente, o padrão). ===== */
+  html:root[data-theme="aero"][data-aero="classico"] .card:not(.page-back-bar) {
     --gh: var(--aeroc-h, 240);
     background:
       radial-gradient(closest-side, rgba(255,255,255,.4), rgba(255,255,255,0)) calc(var(--mx, -999px) - 190px) calc(var(--my, -999px) - 190px) / 380px 380px no-repeat,
       radial-gradient(70% 60% at 70% 92%, rgba(255,255,255,.4), rgba(255,255,255,0) 70%),
-      oklch(0.95 0.03 var(--gh) / .3) !important;
+      oklch(0.95 0.03 var(--gh) / calc(.3 + (1 - var(--aeroc-vidro, 1)) * .62)) !important;
     border: 1px solid rgba(255,255,255,.55) !important; outline: 0 !important;
     box-shadow:
-      8px 12px 22px oklch(0.3 0.1 var(--gh) / .2),
-      16px 22px 44px oklch(0.3 0.1 var(--gh) / .12),
-      -6px -6px 16px rgba(255,255,255,.3),
-      inset 8px 11px 18px oklch(0.3 0.1 var(--gh) / .2),
-      inset 16px 22px 36px oklch(0.3 0.1 var(--gh) / .08),
-      inset -10px -13px 18px rgba(255,255,255,.8),
-      inset -20px -26px 36px rgba(255,255,255,.3) !important;
+      0 12px 24px oklch(0.3 0.1 var(--gh) / .2),
+      0 26px 48px oklch(0.3 0.1 var(--gh) / .12),
+      inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 14px 22px rgba(255,255,255,.5),
+      inset 0 -10px 18px oklch(0.3 0.1 var(--gh) / .1),
+      inset 0 -2px 0 rgba(255,255,255,.4) !important;
   }
-  html[data-theme="aero"][data-aero="classico"]:not(.aero-sem-translucidez) :is(.dash-tile, .cal-stat, .punch-slot) {
+  html:root[data-theme="aero"][data-aero="classico"] :is(.dash-tile, .cal-stat, .punch-slot) {
     --gh: var(--aeroc-h, 240);
     background:
       radial-gradient(closest-side, rgba(255,255,255,.45), rgba(255,255,255,0)) calc(var(--mx, -999px) - 100px) calc(var(--my, -999px) - 100px) / 200px 200px no-repeat,
       radial-gradient(70% 60% at 70% 90%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
-      oklch(0.96 0.025 var(--gh) / .32) !important;
+      oklch(0.96 0.025 var(--gh) / calc(.32 + (1 - var(--aeroc-vidro, 1)) * .6)) !important;
     border: 1px solid rgba(255,255,255,.5) !important;
     box-shadow:
-      3px 5px 9px oklch(0.3 0.1 var(--gh) / .16),
-      -3px -3px 7px rgba(255,255,255,.35),
-      inset 4px 6px 9px oklch(0.3 0.1 var(--gh) / .18),
-      inset -5px -7px 9px rgba(255,255,255,.85) !important;
+      0 5px 10px oklch(0.3 0.1 var(--gh) / .18),
+      0 1px 2px oklch(0.3 0.1 var(--gh) / .12),
+      inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 7px 10px rgba(255,255,255,.55),
+      inset 0 -5px 9px oklch(0.3 0.1 var(--gh) / .09) !important;
   }
   /* texto: uma sombra clara para seguir legível sobre a água */
-  html[data-theme="aero"][data-aero="classico"]:not(.aero-sem-translucidez) .card :is(h2, h3, .card-title, .card-sub, .ps-time, .ps-label, .dt-val, .dt-lbl) { text-shadow: 0 1px 0 rgba(255,255,255,.7), 0 0 8px rgba(255,255,255,.5); }
-  html[data-theme="aero"][data-aero="classico"]:not(.aero-sem-translucidez) :is(.hdr-bubble, .clock) {
+  html:root[data-theme="aero"][data-aero="classico"] .card :is(h2, h3, .card-title, .card-sub, .ps-time, .ps-label, .dt-val, .dt-lbl) { text-shadow: 0 1px 0 rgba(255,255,255,.7), 0 0 8px rgba(255,255,255,.5); }
+  html:root[data-theme="aero"][data-aero="classico"] :is(.hdr-bubble, .clock) {
     --gh: var(--aeroc-h, 240);
     background:
       linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.16) 49%, rgba(255,255,255,0) 50%),
       radial-gradient(70% 70% at 70% 100%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
-      oklch(0.95 0.03 var(--gh) / .22) !important;
+      oklch(0.95 0.03 var(--gh) / calc(.22 + (1 - var(--aeroc-vidro, 1)) * .63)) !important;
     border: 1px solid rgba(255,255,255,.6) !important;
     box-shadow:
-      4px 7px 14px oklch(0.3 0.1 var(--gh) / .2),
-      -4px -4px 10px rgba(255,255,255,.3),
-      inset 4px 6px 10px oklch(0.3 0.1 var(--gh) / .18),
-      inset -6px -8px 12px rgba(255,255,255,.75) !important;
+      0 6px 14px oklch(0.3 0.1 var(--gh) / .22),
+      inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 8px 12px rgba(255,255,255,.5),
+      inset 0 -6px 10px oklch(0.3 0.1 var(--gh) / .1) !important;
   }
 
 
@@ -635,3 +635,19 @@
   html:root[data-theme="aero"][data-aero="classico"] .hdr-cd-chip.cd-ferias { --cc: #2f86d6; }
   html:root[data-theme="aero"][data-aero="classico"] .hdr-cd-chip.cd-aniver { --cc: #d64f8e; }
   html:root[data-theme="aero"][data-aero="classico"] .hdr-cd-chip:hover { filter: brightness(1.06); }
+
+  /* barra de transparência (Configurações): canaleta de vidro com o trecho cheio em gel azul e o pegador em orbe */
+  .vidro-ctl { display: flex; align-items: center; gap: 10px; }
+  .vidro-ctl output { min-width: 3.2em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  [data-theme="aero"][data-aero="classico"] .vidro-ctl input[type="range"] { -webkit-appearance: none; appearance: none; width: 180px; height: 22px; background: none; cursor: pointer; }
+  [data-theme="aero"][data-aero="classico"] .vidro-ctl input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px;
+    background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 60%) 0 0 / var(--p, 100%) 100% no-repeat, var(--aeroc-gel-blue) 0 0 / var(--p, 100%) 100% no-repeat, var(--aeroc-groove);
+    box-shadow: inset 0 1px 2px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .3), 0 1px 0 rgba(255,255,255,.8); }
+  [data-theme="aero"][data-aero="classico"] .vidro-ctl input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--aeroc-groove); box-shadow: inset 0 1px 2px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .3); }
+  [data-theme="aero"][data-aero="classico"] .vidro-ctl input[type="range"]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--aeroc-gel-blue); }
+  [data-theme="aero"][data-aero="classico"] .vidro-ctl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%; border: 1px solid oklch(0.45 0.12 var(--aeroc-h));
+    background: var(--aeroc-orb), radial-gradient(circle at 50% 70%, oklch(0.697 0.139 calc(var(--aeroc-h) - 4)), oklch(0.471 0.118 calc(var(--aeroc-h) + 7)));
+    box-shadow: 0 0 0 2px #fff, 0 2px 4px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .45); transition: transform .15s; }
+  [data-theme="aero"][data-aero="classico"] .vidro-ctl input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; border: 1px solid oklch(0.45 0.12 var(--aeroc-h));
+    background: var(--aeroc-orb), radial-gradient(circle at 50% 70%, oklch(0.697 0.139 calc(var(--aeroc-h) - 4)), oklch(0.471 0.118 calc(var(--aeroc-h) + 7))); box-shadow: 0 0 0 2px #fff, 0 2px 4px oklch(0.352 0.102 calc(var(--aeroc-h) + 11) / .45); }
+  [data-theme="aero"][data-aero="classico"] .vidro-ctl input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.12); }

@@ -97,8 +97,11 @@
         <button class="btn-config cena-btn" data-cena="borboletas" aria-pressed="true" onclick="toggleCenaAero('borboletas')">Borboletas</button>
       </div>
       <div class="config-row aero-only">
-        <span class="config-label">Translucidez<br><small class="config-hint">Cards, bolhas e rel&oacute;gio quase transparentes, com volume de &aacute;gua</small></span>
-        <button class="btn-config cena-btn" data-cena="translucidez" aria-pressed="true" onclick="toggleCenaAero('translucidez')">Translucidez</button>
+        <span class="config-label">Transpar&ecirc;ncia<br><small class="config-hint">Quanto o c&eacute;u aparece atrav&eacute;s dos cards, bolhas e rel&oacute;gio</small></span>
+        <div class="vidro-ctl">
+          <input type="range" id="vidroRange" min="0" max="100" step="5" value="100" aria-label="N&iacute;vel de transpar&ecirc;ncia" oninput="setVidroAero(this.value)">
+          <output id="vidroVal" for="vidroRange">100%</output>
+        </div>
       </div>
       <div class="config-row">
         <span class="config-label">Notifica&ccedil;&otilde;es de sa&iacute;da (5 min antes)</span>

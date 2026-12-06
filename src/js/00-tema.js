@@ -33,8 +33,8 @@
     var c = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim();
     if (c) m.setAttribute('content', c);
   }
-  // ===== AERO: borboletas e translucidez podem ser desligadas (classe aero-sem-* no <html>, lida pelo cenário e pelo CSS) =====
-  var CENA = ['borboletas', 'translucidez'];
+  // ===== AERO: as borboletas podem ser desligadas (classe aero-sem-* no <html>, lida pelo cenário) =====
+  var CENA = ['borboletas'];
   function aplicaCena(off) {
     CENA.forEach(function (k) { document.documentElement.classList.toggle('aero-sem-' + k, off.indexOf(k) >= 0); });
     document.querySelectorAll('.cena-btn').forEach(function (b) {
@@ -53,6 +53,28 @@
   };
   document.addEventListener('DOMContentLoaded', function () { aplicaCena(cenaOff()); });
   aplicaCena(cenaOff());
+  // ===== AERO: nível de transparência do vidro (0 a 100; 100 = o mais transparente, o padrão) =====
+  // vira --aeroc-vidro (0 a 1) no <html>, lido por 17-tema-aero-classico.css. Quem tinha desligado a
+  // "Translucidez" (versão anterior, "translucidez" em calc-aero-cena-off) começa no 0.
+  function vidroUi(v) {
+    var r = $('vidroRange'), o = $('vidroVal');
+    if (r) { r.value = v; r.style.setProperty('--p', v + '%'); }
+    if (o) o.textContent = v + '%';
+  }
+  window.setVidroAero = function (v) {
+    v = Math.round(Number(v)); if (isNaN(v)) v = 100; v = Math.max(0, Math.min(100, v));
+    document.documentElement.style.setProperty('--aeroc-vidro', String(v / 100));
+    try { localStorage.setItem('calc-aero-vidro', String(v)); } catch (e) {}
+    vidroUi(v);
+  };
+  (function () {
+    var v = null, off = '';
+    try { v = localStorage.getItem('calc-aero-vidro'); off = localStorage.getItem('calc-aero-cena-off') || ''; } catch (e) {}
+    if (v === null) v = off.split(',').indexOf('translucidez') >= 0 ? 0 : 100;
+    v = Math.max(0, Math.min(100, Math.round(Number(v)) || 0));
+    document.documentElement.style.setProperty('--aeroc-vidro', String(v / 100));
+    document.addEventListener('DOMContentLoaded', function () { vidroUi(v); });
+  })();
   (function () {
     var VALID = ['light', 'dark', 'contrast', 'aero', 'aero-classico'], s;   // aero-classico (antigo) vira aero
     try { s = localStorage.getItem('calc-theme'); } catch (e) {}
