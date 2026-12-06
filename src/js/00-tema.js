@@ -65,8 +65,18 @@
   document.addEventListener('click', function (e) {
     var l = $('cenaLista'); if (l && !l.hidden && !l.contains(e.target) && !$('cenaBtn').contains(e.target)) abreCenaAero(false);
   });
+  // ===== AERO: modo leve =====
+  // celular/tablet (toque como ponteiro principal), economia de dados ligada ou "reduzir dados": o cenário roda a
+  // 30 quadros/s por padrão (a interface continua a 60), canvas em resolução menor e um pouco menos de partículas.
+  // Nenhum elemento sai; o FPS escolhido nas Preferências continua valendo por cima do padrão.
+  window.aeroLeve = (function () {
+    try {
+      return matchMedia('(pointer: coarse)').matches || !!(navigator.connection && navigator.connection.saveData) ||
+        matchMedia('(prefers-reduced-data: reduce)').matches;
+    } catch (e) { return false; }
+  })();
   // ===== AERO: quadros por segundo do cenário (24 a 200; o monitor também limita) =====
-  window.aeroFps = 200;
+  window.aeroFps = window.aeroLeve ? 30 : 200;
   window.setFpsAero = function (v) {
     v = Math.round(Number(v)); if (!(v > 0)) v = 200; v = Math.max(10, Math.min(200, v));
     window.aeroFps = v;

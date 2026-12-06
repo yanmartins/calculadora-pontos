@@ -8,7 +8,17 @@
   // Aero com a janela visível e sem "reduzir movimento" (sem foco, segue no limite das Preferências);
   // minimizada/escondida, para. Com "reduzir movimento", tudo fica parado no lugar.
   (function () {
-    var html = document.documentElement, reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var html = document.documentElement, reduz = window.matchMedia('(prefers-reduced-motion: reduce)'), LEVE = !!window.aeroLeve;
+    // pausa curta do cenário enquanto um card abre/fecha ou a aba troca: a CPU fica toda para a interface
+    var pausaAte = 0;
+    window.aeroPausa = function (ms) { pausaAte = Math.max(pausaAte, performance.now() + ms); };
+    // altura de elementos fixos do cenário (morros): guardada e atualizada só quando muda (ResizeObserver).
+    // Ler offsetHeight a cada quadro forçava um layout no meio da animação dos cards
+    var roAlt = window.ResizeObserver ? new ResizeObserver(function (es) { es.forEach(function (e) { e.target.__alt = e.target.offsetHeight; }); }) : null;
+    function alturaFixa(e) {
+      if (e.__alt == null) { e.__alt = e.offsetHeight; if (roAlt) roAlt.observe(e); else e.__alt = null; }
+      return e.__alt != null ? e.__alt : e.offsetHeight;
+    }
     function aeroClassico() { return html.getAttribute('data-theme') === 'aero' && html.getAttribute('data-aero') === 'classico'; }
     var cena = document.createElement('div'); cena.className = 'aeroc-cena'; cena.setAttribute('aria-hidden', 'true');
     document.body.insertBefore(cena, document.body.firstChild);
@@ -29,7 +39,7 @@
 
     // camadas, de trás para frente
     var sol = el('aeroc-sol');
-    var auroras = [['aeroc-aurora', .15, 0, 22, .26], ['aeroc-aurora a2', .24, 1.7, 30, .18], ['aeroc-aurora a3', .08, 3.1, 40, .12]].map(function (a) {
+    var auroras = [['aeroc-aurora', .15, 0, 22, .26], ['aeroc-aurora a2', .24, 1.7, 30, .18], ['aeroc-aurora a3', .08, 3.1, 40, .12]].slice(0, LEVE ? 2 : 3).map(function (a) {
       return { e: el(a[0]), y: a[1], ph: a[2], per: a[3], h: a[4] }; // h = altura em fração da tela (CSS: 26/18/12vh)
     });
     // faixas curvas de luz: SVG com um período por tela (largura 200vw) — deslizar uma tela fecha o laço sem emenda
@@ -180,7 +190,7 @@
     });
     var flares = [['f1', .35, 70], ['f2', .55, 26], ['f3', .8, 120], ['f4', 1.05, 44]].map(function (f) { return { e: el('aeroc-flare ' + f[0]), k: f[1], m: f[2] / 2 }; });
     // partículas de luz (bokeh) que sobem devagar perto do sol, acendendo e apagando
-    var bokeh = [34, 16, 26, 12, 42, 20, 30, 14, 22].map(function (d, i) {
+    var bokeh = [34, 16, 26, 12, 42, 20, 30, 14, 22].slice(0, LEVE ? 6 : 9).map(function (d, i) {
       var e = el('aeroc-bokeh'); e.style.width = e.style.height = d + 'px';
       return { e: e, r: d / 2, idade: 0, vida: 1, x: 0, y: 0, vx: 0, vy: 0, nasce: i * 1.3 };
     });
@@ -197,7 +207,7 @@
     // dourados, barriga creme, faixa especular) que é refeito quando o sol muda. Nadadeiras em 3D (planos da cauda,
     // dorsal, anal; peitorais e pélvicas dos dois lados) e cintilação das escamas.
     function peixesNaBolha(bolha, d, n) {
-      var D = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas'), R = d / 2;
+      var D = Math.min(LEVE ? 1.5 : 2, window.devicePixelRatio || 1), cv = document.createElement('canvas'), R = d / 2;
       cv.className = 'bb-peixes'; cv.width = cv.height = Math.round(d * D); bolha.insertBefore(cv, bolha.firstChild);
       var g = cv.getContext('2d'), L = d * .27, N = 10, SEG = L * .72 / N, SUB = 3, peixes = [], i, k;
       // meia-altura e meia-largura do corpo em cada gomo (× L): corpo alto no meio, fino no pedúnculo
@@ -595,7 +605,7 @@
       var mc = document.createElement('canvas').getContext('2d'), morros = caminhos.map(function (c) { return new Path2D(c); }), crista = new Float32Array(3 * 161), cW = 0, cH = 0, cHc = 0;
       var texC = gl.createTexture(), bytes = new Uint8Array(161 * 3 * 4);
       function medeCrista(W, H) {   // altura (y para cima) da crista de cada nível em 161 pontos da largura
-        var hc = colinas.offsetHeight || H * .34, e = Math.max(W / 1600, hc / 400), ox = (W - 1600 * e) / 2, oy = H - 400 * e;
+        var hc = alturaFixa(colinas) || H * .34, e = Math.max(W / 1600, hc / 400), ox = (W - 1600 * e) / 2, oy = H - 400 * e;
         for (var nv = 0; nv < 3; nv++) for (var k = 0; k <= 160; k++) {
           var x = ((k / 160) * W - ox) / e, lo = 0, hi = 400;
           for (var it = 0; it < 12; it++) { var m = (lo + hi) / 2; if (mc.isPointInPath(morros[nv], x, m)) hi = m; else lo = m; }
@@ -656,7 +666,7 @@
           r: sorteio(3, 6.5) * L / 100, v: 0, vida: sorteio(.7, 1.2), vidros: vidros, bate: Math.random() < .6 });
       }
       function passo(dt, W, H, sx, sy, forca, D) {
-        if (W !== cW || H !== cH || (colinas.offsetHeight || 0) !== cHc) {
+        if (W !== cW || H !== cH || (alturaFixa(colinas) || 0) !== cHc) {
           medeCrista(W, H); cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + 'px'; cv.style.height = H + 'px';
         }
         espera -= dt;
@@ -895,7 +905,7 @@
     // faixa de luz inclinada (a onda de vento atravessa a encosta na diagonal)
     function faixa(e, x, lg, op) { e.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0) skewX(-32deg) scale(' + (lg / 100).toFixed(3) + ',1)'; e.style.opacity = op.toFixed(2); }
     function morros(t, dt, W, H) {
-      var ch = luzes[0].l.offsetHeight || H * .34, e = Math.max(W / 1600, ch / 400), oy = ch - 400 * e, inc = ch * .65;
+      var ch = alturaFixa(luzes[0].l) || H * .34, e = Math.max(W / 1600, ch / 400), oy = ch - 400 * e, inc = ch * .65;
       brisaX += (55 + brisa * 90) * dt;
       luzes.forEach(function (L, i) {
         var n = L.n, larg = Math.max(260, W * .3) * n.lg, volta = W + larg * 2 + inc;
@@ -998,7 +1008,7 @@
     // ponto das patas), então voo, pouso e recorte atrás do card continuam iguais. Sem WebGL: null (fica o SVG).
     var BORB_PX = 160, BORB_CAIXA = 64;   // canvas de 160 px com a caixa de 64 px do desenho no meio (sobra para as asas)
     function borbRender(PALS) {
-      var D = Math.min(2, window.devicePixelRatio || 1), canvas = document.createElement('canvas');
+      var D = Math.min(LEVE ? 1.5 : 2, window.devicePixelRatio || 1), canvas = document.createElement('canvas');
       canvas.width = canvas.height = Math.round(BORB_PX * D);
       var gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true });
       if (!gl) return null;
@@ -1415,6 +1425,8 @@
     var tq = 0, sem = {};   // sem: elementos desligados nas Preferências
     function passo(ts) {
       raf = requestAnimationFrame(passo);
+      // em pausa (card abrindo, aba trocando): não desenha; ao voltar, segue do ponto onde parou (sem salto)
+      if (ts < pausaAte) { t0 = 0; return; }
       // limite de quadros por segundo (Preferências). O resto da divisão fica guardado, para a média
       // bater com o escolhido mesmo quando ele não divide a taxa da tela (ex.: 45 num monitor de 60 Hz)
       var alvoQ = 1000 / (window.aeroFps || 200);

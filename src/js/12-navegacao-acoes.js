@@ -2,22 +2,22 @@
   // ordem das abas: define para que lado a tela desliza na troca
   var PAGE_ORDER = ['hoje', 'banco', 'calendario', 'espelho', 'conta', 'config', 'bater'], curPage = 'hoje';
   function applyPage(page){
-    var i = 0, cards = [];
+    // só os primeiros cards da aba entram deslizando (os que cabem na tela: 2 numa coluna, 4 em duas); os de baixo
+    // aparecem direto. Pela ordem, e não medindo a posição: medir logo depois de trocar as classes forçava o
+    // navegador a montar a página inteira na hora (o maior travamento ao trocar de aba no celular)
+    var n = window.innerWidth >= 900 ? 4 : 2, i = 0;
     document.querySelectorAll('[data-page]').forEach(function(el){
       var on = el.getAttribute('data-page')===page;
       el.classList.toggle('page-active',on);
-      if (on && el.classList.contains('card')) { el.style.setProperty('--i', i++); cards.push(el); }
+      if (on && el.classList.contains('card')) el.classList.toggle('no-enter', i++ >= n);
     });
-    // só os cards que aparecem na tela entram deslizando: os de baixo da dobra não animam
-    // (cada card animado vira uma camada de GPU; ninguém vê a animação fora da tela)
-    var h = window.innerHeight;
-    cards.forEach(function(el){ el.classList.toggle('no-enter', el.getBoundingClientRect().top > h); });
   }
   window.switchPage = function(page){
     if (page === curPage) { window.scrollTo({top:0,behavior:'smooth'}); return; }
     var dir = PAGE_ORDER.indexOf(page) < PAGE_ORDER.indexOf(curPage) ? 'back' : 'fwd';
     curPage = page;
     document.documentElement.setAttribute('data-vt', dir);
+    if (window.aeroPausa) aeroPausa(450);   // o cenário Aero espera a entrada dos cards (400 ms)
     window.scrollTo(0, 0); applyPage(page);
     document.querySelectorAll('.nav-item').forEach(function(n){
       var on=n.getAttribute('data-page')===page;
