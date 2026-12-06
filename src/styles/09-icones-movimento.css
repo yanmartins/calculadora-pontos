@@ -83,6 +83,7 @@
   /* ===== SWEEP de sincronização (faixa de luz percorrendo a página) ===== */
   .sync-sweep { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; opacity: 0; }
   .sync-sweep.run { opacity: 1; }
+  .sync-sweep:not(.run) { display: none; }   /* fora da sincronização não ocupa uma camada de tela inteira */
   .sync-sweep::before {
     content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 60%;
     background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--accent) 30%, transparent) 45%, color-mix(in srgb, var(--blue) 26%, transparent) 60%, transparent);

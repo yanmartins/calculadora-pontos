@@ -468,7 +468,7 @@
     // do morro do seu nível é o corte pela crista no shader.
     function golfinhosAero(camada, colinas, caminhos, niveis, antes) {
       var cv = document.createElement('canvas');
-      cv.className = 'golfinhos';
+      cv.className = 'golfinhos'; cv.style.display = 'none';   // só aparece quando um salto começa (ver passo)
       var gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
       if (!gl) return null;
       camada.insertBefore(cv, antes !== undefined ? antes : camada.firstChild);   // antes null = no fim (acima de tudo da camada)
@@ -658,7 +658,9 @@
         }
         espera -= dt;
         if (espera <= 0 && !saltos.length) espera = novoGrupo(W) ? sorteio(14, 28) : .7;   // sem lugar à vista agora: tenta de novo logo
-        if (!saltos.length && !gotas.length) { if (!limpo) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); limpo = true; } return; }
+        // sem golfinho no ar o canvas sai de cena (display none): não fica uma camada de tela inteira vazia para a GPU juntar
+        if (!saltos.length && !gotas.length) { if (!limpo) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); limpo = true; cv.style.display = 'none'; } return; }
+        if (limpo) cv.style.display = '';
         limpo = false;
         gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);

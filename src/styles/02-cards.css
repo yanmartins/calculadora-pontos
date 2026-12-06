@@ -10,6 +10,10 @@
     box-shadow: var(--shadow);
     transition: background .3s, box-shadow .3s;
     position: relative;
+    /* isolado do resto da página: o que muda dentro do card não recalcula layout nem pintura fora dele;
+       fora da tela o conteúdo nem é desenhado (a altura real fica guardada, com 320px até a primeira vez) */
+    contain: layout paint style;
+    content-visibility: auto; contain-intrinsic-size: auto 320px;
   }
   .card:hover { box-shadow: var(--shadow-hover); }
   .card-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px 2px; }

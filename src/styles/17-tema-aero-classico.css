@@ -111,7 +111,7 @@
   /* duas camadas por nuvem (o quadro novo esmaece por cima do anterior: a nuvem muda de forma enquanto anda) */
   .aeroc-nuvem > i { position: absolute; inset: 0; background: no-repeat 0 0 / 100% 100%; opacity: 0; will-change: opacity; }
   /* colinas pintadas (estáticas) + luz da brisa e sombras de nuvem dentro da silhueta delas */
-  .aeroc-cena > .aeroc-colinas, .aeroc-cena > .aeroc-colinas-luz, .aeroc-cena > .aeroc-colinas-tom { top: auto; bottom: 0; width: 100%; height: 34vh; min-height: 230px; }
+  .aeroc-cena > .aeroc-colinas, .aeroc-cena > .aeroc-colinas-luz, .aeroc-cena > .aeroc-colinas-tom { top: auto; bottom: 0; width: 100%; height: 34vh; min-height: 230px; will-change: auto; }   /* parados: sem camada própria (a luz da grama dentro deles é que se move) */
   .aeroc-colinas { background: no-repeat 50% 100% / cover; }
   /* sombra da cor do céu nas cristas (máscara: tomSvg, em 23b) */
   .aeroc-colinas-tom { -webkit-mask: no-repeat 50% 100% / cover; mask: no-repeat 50% 100% / cover; opacity: .34;
