@@ -165,7 +165,7 @@
       if(status!=='passed'&&!placedNow){html+=nowRow;placedNow=true;}
       var badge=status==='passed'?'LIVRE':fmtRem(rem);
       var rm=e.custom?'<button class="tl-remove" aria-label="Remover meta" onclick="removeMeta(\''+e.id+'\')" title="Remover meta">&times;</button>':'';
-      var nl=e.noLunch?' <span class="nolunch-chip">sem almo&ccedil;o</span>':'';
+      var nl=(e.noLunch?' <span class="nolunch-chip">sem almo&ccedil;o</span>':'')+(e.zerar?' <span class="nolunch-chip zerar-chip" title="É também a saída de hoje no plano da Projeção">plano do banco</span>':'');
       html+='<div class="tl-item '+status+'" data-color="'+e.color+'">'+
         '<span class="tl-dot">'+(status==='passed'?'<span class="ms" aria-hidden="true">check</span>':'')+'</span>'+
         '<span class="tl-time">'+fmtTime(e.exit)+'</span>'+

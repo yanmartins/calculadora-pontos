@@ -170,6 +170,7 @@
       ($('projPrior').checked?' · priorizando':'')+($('projProx').checked?' · segue no próximo período':'');
   }
   window.renderProjection=function(){
+    zerarCache=null; // o plano pode ter mudado: a meta "Zerar banco" recalcula no próximo render
     projResumo();
     projRendering=true;
     var c=$('projResult'),st=getState(),bank=calcBank(st);

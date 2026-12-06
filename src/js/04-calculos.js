@@ -44,9 +44,26 @@
   }
 
   // ===== CALCULATIONS =====
+  // saída de hoje no plano da Projeção. O render roda a cada segundo: guarda o resultado e só refaz quando
+  // saldo, entrada ou almoço mudam, quando a Projeção é redesenhada (mudou o plano) ou a cada 30 s
+  var zerarCache = null;
+  function metaZerar(st) {
+    var k = st.saldoIcarus + '|' + st.entrada + '|' + st.almoco + '|' + toStr(new Date()), agora = Date.now();
+    if (zerarCache && zerarCache.k === k && agora - zerarCache.t < 30000) return zerarCache.v;
+    var v = null, bank = calcBank(st), proj = bank && calcProjection(bank);
+    if (proj) proj.dayConfigs.forEach(function (dc, i) {
+      if (dc.date !== proj.todayStr || dc.saida == null || v) return;
+      var alvo = parseSaldo($('projAlvo').value) || 0, w = Math.max(0, dc.saida - dc.entrada - dc.almoco);
+      v = { id:'zerar', label: alvo === 0 ? 'Zerar banco' : 'Alvo do banco', desc: fmtHoras(w) + ' no plano da Proje\u00e7\u00e3o',
+            color:'blue', mins:w, exit:dc.saida, noLunch:false };
+    });
+    zerarCache = { k:k, t:agora, v:v };
+    return v;
+  }
   function calcExits(st) {
     if (st.entrada == null) return [];
-    return getTargets().map(function (t) {
+    var zr = metaZerar(st);
+    var out = getTargets().map(function (t) {
       if (t.saida != null) {   // meta por horário de saída: horas feitas até lá (sem o almoço, se a jornada passa de 6h)
         var bruto = t.saida - st.entrada, liq = bruto - st.almoco, semAlm = liq <= LUNCH_MIN_WORK;
         var feito = semAlm ? Math.min(bruto, LUNCH_MIN_WORK) : liq;
@@ -55,7 +72,10 @@
       }
       var noLunch = t.mins <= LUNCH_MIN_WORK;
       return { id:t.id, label:t.label, desc:t.desc, color:t.color, mins:t.mins, exit:st.entrada+t.mins+(noLunch?0:st.almoco), custom:t.custom, noLunch:noLunch };
-    }).filter(Boolean).sort(function (a, b) { return a.exit - b.exit; });
+    }).filter(Boolean);
+    // a saída do plano cai no horário de uma meta que já existe (ex.: Completo com "Priorizar 7:50"): marca a meta em vez de repetir a linha
+    if (zr) { var igual = null; out.forEach(function (e) { if (!igual && e.exit === zr.exit) igual = e; }); if (igual) igual.zerar = true; else out.push(zr); }
+    return out.sort(function (a, b) { return a.exit - b.exit; });
   }
   function calcBank(st) {
     if (st.saldoIcarus == null || !st.diasUteis) return null;

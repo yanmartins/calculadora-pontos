@@ -158,6 +158,7 @@
   .rr-meta[data-color="amber"] { --mc: var(--accent); }
   .rr-meta[data-color="red"] { --mc: var(--red); }
   .rr-meta[data-color="purple"] { --mc: var(--purple); }
+  .rr-meta[data-color="blue"] { --mc: var(--blue); }
   .rr-mtrack { stroke: color-mix(in srgb, var(--mc) 20%, var(--input-bg)); }
   .rr-mval { stroke: var(--mc); stroke-linecap: round; }
   .rr-hit { stroke: transparent; }

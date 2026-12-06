@@ -78,6 +78,8 @@
   .tl-item[data-color="orange"] .tl-dot { border-color: var(--orange); }
   .tl-item[data-color="red"] .tl-dot { border-color: var(--red); }
   .tl-item[data-color="purple"] .tl-dot { border-color: var(--purple); }
+  .tl-item[data-color="blue"] .tl-dot { border-color: var(--blue); }
+  .nolunch-chip.zerar-chip { color: var(--on-blue-c); background: var(--blue-soft); }
   .tl-time { font-family: var(--mono); font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; min-width: 58px; color: var(--text); transition: color .3s; }
   .tl-info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
   .tl-name { font-size: .82rem; font-weight: 700; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -361,6 +361,7 @@
   [data-theme="aero"][data-aero="classico"] .tl-item[data-color="orange"] { --mc: var(--orange); }
   [data-theme="aero"][data-aero="classico"] .tl-item[data-color="red"] { --mc: var(--red); }
   [data-theme="aero"][data-aero="classico"] .tl-item[data-color="purple"] { --mc: var(--purple); }
+  [data-theme="aero"][data-aero="classico"] .tl-item[data-color="blue"] { --mc: var(--blue); }
   /* trilho: canaleta de vidro; trecho já percorrido em tubo verde */
   [data-theme="aero"][data-aero="classico"] .tl-item::before, [data-theme="aero"][data-aero="classico"] .tl-now::before { width: 5px; left: 11px; border-radius: 3px;
     background: linear-gradient(90deg, oklch(0.352 calc(0.102 * var(--aeroc-c)) calc(var(--aeroc-h) + 11) / .2), rgba(255,255,255,.85) 45%, oklch(0.352 calc(0.102 * var(--aeroc-c)) calc(var(--aeroc-h) + 11) / .14)); }
