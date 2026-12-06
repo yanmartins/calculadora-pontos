@@ -77,7 +77,7 @@
   window.removeAbono = function(idx){abonos.splice(idx,1);renderAll();};
 
 
-  // janela sem foco/oculta: html.bg pausa os loops decorativos (ver 09-icones-movimento.css)
-  function bgSync(){ document.documentElement.classList.toggle('bg', document.hidden || !document.hasFocus()); }
-  window.addEventListener('blur', bgSync); window.addEventListener('focus', bgSync);
+  // janela oculta (minimizada ou aba em segundo plano): html.bg pausa os loops decorativos (ver 09-icones-movimento.css).
+  // Só sem foco (outra janela na frente, ainda visível) continua animando normal.
+  function bgSync(){ document.documentElement.classList.toggle('bg', document.hidden); }
   document.addEventListener('visibilitychange', bgSync); bgSync();

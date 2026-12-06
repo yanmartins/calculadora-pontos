@@ -5,7 +5,7 @@
   // nuvens de vidro atravessando o céu, bolhas que flutuam e fogem do mouse e ondinha ao clicar
   // no fundo. Nos botões gel, um brilho passa de tempos em tempos.
   // Desempenho: só transform (composição na GPU, sem layout/pintura), num laço só. Roda no tema
-  // Aero com a janela visível e sem "reduzir movimento"; sem foco (html.bg) cai para ~20 quadros/s;
+  // Aero com a janela visível e sem "reduzir movimento" (sem foco, segue no limite das Preferências);
   // minimizada/escondida, para. Com "reduzir movimento", tudo fica parado no lugar.
   (function () {
     var html = document.documentElement, reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1415,9 +1415,9 @@
     var tq = 0, sem = {};   // sem: elementos desligados nas Preferências
     function passo(ts) {
       raf = requestAnimationFrame(passo);
-      // limite de quadros por segundo (Preferências; sem foco: ~20). O resto da divisão fica guardado, para a média
+      // limite de quadros por segundo (Preferências). O resto da divisão fica guardado, para a média
       // bater com o escolhido mesmo quando ele não divide a taxa da tela (ex.: 45 num monitor de 60 Hz)
-      var alvoQ = html.classList.contains('bg') ? 48 : 1000 / (window.aeroFps || 200);
+      var alvoQ = 1000 / (window.aeroFps || 200);
       if (t0 && ts - tq < alvoQ - 1.5) return;
       tq = t0 && ts - tq < alvoQ * 2 ? tq + alvoQ : ts;
       var dt = Math.min(0.06, (ts - (t0 || ts)) / 1000); t0 = ts;

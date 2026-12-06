@@ -90,7 +90,7 @@
 
   /* ===== JANELA EM SEGUNDO PLANO: loops decorativos param =====
      Animações infinitas mantêm a GPU desenhando a 60 fps o dia todo, mesmo com a janela
-     atrás de outras (no Linux o navegador não detecta a janela coberta). html.bg é ligado
-     quando a janela perde o foco ou fica oculta; ao voltar, os loops recomeçam. */
+     minimizada ou em aba de segundo plano. html.bg é ligado quando a janela fica oculta (sem foco, mas
+     visível, continua animando); ao voltar, os loops recomeçam. */
   html.bg .punch-slot.next .ms,
   html.bg .tl-now-dot::after, html.bg .ch-mark.today::after { animation: none; }
