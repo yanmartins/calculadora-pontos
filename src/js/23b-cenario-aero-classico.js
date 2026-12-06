@@ -719,8 +719,12 @@
       return '<path d="' + esc + '" stroke="#1d640c" stroke-opacity=".3" stroke-width=".9" fill="none" stroke-linecap="round"/>' +
         '<path d="' + cla + '" stroke="#eaffc4" stroke-opacity=".35" stroke-width=".8" fill="none" stroke-linecap="round"/>';
     }
-    function colinasSvg(soMascara) {
-      if (soMascara) return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400"><path d="' + MORROS[0][0] + '"/><path d="' + MORROS[1][0] + '"/></svg>';
+    // região visível de um morro (o que os da frente não cobrem), para recortar as camadas de luz e sombra dele
+    function regiaoSvg(i) {
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400"><defs><mask id="r"><path d="' + MORROS[i][0] + '" fill="#fff"/>' +
+        (i < MORROS.length - 1 ? '<path d="' + MORROS[i + 1][0] + '" fill="#000"/>' : '') + '</mask></defs><rect width="1600" height="400" mask="url(#r)"/></svg>';
+    }
+    function colinasSvg() {
       var defs = '', corpo = '';
       MORROS.forEach(function (m, i) {
         defs += '<linearGradient id="m' + i + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + m[1] + '"/><stop offset="1" stop-color="' + m[2] + '"/></linearGradient>';
@@ -743,7 +747,7 @@
     // manchas grandes e médias de capim mais claro/escuro, névoa no morro do fundo) e por cima vão milhares de folhas de
     // capim em perspectiva: miúdas e densas no fundo, maiores na frente, deitando para a direita com a brisa; na crista
     // elas furam o contorno (a borda não fica lisa como recorte).
-    function pintaGramado(pronto) {
+    function pintaGramado(pronto, mapasLuz) {
       var LW = 1600, LH = 400, S = Math.max(1, Math.min(2, (screen.width || 1600) * (window.devicePixelRatio || 1) / LW));
       var tops = MORROS.map(function (m) {   // altura da crista em cada x (curvas C/S do caminho)
         var v = m[0].match(/-?\d+(\.\d+)?/g).map(Number), y = new Float32Array(LW + 1);
@@ -761,6 +765,20 @@
       });
       function topo(i, x) { return tops[i][Math.max(0, Math.min(LW, Math.round(x)))]; }
       function morroEm(x, y) { for (var i = MORROS.length - 1; i >= 0; i--) if (y >= topo(i, x)) return i; return 0; }
+      if (mapasLuz) mapasLuz(MORROS.map(function (m, i) {
+        var w = 800, h = 200, c = document.createElement('canvas'); c.width = w; c.height = h;
+        var cc = c.getContext('2d'), im = cc.createImageData(w, h), d = im.data;
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+          var X = x * 2 + 1, Y = y * 2 + 1, t = topo(i, X), cob = Math.min(1, (Y - t) / 2 + .5);
+          if (i < MORROS.length - 1) cob = Math.min(cob, (topo(i + 1, X) - Y) / 2 + .5);
+          if (cob <= 0) continue;
+          var dep = Y - t, sl = (topo(i, X + 8) - topo(i, X - 8)) / 16;
+          var r = .42 + Math.max(-.4, Math.min(.5, -sl * 2.6)) + Math.exp(-dep / 18) * .38 - Math.min(dep / 220, .3);
+          if (i < MORROS.length - 1) r -= Math.exp(-Math.max(0, topo(i + 1, X) - Y) / 18) * .35;
+          var o = (y * w + x) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.max(.06, Math.min(1, r)) * cob * 255;
+        }
+        cc.putImageData(im, 0, 0); return c.toDataURL();
+      }));
       var sd = Math.random() * 100;
       function hs(x, y) { var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
       function vn(x, y) {
@@ -776,10 +794,11 @@
       for (var y0 = 0; y0 < LH; y0 += 50) fila.push((function (y0) { return function () {   // cor de base, 50 linhas por vez
         for (var y = y0; y < y0 + 50; y++) for (var x = 0; x < LW; x++) {
           var i = morroEm(x, y), t = topo(i, x), dep = Math.max(0, y - t), sl = (topo(i, x + 6) - topo(i, x - 6)) / 12;
-          var v = .48 + Math.max(-.3, Math.min(.3, -sl * 1.4))                       // encosta virada para o sol
-            + Math.exp(-dep / 16) * .22 - Math.min(dep / 260, .22)                     // crista acesa, pé mais escuro
+          var v = .48 + Math.max(-.36, Math.min(.36, -sl * 1.8))                     // encosta virada para o sol x à sombra
+            + Math.exp(-dep / 16) * .22 - Math.min(dep / 200, .3)                      // crista acesa, pé mais escuro (volume)
+            + Math.exp(-(dep - 12) * (dep - 12) / 90) * .14 * Math.max(0, .3 - sl * 3)   // brilho acetinado do capim, logo abaixo da crista ao sol
             + (fbm(x / 230 + sd, y / 62, 3) - .5) * .62 + (fbm(x / 46 + sd, y / 13, 2) - .5) * .2;   // manchas de capim
-          if (i < MORROS.length - 1) v -= Math.exp(-Math.max(0, topo(i + 1, x) - y) / 22) * .2;   // vale à sombra logo atrás da crista da frente
+          if (i < MORROS.length - 1) v -= Math.exp(-Math.max(0, topo(i + 1, x) - y) / 26) * .3;   // vale à sombra logo atrás da crista da frente
           v = Math.max(0, Math.min(1, v));
           var sol = Math.exp(-((x - 150) * (x - 150)) / 520000) * .16, p = PAL[i], o = (y * LW + x) * 4;
           for (var c = 0; c < 3; c++) {
@@ -832,29 +851,45 @@
       (function anda() { var f = fila.shift(); if (!f) return; f(); setTimeout(anda, 0); })();
     }
     var colinas = el('aeroc-colinas'); colinas.style.backgroundImage = uri(colinasSvg());
-    pintaGramado(function (url) { colinas.style.backgroundImage = 'url("' + url + '")'; });
-    var luzMorro = el('aeroc-colinas-luz'); luzMorro.style.webkitMaskImage = luzMorro.style.maskImage = uri(colinasSvg(true));
+    // luz e sombra de cada morro, em camadas separadas: cada nível tem a sua luz (o de trás, mais longe, recebe a brisa
+    // mais devagar, em faixas mais estreitas e mais fracas, com o azul da distância) e a luz que corre é multiplicada pelo
+    // mapa de luz do morro (encosta ao sol e crista refletem mais, vale e pé quase nada): a faixa acende o relevo em vez
+    // de pintar tudo por igual. As sombras das nuvens caem cada uma num morro, achatadas pela perspectiva.
+    var NIVEL = [{ k: .55, lg: .6, a: .6, yc: 205 }, { k: .78, lg: .8, a: .85, yc: 288 }, { k: 1, lg: 1, a: 1, yc: 372 }];
+    var luzes = MORROS.map(function (m, i) {
+      var l = el('aeroc-colinas-luz aeroc-luz-n' + i), s = el('aeroc-colinas-luz'), reg = uri(regiaoSvg(i));
+      l.style.webkitMaskImage = l.style.maskImage = s.style.webkitMaskImage = s.style.maskImage = reg;
+      function f(pai, cls) { var e = document.createElement('div'); e.className = cls; pai.appendChild(e); return e; }
+      return { l: l, s: s, n: NIVEL[i], f: f, brisas: [0, 1, 2].map(function () { return { e: f(l, 'aeroc-brisa'), r: null }; }), sombras: [] };
+    });
+    nuvens.forEach(function (n, k) { var L = luzes[[0, 1, 2, 1, 2][k % 5]]; L.sombras.push({ e: L.f(L.s, 'aeroc-sombra'), n: n }); });
+    pintaGramado(function (url) { colinas.style.backgroundImage = 'url("' + url + '")'; },
+      function (mapas) { mapas.forEach(function (u, i) { luzes[i].l.style.webkitMaskImage = luzes[i].l.style.maskImage = 'url("' + u + '")'; }); });
     var golf;   // golfinhos: criados no primeiro quadro (o WebGL só nasce com o tema em uso); null = sem WebGL
-    function filho(cls) { var e = document.createElement('div'); e.className = cls; luzMorro.appendChild(e); return e; }
-    // brisa: uma faixa sempre passeando devagar + uma por rajada, na velocidade da frente da rajada
-    var brisas = [0, 1, 2].map(function () { return { e: filho('aeroc-brisa'), r: null }; }), brisaX = 0;
-    var sombras = nuvens.map(function () { return filho('aeroc-sombra'); });
+    var brisaX = 0;
+    // faixa de luz inclinada (a onda de vento atravessa a encosta na diagonal)
+    function faixa(e, x, lg, op) { e.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0) skewX(-32deg) scale(' + (lg / 100).toFixed(3) + ',1)'; e.style.opacity = op.toFixed(2); }
     function morros(t, dt, W, H) {
-      var ch = luzMorro.offsetHeight || H * .34;
-      brisaX += (55 + brisa * 90) * dt; var largB = Math.max(260, W * .3), volta = W + largB * 2;
-      tr(brisas[0].e, (brisaX % volta) - largB, 0, largB / 100, 1); brisas[0].e.style.opacity = (.5 + brisa).toFixed(2);
-      for (var i = 1; i < brisas.length; i++) {
-        var b = brisas[i];
-        if (b.r && rajadas.indexOf(b.r) < 0) b.r = null;
-        if (!b.r) for (var j = 0; j < rajadas.length; j++) if (!brisas.some(function (o) { return o.r === rajadas[j]; })) { b.r = rajadas[j]; break; }
-        if (!b.r) { b.e.style.opacity = 0; continue; }
-        var lg = b.r.cauda * .9;   // frente da rajada com a luz vindo atrás dela
-        tr(b.e, b.r.frente - lg, 0, lg / 100, 1); b.e.style.opacity = Math.min(1, b.r.forca * .75).toFixed(2);
-      }
-      // sombras das nuvens: o sol está no alto à esquerda, então caem à direita e embaixo de cada nuvem
-      nuvens.forEach(function (n, k) {
-        var s = sombras[k], cx = n.x * (W + n.w + 30) - n.w - 30 + n.w * .5 + 140, sw = n.w * 1.7;
-        tr(s, cx - sw / 2, ch * (.42 + n.y * .9), sw / 100, (40 + n.w * .12) / 100);
+      var ch = luzes[0].l.offsetHeight || H * .34, e = Math.max(W / 1600, ch / 400), oy = ch - 400 * e, inc = ch * .65;
+      brisaX += (55 + brisa * 90) * dt;
+      luzes.forEach(function (L, i) {
+        var n = L.n, larg = Math.max(260, W * .3) * n.lg, volta = W + larg * 2 + inc;
+        // brisa de fundo: cada nível com a sua velocidade e a sua fase
+        faixa(L.brisas[0].e, ((brisaX * n.k + i * W * .37) % volta) - larg, larg, (.5 + brisa) * n.a);
+        for (var j = 1; j < L.brisas.length; j++) {
+          var b = L.brisas[j];
+          if (b.r && rajadas.indexOf(b.r) < 0) b.r = null;
+          if (!b.r) for (var q = 0; q < rajadas.length; q++) if (!L.brisas.some(function (o) { return o.r === rajadas[q]; })) { b.r = rajadas[q]; break; }
+          if (!b.r) { b.e.style.opacity = 0; continue; }
+          var lg = b.r.cauda * .9 * n.lg;   // frente da rajada com a luz vindo atrás dela; longe, ela anda menos na tela
+          faixa(b.e, b.r.frente * n.k - lg, lg, Math.min(1, b.r.forca * .75) * n.a);
+        }
+        // sombras das nuvens: o sol está no alto à esquerda, então caem à direita e embaixo de cada nuvem
+        L.sombras.forEach(function (s) {
+          var nv = s.n, cx = nv.x * (W + nv.w + 30) - nv.w - 30 + nv.w * .5 + 140, sw = nv.w * 1.7 * n.lg, sh = (40 + nv.w * .12) * n.lg * n.lg;
+          tr(s.e, cx - sw / 2, oy + n.yc * e - sh / 2 + nv.y * 60 * n.lg, sw / 100, sh / 100);
+          s.e.style.opacity = n.a;
+        });
       });
     }
 
@@ -1193,7 +1228,7 @@
       lx += (tx - lx) * Math.min(1, dt * 3); ly += (ty - ly) * Math.min(1, dt * 3);
       var sx = W * .12 + (lx - W / 2) * -.015, sy = H * .04 + (ly - H / 2) * -.015;
       tr(sol, sx, sy);
-      if (golf === undefined) golf = golfinhosAero(cena, colinas, MORROS.map(function (m) { return m[0]; }), [0, 1, 2], luzMorro.nextSibling) || null;
+      if (golf === undefined) golf = golfinhosAero(cena, colinas, MORROS.map(function (m) { return m[0]; }), [0, 1, 2], luzes[luzes.length - 1].s.nextSibling) || null;
       if (golf) golf.passo(dt, W, H, sx, sy, 1, Math.min(1.5, window.devicePixelRatio || 1));
       flares.forEach(function (f) { tr(f.e, sx + (lx - sx) * f.k - f.m, sy + (ly - sy) * f.k - f.m); });
       // aurora: ondula devagar (desloca, sobe/desce e estica)

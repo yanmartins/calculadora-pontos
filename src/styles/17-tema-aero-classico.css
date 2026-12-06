@@ -110,6 +110,10 @@
   .aeroc-colinas { background: no-repeat 50% 100% / cover; }
   .aeroc-colinas-luz { overflow: hidden; -webkit-mask: no-repeat 50% 100% / cover; mask: no-repeat 50% 100% / cover; }
   .aeroc-colinas-luz > * { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; will-change: transform, opacity; }
+  /* luz da brisa por morro: o de trás reflete uma luz mais fria e pálida (distância); o da frente, mais quente */
+  .aeroc-luz-n0 > .aeroc-brisa { background: linear-gradient(90deg, rgba(230,246,255,0), rgba(230,246,255,.4) 35%, rgba(240,250,255,.6) 58%, rgba(230,246,255,0)); }
+  .aeroc-luz-n1 > .aeroc-brisa { background: linear-gradient(90deg, rgba(255,255,210,0), rgba(255,255,210,.45) 35%, rgba(255,255,225,.66) 58%, rgba(255,255,210,0)); }
+  .aeroc-luz-n2 > .aeroc-brisa { background: linear-gradient(90deg, rgba(255,250,190,0), rgba(255,250,190,.5) 35%, rgba(255,252,210,.75) 58%, rgba(255,250,190,0)); }
   .aeroc-brisa { height: 100%; opacity: 0;
     background: linear-gradient(90deg, rgba(255,255,210,0), rgba(255,255,210,.2) 35%, rgba(255,255,225,.32) 58%, rgba(255,255,210,0)); }
   .aeroc-sombra { border-radius: 50%; background: radial-gradient(closest-side, rgba(20,70,10,.22), rgba(20,70,10,.1) 55%, rgba(20,70,10,0)); }
