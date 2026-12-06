@@ -9,9 +9,24 @@
 // Os dados são gerados a partir da data (sempre os mesmos para o mesmo dia). Qualquer usuário e senha entram.
 //
 // Uso: npm run build && npm run mock   →   abra http://localhost:5180 (ou o endereço da rede, no celular)
+// Outro dia: MOCK_HOJE=2026-12-07 npm run mock  →  o mock e o app servido por ele fingem que hoje é essa data
+// (a hora continua a real), para ver dia útil num fim de semana, virada de período etc.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
+
+// MOCK_HOJE: desloca o relógio em dias inteiros (a hora do dia continua a real). Vale para os dados gerados aqui
+// e, injetado na página, para o relógio do app.
+const DESLOC = (() => {
+  const h = process.env.MOCK_HOJE; if (!h) return 0;
+  const alvo = new Date(h + 'T00:00:00'), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  if (isNaN(alvo)) { console.error('MOCK_HOJE inválido (use AAAA-MM-DD):', h); process.exit(1); }
+  return Math.round((alvo - hoje) / 864e5) * 864e5;
+})();
+const RELOGIO = `(function(){var R=Date,o=${DESLOC};if(!o)return;function D(){if(!arguments.length)return new R(R.now()+o);` +
+  `return new (Function.prototype.bind.apply(R,[null].concat([].slice.call(arguments))))();}` +
+  `D.prototype=R.prototype;D.now=function(){return R.now()+o};D.parse=R.parse;D.UTC=R.UTC;window.Date=D;})();`;
+if (DESLOC) (0, eval)(RELOGIO.replace('window.Date', 'globalThis.Date'));
 
 const PORTA = Number(process.env.PORT || 5180);
 const DIST = new URL('../dist/calculadora-pontos.html', import.meta.url);
@@ -135,7 +150,8 @@ createServer(async (req, res) => {
   if (req.method === 'GET' && (p === '/' || p === '/index.html' || p === '/calculadora-pontos.html')) {
     if (!existsSync(DIST)) { res.writeHead(500); return res.end('Rode "npm run build" antes.'); }
     // o app passa a chamar este servidor no lugar do Ícarus (mesma origem: sem CORS)
-    const html = readFileSync(DIST, 'utf8').split('https://backendicarus.pontoicarus.com.br').join('');
+    let html = readFileSync(DIST, 'utf8').split('https://backendicarus.pontoicarus.com.br').join('');
+    if (DESLOC) html = html.replace(/<head[^>]*>/i, (m) => m + '<script>' + RELOGIO + '</script>');   // antes de qualquer script do app
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(html);
   }
@@ -179,4 +195,5 @@ createServer(async (req, res) => {
   Object.values(networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal)
     .forEach((i) => console.log('  na rede (celular): http://' + i.address + ':' + PORTA));
   console.log('Entre com qualquer usuário e senha.');
+  if (DESLOC) console.log('Hoje simulado: ' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }));
 });
