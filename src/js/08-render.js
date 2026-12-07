@@ -185,7 +185,7 @@
     // Banco: o próprio saldo do Ícarus (campo digitável), na cor do sinal; abonos parciais ainda fora dele, embaixo
     var sEl=$('saldoIcarus'), sv=st.saldoIcarus;
     sEl.classList.toggle('positive',sv!=null&&sv>=0); sEl.classList.toggle('negative',sv!=null&&sv<0);
-    var sub=st.abonoMinutos?'+'+fmtDur(st.abonoMinutos)+' de abonos':'';
+    var sub=st.abonoPend?'+'+fmtDur(st.abonoPend)+' de abonos':'';
     if($('dashBancoSub').textContent!==sub) $('dashBancoSub').textContent=sub;
     var velho=saldoDefasado(), vEl=$('dashBancoVelho'), vTip=velho?'Saldo de '+fmtDateBr(saldoIcarusDate)+': h\u00e1 dias \u00fateis mais recentes. Sincronize com o \u00cdcarus.':'';
     vEl.hidden=!velho; if(vEl.title!==vTip){ vEl.title=vTip; vEl.setAttribute('aria-label',vTip); }

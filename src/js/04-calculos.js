@@ -39,7 +39,7 @@
       saldoIcarus: parseSaldo($('saldoIcarus').value),
       diasUteis:cal.diasUteis, diasTrab:cal.diasTrab,
       diasAtest:cal.diasAtest, diasFerias:cal.diasFerias, diasAbono:cal.diasAbono,
-      diasRest:cal.diasRest, abonoMinutos:cal.abonoMinutos
+      diasRest:cal.diasRest, abonoMinutos:cal.abonoMinutos, abonoPend:cal.abonoPend
     };
   }
 
@@ -80,7 +80,7 @@
   function calcBank(st) {
     if (st.saldoIcarus == null || !st.diasUteis) return null;
     var dr = st.diasRest; if (dr <= 0) return null;
-    var saldoPos = st.saldoIcarus + (st.abonoMinutos||0);   // + abonos parciais do Ícarus que ainda não entraram no saldo
+    var saldoPos = st.saldoIcarus + (st.abonoPend||0);   // + abonos parciais de depois do dia do saldo (os de antes já estão nele)
     var margemPlr = saldoPos - plrLimit(), plrPorDia = margemPlr / dr;
     return {diasRest:dr,saldoPos:saldoPos,margemPlr:margemPlr,plrPorDia:plrPorDia};
   }

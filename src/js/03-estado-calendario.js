@@ -50,8 +50,10 @@
   }
   function calcCalendar() {
     var hd = getActiveHolidayDates(), abonoInt = getAbonoIntegralDates(), todayStr = toStr(new Date());
-    var diasUteis=0, diasTrab=0, diasFerias=0, diasAtest=0, diasAbono=0, diasRest=0, abonoMinutos=0;
+    var diasUteis=0, diasTrab=0, diasFerias=0, diasAtest=0, diasAbono=0, diasRest=0, abonoMinutos=0, abonoPend=0;
     var ini=toStr(period.inicio),fim=toStr(period.fim);
+    // o saldo do Ícarus vai até o fim do dia dele (ontem, se não houver data): abono parcial até ali já está nele
+    var corteSaldo = saldoIcarusDate || toStr(addDays(new Date(), -1));
     var d = new Date(period.inicio);
     while (d <= period.fim) {
       var ds = toStr(d);
@@ -62,7 +64,7 @@
         else {
           var abonoParc = null;
           abonos.forEach(function(a){ if(a.tipo==='parcial'&&a.date===ds) abonoParc=a; });
-          if(abonoParc) abonoMinutos+=abonoParc.minutos;
+          if(abonoParc) { abonoMinutos+=abonoParc.minutos; if(ds>corteSaldo) abonoPend+=abonoParc.minutos; }
           if (ds < todayStr) diasTrab++; else diasRest++;
         }
       } else if(!isWeekend(d) && abonoInt[ds]) {
@@ -70,6 +72,6 @@
       }
       d = addDays(d, 1);
     }
-    return {diasUteis:diasUteis,diasTrab:diasTrab,diasFerias:diasFerias,diasAtest:diasAtest,diasAbono:diasAbono,diasRest:diasRest,abonoMinutos:abonoMinutos};
+    return {diasUteis:diasUteis,diasTrab:diasTrab,diasFerias:diasFerias,diasAtest:diasAtest,diasAbono:diasAbono,diasRest:diasRest,abonoMinutos:abonoMinutos,abonoPend:abonoPend};
   }
 

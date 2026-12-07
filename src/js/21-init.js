@@ -35,7 +35,7 @@
   layoutRestore(); initCardDrag();
   if (icarusAuth && icarusAuth.token && icarusAuth.idColaborador) icarusSync();
   setInterval(function(){ checkNewDay(); updateClock(); updateTimer(); render(); }, 1000);
-  $('saldoIcarus').addEventListener('input', function(){ saldoIcarusDate=toStr(new Date()); });
+  $('saldoIcarus').addEventListener('input', function(){ saldoIcarusDate=toStr(addDays(new Date(),-1)); }); // o valor digitado é o saldo de ontem, como o do sync
   $('saldoIcarus').addEventListener('input', render);
   $('saldoIcarus').addEventListener('change', renderProjection);
   // slots de batida são recriados dinamicamente: eventos delegados ao container
