@@ -26,6 +26,8 @@
     var month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;
     return new Date(year,month-1,day);
   }
+  // abonos de fim de ano definidos pela empresa a cada ano (dia de dezembro); anos fora da lista usam o padrão
+  var ABONO_NATAL = { 2026: 24 }, ABONO_NATAL_PADRAO = 26;
   function getNationalHolidays(year) {
     var e = easter(year);
     return [
@@ -42,7 +44,7 @@
       {date:toStr(new Date(year,10,15)),name:'Proclamação da República'},
       {date:toStr(new Date(year,10,20)),name:'Dia da Consciência Negra'},
       {date:toStr(new Date(year,11,25)),name:'Natal'},
-      {date:toStr(new Date(year,11,26)),name:'Abono de Natal'},
+      {date:toStr(new Date(year,11,ABONO_NATAL[year]||ABONO_NATAL_PADRAO)),name:'Abono de Natal'},
       {date:toStr(new Date(year,11,31)),name:'Abono de Ano Novo'}
     ];
   }
