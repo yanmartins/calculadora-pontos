@@ -50,7 +50,7 @@
     .grid-2 { gap: 8px; }
     .field input, .field select { font-size: .9rem; padding: 6px 8px; }
     .punch-slot input { font-size: 1.25rem; }
-    .punch-row { gap: 6px; grid-template-columns: repeat(2, 1fr); }
+    .punch-row { gap: 6px; }
     .punch-lbl, .dash-tile-lbl { font-size: .52rem; }
     .tl-item, .tl-now { padding-left: 30px; }
     .tl-time { font-size: 1rem; min-width: 52px; }

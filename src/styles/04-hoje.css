@@ -1,5 +1,5 @@
   /* ===== BATIDAS — mesma caixa dos tiles do Panorama (raio, padding, tipografia, ícone no canto) ===== */
-  .punch-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 4px; }
+  .punch-row { display: grid; grid-template-columns: repeat(2, 1fr); /* dois por linha, também com intervalos extras */ gap: 8px; margin-bottom: 4px; }
   .punch-slot { position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; text-align: center; padding: 10px 6px 8px; border-radius: var(--r-md); border: none; background: var(--raised); cursor: pointer; transition: background .25s, transform .3s var(--spring); }
   .punch-slot:hover { transform: translateY(-2px); }
   .punch-slot:active { transform: scale(.97); }
