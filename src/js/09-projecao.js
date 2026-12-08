@@ -108,7 +108,7 @@
       // teto do dia: a saída máxima e o limite legal de 2h extras (10h na jornada de 8h)
       var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,REGRA.maxDia));
       var saidaLock=ov.saida!=null?ov.saida:null;
-      var expected=weekend?0:480; // meta líquida: 8h/dia; FDS não tem meta
+      var expected=weekend?0:REGRA.jornada; // meta líquida: 8h/dia; FDS não tem meta
       return {date:ds,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
     }
     var dayConfigs=days.map(dayConfig);
@@ -214,7 +214,7 @@
             (isLocked?'<button class="proj-reset" aria-label="Resetar sa\u00edda" onclick="resetProjSaida(\''+dc.date+'\')" title="Resetar">&times;</button>':'')+'</span></td>';
         }
       }
-      var tolTxt=!dc.falta&&!dc.weekend&&vale!==work?' <small class="proj-tol" title="Dentro da toler\u00e2ncia de 10 min: conta como '+fmtDur(REGRA.jornada)+'">= '+fmtDur(REGRA.jornada)+'</small>':'';
+      var tolTxt=!dc.falta&&!dc.weekend&&vale!==work?' <small class="proj-tol" title="Dentro da toler\u00e2ncia de '+pref('tol')+' min: conta como '+fmtDur(REGRA.jornada)+'">= '+fmtDur(REGRA.jornada)+'</small>':'';
       html+='<td class="esp-td-num">'+(dc.falta?'\u2014':(weekendOff?'folga':(work>0&&dc.weekend?'+'+fmtDur(work)+' HE':fmtDur(work))))+tolTxt+'</td>';
       html+='<td class="esp-td-num '+(runningSaldo<0?'negative':'positive')+'">'+fmtSaldo(Math.round(runningSaldo))+'</td>';
       var pt={v:Math.round(runningSaldo),d:dc.date,t:dayName+' '+fmtDateBr(dc.date).slice(0,5)+' &middot; '+(dc.falta?'falta':(weekendOff?'folga':'sa&iacute;da <b>'+fmtTime(saida)+'</b>'))+

@@ -12,11 +12,13 @@ chevron_right
 circle
 class
 cloud
+cloud_sync
 coffee
 contrast
 coronavirus
 dark_mode
 dashboard
+database
 done
 download
 drag_indicator
@@ -28,6 +30,8 @@ flag
 group
 height
 hourglass_top
+html
+info
 input
 keyboard_return
 label
@@ -41,6 +45,7 @@ medical_services
 monitoring
 more_time
 move
+notifications
 open_in_new
 overview
 palette
@@ -57,6 +62,8 @@ savings
 schedule
 settings
 sort
+style
+switch
 sync
 text_compare
 timer
@@ -66,8 +73,10 @@ token
 tooltip
 translate
 trip
+tune
 upload
 vertical_align_bottom
 warning
 width
 work
+work_history

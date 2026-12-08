@@ -201,8 +201,8 @@
     var worked=st.worked,lunch=st.breaks;
     trabEl.textContent=fmtDur(worked);
     // 8h cumpridas: celebração discreta, uma vez por dia
-    if(worked>=480){ try{ var tk=toStr(new Date()); if(localStorage.getItem('calc-celebrated')!==tk){ localStorage.setItem('calc-celebrated',tk); celebrate(); } }catch(e2){} }
-    var restante=Math.max(0,480-worked);
+    if(worked>=REGRA.jornada&&pref('confete')){ try{ var tk=toStr(new Date()); if(localStorage.getItem('calc-celebrated')!==tk){ localStorage.setItem('calc-celebrated',tk); celebrate(); } }catch(e2){} }
+    var restante=Math.max(0,REGRA.jornada-worked);
     restEl.textContent=fmtDur(restante);
     restEl.className='dash-tile-val'+(restante<=0?' positive':'');
     intEl.textContent=fmtDur(lunch);
@@ -215,17 +215,17 @@
   // no card de metas). O conjunto é dimensionado só pelos anéis visíveis: o principal encolhe quando surge um novo.
   // Os círculos são reaproveitados entre renders, então avanço, anel novo e reescala animam pelo CSS.
   function dayRingSet(st,worked) {
-    var host=$('dayRingSvg'), j=480, done=worked>=j, now=nowMins();
+    var host=$('dayRingSvg'), j=REGRA.jornada, done=worked>=j, now=nowMins();
     $('dayRing').classList.toggle('done',done);
-    var lbl=done?(worked>j?'+'+fmtDur(worked-j)+' extra':'8h cumpridas'):j-worked<=30?'faltam '+fmtDur(j-worked):Math.floor(worked/j*100)+'% de 8:00';
+    var lbl=done?(worked>j?'+'+fmtDur(worked-j)+' extra':fmtHoras(j)+' cumpridas'):j-worked<=30?'faltam '+fmtDur(j-worked):Math.floor(worked/j*100)+'% de '+fmtDur(j);
     if($('dayRingLbl').textContent!==lbl) $('dayRingLbl').textContent=lbl;
-    var aria='Trabalhado '+fmtDur(worked)+' de 8:00';
+    var aria='Trabalhado '+fmtDur(worked)+' de '+fmtDur(j);
     if($('dayRing').getAttribute('aria-label')!==aria) $('dayRing').setAttribute('aria-label',aria);
     var cTip='<b>Trabalhado hoje: '+fmtDur(worked)+'</b><small>Horas l&iacute;quidas, sem os intervalos &middot; '+lbl+'</small>', cEl=$('dayRingCentro');
     if(cEl&&cEl.getAttribute('data-cht')!==cTip) cEl.setAttribute('data-cht',cTip);
 
     // volta inteira do anel = a jornada de 8h (saída = entrada + 8h + almoço); as metas que saem depois dela viram anéis
-    var ex=calcExits(st), okr=st.entrada!=null?{exit:st.entrada+480+st.almoco}:null, outer=[];
+    var ex=calcExits(st), okr=st.entrada!=null?{exit:st.entrada+REGRA.jornada+st.almoco}:null, outer=[];
     if(okr) ex.forEach(function(e){ if(e.exit>okr.exit) outer.push(e); });
     outer.sort(function(a,b){ return a.exit-b.exit; });
     // só entram os anéis já liberados (meta anterior atingida); o tamanho do conjunto acompanha
@@ -275,9 +275,9 @@
       } else if(!el.__wait) apply();
     }
     put('track','rr-track',r0,sw0,0,1,{tip:st.entrada==null
-      ?'<b>Jornada de 8h</b><small>Uma volta inteira = 8h de trabalho. Bata a entrada para o anel come&ccedil;ar.</small>'
-      :'<b>'+(done?'8h cumpridas':'Falta para as 8h: '+fmtDur(j-worked))+'</b><small>Uma volta inteira = 8h de trabalho, da entrada ('+fmtTime(st.entrada)+
-        ') at&eacute; a sa&iacute;da das 8h ('+fmtTime(okr.exit)+')</small>'});
+      ?'<b>Jornada de '+fmtHoras(j)+'</b><small>Uma volta inteira = '+fmtHoras(j)+' de trabalho. Bata a entrada para o anel come&ccedil;ar.</small>'
+      :'<b>'+(done?fmtHoras(j)+' cumpridas':'Falta para as '+fmtHoras(j)+': '+fmtDur(j-worked))+'</b><small>Uma volta inteira = '+fmtHoras(j)+' de trabalho, da entrada ('+fmtTime(st.entrada)+
+        ') at&eacute; a sa&iacute;da das '+fmtHoras(j)+' ('+fmtTime(okr.exit)+')</small>'});
     if(st.entrada!=null&&okr){
       var span=okr.exit-st.entrada, p=punchValues().filter(Boolean).map(parseTime);
       function T(m){ return chClamp((m-st.entrada)/span,0,1); }
@@ -290,14 +290,14 @@
         // ao surgir, cada trecho começa quando o anterior chegaria nele: o anel "desenha" em sequência
         put('seg'+i,'rr-seg '+(brk?'rr-brk':'rr-work'),r0,brk?sw0*0.55:sw0,t0,t1,{delay:chN(t0*0.9),
           tip:'<b>'+(brk?'Intervalo':'Trabalho')+' '+fmtTime(a)+'&ndash;'+(i+1<p.length?fmtTime(b):'agora')+'</b><small>'+fmtDur(b-a)+' &middot; '+
-            (brk?'almo&ccedil;o ou pausa: n&atilde;o conta como trabalho':'conta para as 8h')+(i+1<p.length?'':' (em andamento)')+'</small>'});
+            (brk?'almo&ccedil;o ou pausa: n&atilde;o conta como trabalho':'conta para as '+fmtHoras(j)+'')+(i+1<p.length?'':' (em andamento)')+'</small>'});
       }
       // anéis das metas: trilho na cor da meta + progresso da saída da meta anterior até a dela
       outer.forEach(function(e,q){
         var prev=q?outer[q-1]:okr;
         var f=chClamp((end-prev.exit)/Math.max(1,e.exit-prev.exit),0,1), passed=end>=e.exit, shown=passed?1:Math.min(f,0.97);
         var tip='<b>'+e.label+' '+fmtTime(prev.exit)+'&ndash;'+fmtTime(e.exit)+'</b><small>'+e.desc+' &middot; '+(passed?'atingida':fim?'n&atilde;o atingida (sa&iacute;da &agrave;s '+fmtTime(end)+')':'faltam '+fmtDur(e.exit-now))+
-          '<br>Anel de fora: enche da sa&iacute;da '+(q?'da meta anterior ('+outer[q-1].label+')':'das 8h')+' at&eacute; a desta meta</small>';
+          '<br>Anel de fora: enche da sa&iacute;da '+(q?'da meta anterior ('+outer[q-1].label+')':'das '+fmtHoras(j)+'')+' at&eacute; a desta meta</small>';
         var d=chN(0.6+q*0.25);
         put('mt'+e.id,'rr-meta rr-mtrack',rr[q],sw,0,1,{color:e.color,delay:d});
         put('mv'+e.id,'rr-meta rr-mval',rr[q],sw,0,shown,{color:e.color,delay:d});

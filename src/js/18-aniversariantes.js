@@ -24,6 +24,7 @@
   }
   // pesquisa pelo filtro de nome; o filtro do lado do cliente garante o casamento mesmo se a API devolver a mais
   function aniverSearch(q) {
+    if (!pref('aniver')) return Promise.reject(new Error('aniversariantes desligados nas Prefer\u00eancias'));
     if (!icarusAuth || !icarusAuth.token) return Promise.reject(new Error('conecte sua conta \u00cdcarus na aba Mais'));
     return fetch(ICARUS_BASE + '/pessoa/pesquisa/0', {
       method: 'POST',

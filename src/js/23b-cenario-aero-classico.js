@@ -1597,7 +1597,7 @@
 
     // ondinha ao clicar no fundo (fora de cards, botões, campos e barras) — empurra as bolhas perto
     document.addEventListener('pointerdown', function (e) {
-      if (!aeroClassico() || reduz.matches || e.button > 0) return;
+      if (!aeroClassico() || (reduz.matches || html.classList.contains('mov-reduzido')) || e.button > 0) return;
       if (e.target.closest && e.target.closest('.card, button, a, input, select, textarea, label, .bottom-nav, .hdr-bubble, .clock, .brand, dialog, [role="dialog"]')) return;
       ['', ' o2'].forEach(function (c) {
         var o = el('aeroc-onda' + c); o.style.setProperty('--x', e.clientX + 'px'); o.style.setProperty('--y', e.clientY + 'px');
@@ -1696,7 +1696,7 @@
 
     function sync() {
       ['bolhas', 'peixinhos', 'golfinhos', 'morros', 'luzgrama', 'nuvens', 'sol', 'aurora', 'particulas', 'gotas', 'brilhos'].forEach(function (k) { sem[k] = html.classList.contains('aero-sem-' + k); });
-      var on = aeroClassico() && !document.hidden && !reduz.matches;
+      var on = aeroClassico() && !document.hidden && !(reduz.matches || html.classList.contains('mov-reduzido'));
       if (on && !raf) { t0 = 0; raf = requestAnimationFrame(passo); shineT = setInterval(brilho, 7000); }
       else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; clearInterval(shineT); }
       if (!on && aeroClassico()) quadro(0, 0); // parado, mas no lugar

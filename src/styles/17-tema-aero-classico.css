@@ -445,6 +445,7 @@
   @media (prefers-reduced-motion: reduce) {
     [data-theme="aero"][data-aero="classico"] .ch-stack i:first-child::after, .aeroc-progresso i { animation: none; }
   }
+  .mov-reduzido :is([data-aero="classico"] .ch-stack i:first-child::after, .aeroc-progresso i) { animation: none; }
 
   /* opção nas Preferências (só no tema Aero) e elementos do cenário desligados */
   .aero-only { display: none !important; }

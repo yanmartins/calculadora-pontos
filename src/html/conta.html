@@ -50,15 +50,16 @@
   <div class="card page-back-bar" data-page="config">
     <button class="conta-back" onclick="screenBack()"><span class="ms" aria-hidden="true">arrow_back</span> Voltar</button>
   </div>
-  <section class="card" id="secConfig" data-page="config">
-    <header class="card-head">
+  <section class="card collapsible open" id="secConfig" data-page="config">
+    <header class="card-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleCard('secConfig')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secConfig');}">
       <span class="card-ico">
-        <span class="ms" aria-hidden="true">settings</span>
+        <span class="ms" aria-hidden="true">palette</span>
       </span>
       <div class="card-titles">
-        <h2>Prefer&ecirc;ncias</h2>
-        <p class="card-sub">Tema, notifica&ccedil;&otilde;es, exportar e importar</p>
+        <h2>Apar&ecirc;ncia</h2>
+        <p class="card-sub">Tema, cor, formato e anima&ccedil;&otilde;es</p>
       </div>
+      <span class="ms card-caret" aria-hidden="true">expand_more</span>
     </header>
     <div class="card-body">
       <div class="config-row">
@@ -141,9 +142,170 @@
         </div>
       </div>
       <div class="config-row">
-        <span class="config-label">Notifica&ccedil;&otilde;es de sa&iacute;da (5 min antes)</span>
+        <span class="config-label">Aba inicial<br><small class="config-hint">Qual aba abre junto com o app</small></span>
+        <select class="fps-sel" data-pref="abaInicial" aria-label="Aba inicial"><option value="hoje">Hoje</option><option value="banco">Banco</option><option value="calendario">Calend&aacute;rio</option><option value="espelho">Espelho</option></select>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Formato das horas<br><small class="config-hint">Como dura&ccedil;&otilde;es e saldos aparecem. Os campos continuam aceitando 8:10</small></span>
+        <select class="fps-sel" data-pref="fmtHoras" aria-label="Formato das horas"><option value="dp">8:10</option><option value="h">8h10</option><option value="dec">8,17h</option></select>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Segundos no rel&oacute;gio</span>
+        <button type="button" class="sw" role="switch" aria-checked="false" data-pref="segundos" aria-label="Segundos no rel&oacute;gio"><span class="sw-bola"></span></button>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Densidade<br><small class="config-hint">Compacta aproxima os cards e diminui os espa&ccedil;os</small></span>
+        <select class="fps-sel" data-pref="densidade" aria-label="Densidade"><option value="normal">Normal</option><option value="compacta">Compacta</option></select>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Anima&ccedil;&otilde;es<br><small class="config-hint">Reduzir desliga transi&ccedil;&otilde;es, gr&aacute;ficos animados e o movimento do cen&aacute;rio Aero</small></span>
+        <select class="fps-sel" data-pref="movimento" aria-label="Anima&ccedil;&otilde;es"><option value="sistema">Seguir o sistema</option><option value="reduzir">Reduzir</option></select>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Comemorar ao completar a jornada<br><small class="config-hint">Confete, uma vez por dia</small></span>
+        <button type="button" class="sw" role="switch" aria-checked="false" data-pref="confete" aria-label="Comemorar ao completar a jornada"><span class="sw-bola"></span></button>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Layout dos cards<br><small class="config-hint">Volta a ordem, a largura e os cards abertos ao padr&atilde;o</small></span>
+        <button class="btn-config" onclick="cfgRestauraLayout()">Restaurar</button>
+      </div>
+    </div>
+  </section>
+  <section class="card collapsible" id="secCfgJornada" data-page="config">
+    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgJornada')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgJornada');}">
+      <span class="card-ico">
+        <span class="ms" aria-hidden="true">work_history</span>
+      </span>
+      <div class="card-titles">
+        <h2>Jornada e regras</h2>
+        <p class="card-sub">Jornada, toler&acirc;ncia, per&iacute;odo e PLR</p>
+      </div>
+      <span class="ms card-caret" aria-hidden="true">expand_more</span>
+    </header>
+    <div class="card-body">
+      <p class="cfg-aviso"><span class="ms" aria-hidden="true">info</span><span>O saldo do &Iacute;carus continua valendo. Estas regras mudam s&oacute; as metas, a proje&ccedil;&atilde;o e as inconsist&ecirc;ncias calculadas aqui.</span></p>
+      <div class="config-row">
+        <span class="config-label">Jornada di&aacute;ria<br><small class="config-hint">Horas l&iacute;quidas por dia de trabalho</small></span>
+        <input type="text" class="cfg-inp" data-pref="jornada" data-tipo="dur" aria-label="Jornada di&aacute;ria" placeholder="8:00" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="config-row">
+        <span class="config-label">Toler&acirc;ncia (min)<br><small class="config-hint">Para mais ou para menos, vale a jornada inteira (CLT: 10 min)</small></span>
+        <input type="text" class="cfg-inp" data-pref="tol" data-tipo="min" aria-label="Toler&acirc;ncia em minutos" placeholder="10" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="config-row">
+        <span class="config-label">Limite di&aacute;rio<br><small class="config-hint">Jornada mais as horas extras permitidas (CLT: 2h)</small></span>
+        <input type="text" class="cfg-inp" data-pref="maxDia" data-tipo="dur" aria-label="Limite di&aacute;rio" placeholder="10:00" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="config-row">
+        <span class="config-label">Intervalo exigido acima de<br><small class="config-hint">At&eacute; essa dura&ccedil;&atilde;o o dia n&atilde;o precisa de intervalo</small></span>
+        <input type="text" class="cfg-inp" data-pref="almocoApos" data-tipo="dur" aria-label="Intervalo exigido acima de" placeholder="6:00" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="config-row">
+        <span class="config-label">Intervalo previsto (min)<br><small class="config-hint">Usado nas previs&otilde;es de sa&iacute;da at&eacute; voc&ecirc; bater a volta</small></span>
+        <input type="text" class="cfg-inp" data-pref="almocoPrev" data-tipo="min" aria-label="Intervalo previsto em minutos" placeholder="30" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="config-row">
+        <span class="config-label">In&iacute;cio do per&iacute;odo<br><small class="config-hint">Dia do m&ecirc;s em que o per&iacute;odo come&ccedil;a (1 a 28). Vai at&eacute; a v&eacute;spera no m&ecirc;s seguinte</small></span>
+        <input type="text" class="cfg-inp" data-pref="fechamento" data-tipo="dia" aria-label="Dia de in&iacute;cio do per&iacute;odo" placeholder="26" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="config-row cfg-row-wrap">
+        <span class="config-label">Dias de trabalho</span>
+        <div class="cfg-dias" role="group" aria-label="Dias de trabalho"><button type="button" class="cfg-dia" data-dia="1" aria-pressed="false" title="Segunda">S</button><button type="button" class="cfg-dia" data-dia="2" aria-pressed="false" title="Ter&ccedil;a">T</button><button type="button" class="cfg-dia" data-dia="3" aria-pressed="false" title="Quarta">Q</button><button type="button" class="cfg-dia" data-dia="4" aria-pressed="false" title="Quinta">Q</button><button type="button" class="cfg-dia" data-dia="5" aria-pressed="false" title="Sexta">S</button><button type="button" class="cfg-dia" data-dia="6" aria-pressed="false" title="S&aacute;bado">S</button><button type="button" class="cfg-dia" data-dia="0" aria-pressed="false" title="Domingo">D</button></div>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Limite negativo da PLR<br><small class="config-hint">Quanto o saldo pode ficar negativo sem perder a PLR</small></span>
+        <input type="text" class="cfg-inp" data-pref="plrLim" data-tipo="dur" aria-label="Limite negativo da PLR" placeholder="8:00" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="config-row">
+        <span class="config-label">Valores padr&atilde;o<br><small class="config-hint">CLT 40h: 8h por dia, &plusmn;10 min, limite 10h, per&iacute;odo do dia 26, seg a sex</small></span>
+        <button class="btn-config" onclick="cfgRegrasPadrao()">Restaurar</button>
+      </div>
+    </div>
+  </section>
+  <section class="card collapsible" id="secCfgNotif" data-page="config">
+    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgNotif')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgNotif');}">
+      <span class="card-ico">
+        <span class="ms" aria-hidden="true">notifications</span>
+      </span>
+      <div class="card-titles">
+        <h2>Notifica&ccedil;&otilde;es</h2>
+        <p class="card-sub">Avisos de sa&iacute;da, intervalo e entrada</p>
+      </div>
+      <span class="ms card-caret" aria-hidden="true">expand_more</span>
+    </header>
+    <div class="card-body">
+      <div class="config-row">
+        <span class="config-label">Notifica&ccedil;&otilde;es<br><small class="config-hint">O navegador pede permiss&atilde;o na primeira vez</small></span>
         <button class="btn-config" id="btnNotif" onclick="toggleNotifications()">Ativar</button>
       </div>
+      <div class="config-row">
+        <span class="config-label">Avisar antes da sa&iacute;da</span>
+        <select class="fps-sel" data-pref="notifAntes" data-num aria-label="Anteced&ecirc;ncia do aviso"><option value="0">Na hora</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option></select>
+      </div>
+      <div class="config-row cfg-row-wrap">
+        <span class="config-label">Metas que avisam</span>
+        <div class="cfg-metas" id="cfgNotifMetas"></div>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Fim do intervalo<br><small class="config-hint">Avisa quando a pausa chega ao intervalo previsto</small></span>
+        <button type="button" class="sw" role="switch" aria-checked="false" data-pref="notifAlmoco" aria-label="Avisar no fim do intervalo"><span class="sw-bola"></span></button>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Lembrete de entrada<br><small class="config-hint">Se n&atilde;o houver batida at&eacute; essa hora num dia de trabalho. Vazio = desligado</small></span>
+        <input type="time" class="cfg-inp" data-pref="notifEntrada" data-tipo="hora" aria-label="Hor&aacute;rio do lembrete de entrada">
+      </div>
+      <div class="config-row cfg-row-acoes">
+        <span class="config-label">Som</span>
+        <div class="cfg-acoes"><button type="button" class="sw" role="switch" aria-checked="false" data-pref="notifSom" aria-label="Tocar som nos avisos"><span class="sw-bola"></span></button><button class="btn-config" onclick="cfgTestaAviso()">Testar</button></div>
+      </div>
+    </div>
+  </section>
+  <section class="card collapsible" id="secCfgIcarus" data-page="config">
+    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgIcarus')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgIcarus');}">
+      <span class="card-ico">
+        <span class="ms" aria-hidden="true">cloud_sync</span>
+      </span>
+      <div class="card-titles">
+        <h2>&Iacute;carus e privacidade</h2>
+        <p class="card-sub">O que o app busca sozinho</p>
+      </div>
+      <span class="ms card-caret" aria-hidden="true">expand_more</span>
+    </header>
+    <div class="card-body">
+      <div class="config-row">
+        <span class="config-label">Sincronizar ao abrir<br><small class="config-hint">Busca batidas e saldo quando o app abre</small></span>
+        <button type="button" class="sw" role="switch" aria-checked="false" data-pref="syncAbrir" aria-label="Sincronizar ao abrir"><span class="sw-bola"></span></button>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Buscar abonos<br><small class="config-hint">Ao abrir o Calend&aacute;rio, consulta os atestados e abonos do per&iacute;odo</small></span>
+        <select class="fps-sel" data-pref="abonosAuto" data-num aria-label="Busca autom&aacute;tica de abonos"><option value="12">A cada 12h</option><option value="24">A cada 24h</option><option value="0">S&oacute; manual</option></select>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Aniversariantes da empresa<br><small class="config-hint">Desligado, o card some e o app n&atilde;o consulta datas de nascimento no &Iacute;carus</small></span>
+        <button type="button" class="sw" role="switch" aria-checked="false" data-pref="aniver" aria-label="Aniversariantes da empresa"><span class="sw-bola"></span></button>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Verificar atualiza&ccedil;&otilde;es sozinho<br><small class="config-hint">O bot&atilde;o em Sobre continua funcionando</small></span>
+        <button type="button" class="sw" role="switch" aria-checked="false" data-pref="updAuto" aria-label="Verificar atualiza&ccedil;&otilde;es automaticamente"><span class="sw-bola"></span></button>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Dados do &Iacute;carus salvos<br><small class="config-hint">Apaga espelho, abonos e aniversariantes guardados. O login continua</small></span>
+        <button class="btn-config" onclick="cfgLimpaCache()">Limpar</button>
+      </div>
+    </div>
+  </section>
+  <section class="card collapsible" id="secCfgDados" data-page="config">
+    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgDados')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgDados');}">
+      <span class="card-ico">
+        <span class="ms" aria-hidden="true">database</span>
+      </span>
+      <div class="card-titles">
+        <h2>Dados</h2>
+        <p class="card-sub">Exportar, importar e apagar</p>
+      </div>
+      <span class="ms card-caret" aria-hidden="true">expand_more</span>
+    </header>
+    <div class="card-body">
       <div class="config-row">
         <span class="config-label">Exportar e importar<br><small class="config-hint">Arquivo .json &mdash; voc&ecirc; escolhe o que entra</small></span>
         <div class="config-actions">
@@ -153,9 +315,30 @@
         </div>
       </div>
       <div class="config-row">
-        <span class="config-label">Vers&atilde;o<br><small class="config-hint" id="updVersao"></small></span>
-        <button class="btn-config" id="btnUpd" onclick="updVerificar('config')">Verificar atualiza&ccedil;&atilde;o</button>
+        <span class="config-label">Apagar tudo<br><small class="config-hint">Remove batidas, f&eacute;rias, metas, prefer&ecirc;ncias e o login deste dispositivo</small></span>
+        <button class="btn-config cfg-perigo" onclick="cfgApagaTudo()">Apagar</button>
       </div>
     </div>
   </section>
-
+  <section class="card collapsible" id="secCfgSobre" data-page="config">
+    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgSobre')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgSobre');}">
+      <span class="card-ico">
+        <span class="ms" aria-hidden="true">info</span>
+      </span>
+      <div class="card-titles">
+        <h2>Sobre</h2>
+        <p class="card-sub">Vers&atilde;o e novidades</p>
+      </div>
+      <span class="ms card-caret" aria-hidden="true">expand_more</span>
+    </header>
+    <div class="card-body">
+      <div class="config-row">
+        <span class="config-label">Vers&atilde;o<br><small class="config-hint" id="updVersao"></small></span>
+        <button class="btn-config" id="btnUpd" onclick="updVerificar('config')">Verificar atualiza&ccedil;&atilde;o</button>
+      </div>
+      <div class="cfg-novidades" id="cfgNovidades" hidden>
+        <span class="config-label">Novidades</span>
+        <ul class="upd-notas" id="cfgNotas"></ul>
+      </div>
+    </div>
+  </section>

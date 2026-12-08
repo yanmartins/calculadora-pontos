@@ -63,6 +63,7 @@
         return r.json();
       })
       .then(function (r) {
+        if (noConfig && window.cfgNovidades) cfgNovidades(r);
         if (!r || !(r.v > updVer.v)) { if (noConfig) updHint('Você está na versão mais recente (' + updData(updVer.v) + ')'); return; }
         if (noConfig) updHintPadrao();
         if (!manual && updDispensada === r.v) return;
@@ -118,5 +119,6 @@
       .catch(function (e) { updStatus('Não foi possível atualizar: ' + e.message, 'err'); $('updGo').disabled = false; });
   };
 
-  setTimeout(function () { updVerificar(false); }, 4000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) updVerificar(false); });
+  // automático só com Preferências → Ícarus → Verificar atualizações sozinho (o botão em Sobre sempre funciona)
+  setTimeout(function () { if (pref('updAuto')) updVerificar(false); }, 4000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && pref('updAuto')) updVerificar(false); });

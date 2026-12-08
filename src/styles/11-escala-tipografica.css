@@ -39,4 +39,5 @@
   .meta-add-hint, .icarus-status, .empty-hint, .board-empty { font-size: var(--tt-b-s); }
   /* >>> FIM DO TESTE DE TYPE SCALE <<< */
 
+  html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; } }

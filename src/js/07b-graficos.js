@@ -5,7 +5,7 @@
   // A animação de entrada é CSS (13-graficos.css): roda quando o elemento é criado ou volta a aparecer
   // (troca de aba = display:none → visível; card colapsado zera a animação e ela roda de novo ao abrir).
   var chRM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  function chReduced() { return !!(chRM && chRM.matches); }
+  function chReduced() { return movimentoReduzido(); }
   function chA(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
   function chN(n) { return Math.round(n * 100) / 100; }
   function chClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }

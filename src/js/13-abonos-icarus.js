@@ -72,10 +72,11 @@
     }).catch(function (e) { abonoStatus('Erro: ' + e.message, 'err'); })
       .finally(function () { abonoSyncing = false; });
   };
-  // automático ao abrir o Calendário: no máximo 1x a cada 12h por período
+  // automático ao abrir o Calendário: no máximo 1x a cada 12h (ou 24h) por período
   function abonoAutoSync() {
+    var h = pref('abonosAuto'); if (!h) return;   // Preferências → Ícarus: 12h, 24h ou só manual
     var st = null; try { st = JSON.parse(localStorage.getItem('icarus-abonos-sync')); } catch (e) {}
-    if (st && st.ini === toStr(period.inicio) && Date.now() - st.at < 12 * 3600 * 1000) return;
+    if (st && st.ini === toStr(period.inicio) && Date.now() - st.at < h * 3600 * 1000) return;
     abonoSync(false);
   }
 

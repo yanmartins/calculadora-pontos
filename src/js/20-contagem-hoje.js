@@ -47,7 +47,7 @@
     if (h) hh += chip(daysUntil(h.date), 'celebration', 'Feriado · ' + h.name + ' (' + fmtDateFull(h.date) + ')', 'cd-holiday');
     if (f) hh += chip(daysUntil(f.date), 'beach_access', (f.tipo === 'now' ? 'Férias até ' : 'Férias em ') + fmtDateFull(f.date), 'cd-ferias');
     // aniversariante mais próximo (até 30 dias); empatados no mesmo dia entram juntos na dica
-    var an = (aniver || []).map(function (a) { return { a: a, n: aniverDaysUntil(a.md) }; }).filter(function (x) { return x.n <= 30; });
+    var an = (pref('aniver') && aniver || []).map(function (a) { return { a: a, n: aniverDaysUntil(a.md) }; }).filter(function (x) { return x.n <= 30; });
     if (an.length) {
       var min = Math.min.apply(null, an.map(function (x) { return x.n; }));
       var quem = an.filter(function (x) { return x.n === min; }).map(function (x) { return x.a.nome.split(/\s+/)[0]; });

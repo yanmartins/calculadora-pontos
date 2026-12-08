@@ -87,6 +87,7 @@
   .sync-sweep.run::before { animation: sync-sweep-move .8s var(--md-sys-motion-easing-emphasized-decelerate) forwards; }
   @keyframes sync-sweep-move { from { transform: translateX(0); } to { transform: translateX(280%); } }
   @media (prefers-reduced-motion: reduce) { .sync-sweep { display: none; } }
+  .mov-reduzido .sync-sweep { display: none; }
 
   /* ===== JANELA EM SEGUNDO PLANO: loops decorativos param =====
      Animações infinitas mantêm a GPU desenhando a 60 fps o dia todo, mesmo com a janela

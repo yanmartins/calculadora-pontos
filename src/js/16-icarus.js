@@ -228,7 +228,7 @@
       }
     }
     if (prevRec) {
-      $('saldoIcarus').value = fmtSaldo(prevRec.saldoBanco);
+      $('saldoIcarus').value = fmtSaldoDp(prevRec.saldoBanco);
       saldoIcarusDate = prevDay;
       applied.push('saldo de ' + fmtDateBr(prevDay));
     }
@@ -258,7 +258,7 @@
     openScreen('bater');
   };
   window.headerSync = function () {
-    updVerificar(true); // o sync também confere se há versão nova do app
+    if (pref('updAuto')) updVerificar(true); // o sync também confere se há versão nova do app
     var cur = document.querySelector('.nav-item.active');
     if (cur && cur.getAttribute('data-page') === 'espelho') espelhoSync(true);
     else icarusSync();

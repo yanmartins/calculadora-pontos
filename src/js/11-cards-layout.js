@@ -12,7 +12,7 @@
     c.classList.toggle('open', abrir);
     var depois = c.getBoundingClientRect().height;
     if (!abrir) c.classList.add('fechando');
-    if (reduzCard.matches || !c.animate || Math.abs(depois - antes) < 2) { c.classList.remove('fechando'); void c.offsetHeight; c.classList.remove('sem-trans'); return; }
+    if (movimentoReduzido() || !c.animate || Math.abs(depois - antes) < 2) { c.classList.remove('fechando'); void c.offsetHeight; c.classList.remove('sem-trans'); return; }
     // a duração cresce com a distância (raiz: um card alto, como a Projeção, não pode abrir "voando", nem um baixo arrastar)
     var dist = Math.abs(depois - antes), dur = Math.min(900, 300 + Math.sqrt(dist) * 16) * (abrir ? 1 : .82);
     if (window.aeroPausa) aeroPausa(dur + 60);   // o cenário Aero espera: a CPU fica toda para o card

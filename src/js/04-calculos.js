@@ -8,23 +8,30 @@
     var n=parseFloat(s); if(isNaN(n)) return null; return Math.round(n*60);
   }
   function fmtTime(m) { if(m==null||isNaN(m)) return '--:--'; var mm=((m%1440)+1440)%1440; return String(Math.floor(mm/60)).padStart(2,'0')+':'+String(mm%60).padStart(2,'0'); }
-  function fmtDur(m) { var a=Math.abs(Math.round(m)); return Math.floor(a/60)+':'+String(a%60).padStart(2,'0'); }
+  // durações na tela seguem Preferências → Formato das horas (8:10, 8h10 ou 8,17h); campos editáveis usam sempre 8:10
+  function fmtDurDp(m) { var a=Math.abs(Math.round(m)); return Math.floor(a/60)+':'+String(a%60).padStart(2,'0'); }
+  function fmtDur(m) {
+    var f=pref('fmtHoras'), a=Math.abs(Math.round(m));
+    if(f==='h') return Math.floor(a/60)+'h'+String(a%60).padStart(2,'0');
+    if(f==='dec') return (a/60).toFixed(2).replace('.',',')+'h';
+    return fmtDurDp(a);
+  }
   function fmtSaldo(m) { return (m<0?'-':'+')+fmtDur(m); }
+  function fmtSaldoDp(m) { return (m<0?'-':'+')+fmtDurDp(m); }
   function parseSaldo(s) {
     if(!s||!s.trim()) return null;
     s=s.trim(); var neg=s.charAt(0)==='-'; var clean=s.replace(/^[+-]/,'');
-    var p=clean.split(':'); if(p.length!==2) return null;
+    var p=clean.replace(/h/i,':').split(':'); if(p.length!==2) return null;
     var t=(parseInt(p[0])||0)*60+(parseInt(p[1])||0);
     return neg?-t:t;
   }
   function fmtRem(mins) { if(mins<=0) return 'LIVRE'; var h=Math.floor(mins/60),m=mins%60; return h===0?m+'min':h+'h'+String(m).padStart(2,'0'); }
   function nowTimeStr() { var d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
-  var DEFAULT_LUNCH = 30; // estimativa usada nas previsões até o intervalo real ser batido
   // intervalos já fechados; enquanto não houver nenhum, vale a estimativa (ou o intervalo em curso, se maior)
   function plannedLunch() {
     var s=punchSummary(nowMins());
     if(s&&s.closedBreaks>0) return s.closedBreaks;
-    return Math.max(DEFAULT_LUNCH, s?s.breaks:0);
+    return Math.max(pref('almocoPrev'), s?s.breaks:0);
   }
 
   // ===== GETSTATE =====
@@ -65,12 +72,12 @@
     var zr = metaZerar(st);
     var out = getTargets().map(function (t) {
       if (t.saida != null) {   // meta por horário de saída: horas feitas até lá (sem o almoço, se a jornada passa de 6h)
-        var bruto = t.saida - st.entrada, liq = bruto - st.almoco, semAlm = liq <= LUNCH_MIN_WORK;
-        var feito = semAlm ? Math.min(bruto, LUNCH_MIN_WORK) : liq;
+        var bruto = t.saida - st.entrada, liq = bruto - st.almoco, semAlm = liq <= REGRA.almocoApos;
+        var feito = semAlm ? Math.min(bruto, REGRA.almocoApos) : liq;
         if (bruto <= 0) return null;
         return { id:t.id, label:t.label, desc:fmtHoras(Math.max(0, feito))+' feitas', color:t.color, mins:feito, exit:t.saida, custom:t.custom, noLunch:semAlm };
       }
-      var noLunch = t.mins <= LUNCH_MIN_WORK;
+      var noLunch = t.mins <= REGRA.almocoApos;
       return { id:t.id, label:t.label, desc:t.desc, color:t.color, mins:t.mins, exit:st.entrada+t.mins+(noLunch?0:st.almoco), custom:t.custom, noLunch:noLunch };
     }).filter(Boolean);
     // a saída do plano cai no horário de uma meta que já existe (ex.: Completo com "Priorizar 7:50"): marca a meta em vez de repetir a linha

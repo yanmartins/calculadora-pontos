@@ -2,19 +2,22 @@
   function toStr(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
   function fromStr(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); }
   function addDays(d, n) { var r = new Date(d); r.setDate(r.getDate()+n); return r; }
-  function isWeekend(d) { var day = d.getDay(); return day === 0 || day === 6; }
+  // "fim de semana" = dia que não é de trabalho (Preferências → Jornada; padrão seg–sex)
+  function isWeekend(d) { return pref('diasTrab').indexOf(d.getDay()) < 0; }
   function fmtDateBr(s) { var p = s.split('-'); return p[2]+'/'+p[1]; }
 
   // ===== PERIOD =====
+  // o período começa no dia de fechamento (padrão 26) e vai até a véspera dele no mês seguinte; com fechamento
+  // no dia 1, é o mês civil (o dia 0 do mês seguinte é o último dia do mês)
   function getCurrentPeriod() {
-    var t = new Date(), y = t.getFullYear(), m = t.getMonth(), d = t.getDate();
-    if (d >= 26) return { inicio: new Date(y,m,26), fim: new Date(y,m+1,25) };
-    return { inicio: new Date(y,m-1,26), fim: new Date(y,m,25) };
+    var t = new Date(), y = t.getFullYear(), m = t.getMonth(), d = t.getDate(), f = pref('fechamento');
+    if (d >= f) return { inicio: new Date(y,m,f), fim: new Date(y,m+1,f-1) };
+    return { inicio: new Date(y,m-1,f), fim: new Date(y,m,f-1) };
   }
-  // período deslocado n ciclos do atual (n negativo = passado); início dia 26, fim dia 25
+  // período deslocado n ciclos do atual (n negativo = passado)
   function periodByOffset(n) {
-    var c = getCurrentPeriod(), i = c.inicio, f = c.fim;
-    return { inicio: new Date(i.getFullYear(), i.getMonth()+n, 26), fim: new Date(f.getFullYear(), f.getMonth()+n, 25) };
+    var i = getCurrentPeriod().inicio, f = pref('fechamento');
+    return { inicio: new Date(i.getFullYear(), i.getMonth()+n, f), fim: new Date(i.getFullYear(), i.getMonth()+n+1, f-1) };
   }
 
   // ===== EASTER =====

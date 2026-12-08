@@ -8,7 +8,7 @@
       var mins = dy.t.map(parseTime);
       if (closed && n % 2 === 1) add(dy, 'Batidas &iacute;mpares (<b>' + n + '</b>) &mdash; falta uma marca&ccedil;&atilde;o', true);
       if (n >= 3 && mins[2] - mins[1] < 30) add(dy, 'Almo&ccedil;o de <b>' + fmtDur(mins[2] - mins[1]) + '</b> (m&iacute;nimo 0:30)');
-      if (closed && n === 2 && mins[1] - mins[0] > 360) add(dy, 'Jornada de <b>' + fmtDur(mins[1] - mins[0]) + '</b> sem intervalo');
+      if (closed && n === 2 && mins[1] - mins[0] > REGRA.almocoApos) add(dy, 'Jornada de <b>' + fmtDur(mins[1] - mins[0]) + '</b> sem intervalo');
       var trab = 0;
       for (var i = 1; i < n; i += 2) trab += mins[i] - mins[i - 1];
       var maxDia = REGRA.maxDia; // jornada + 2h extras (CLT art. 59): 10h
