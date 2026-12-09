@@ -119,6 +119,18 @@
             <label><input type="checkbox" data-cena="brilhos" checked onchange="toggleCenaAero('brilhos')"> Brilhos nos bot&otilde;es e gr&aacute;ficos</label>
           </div>
       </div>
+      <div class="config-row aero-only cena-row">
+        <span class="config-label">Quantidade<br><small class="config-hint">Quantos de cada elemento aparecem. &ldquo;Muito mais&rdquo; pesa mais no computador</small></span>
+        <button type="button" class="btn-config" onclick="qtdAeroPadrao()">Padr&atilde;o</button>
+        <div class="qtd-grid" role="group" aria-label="Quantidade de cada elemento">
+          <label class="qtd-item"><span>Bolhas</span><select class="fps-sel" data-qtd="bolhas" onchange="setQtdAero('bolhas', this.value)"><option value="0">Menos</option><option value="1">Normal</option><option value="2">Mais</option><option value="3">Muito mais</option></select></label>
+          <label class="qtd-item"><span>Peixes nas bolhas</span><select class="fps-sel" data-qtd="peixinhos" onchange="setQtdAero('peixinhos', this.value)"><option value="0">Menos</option><option value="1">Normal</option><option value="2">Mais</option><option value="3">Muito mais</option></select></label>
+          <label class="qtd-item"><span>Nuvens</span><select class="fps-sel" data-qtd="nuvens" onchange="setQtdAero('nuvens', this.value)"><option value="0">Menos</option><option value="1">Normal</option><option value="2">Mais</option><option value="3">Muito mais</option></select></label>
+          <label class="qtd-item"><span>Borboletas</span><select class="fps-sel" data-qtd="borboletas" onchange="setQtdAero('borboletas', this.value)"><option value="0">Menos</option><option value="1">Normal</option><option value="2">Mais</option><option value="3">Muito mais</option></select></label>
+          <label class="qtd-item"><span>Golfinhos</span><select class="fps-sel" data-qtd="golfinhos" onchange="setQtdAero('golfinhos', this.value)"><option value="0">Menos</option><option value="1">Normal</option><option value="2">Mais</option><option value="3">Muito mais</option></select></label>
+          <label class="qtd-item"><span>Part&iacute;culas de luz</span><select class="fps-sel" data-qtd="particulas" onchange="setQtdAero('particulas', this.value)"><option value="0">Menos</option><option value="1">Normal</option><option value="2">Mais</option><option value="3">Muito mais</option></select></label>
+        </div>
+      </div>
       <div class="config-row aero-only">
         <span class="config-label">Quadros por segundo<br><small class="config-hint">Fluidez do cen&aacute;rio (a tela tamb&eacute;m limita: num monitor de 60 Hz, o m&aacute;ximo &eacute; 60)</small></span>
         <select id="fpsSel" class="fps-sel" aria-label="Quadros por segundo" onchange="setFpsAero(this.value)">

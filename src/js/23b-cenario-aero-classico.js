@@ -35,6 +35,10 @@
       '<feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".85" k4="0"/></filter>';
     document.body.appendChild(defs);
     function el(cls) { var e = document.createElement('div'); e.className = cls; cena.appendChild(e); return e; }
+    // extras criados depois (Quantidade nas Preferências) entram logo após o último do mesmo tipo: a ordem das camadas fica
+    function elApos(cls, ref) { var e = document.createElement('div'); e.className = cls; ref.parentNode.insertBefore(e, ref.nextSibling); return e; }
+    // quantidade escolhida (00-tema.js): 0 menos, 1 normal, 2 mais, 3 muito mais
+    function qtd(k) { var v = (window.aeroQtd || {})[k]; return v >= 0 && v <= 3 ? v : 1; }
     function tr(e, x, y, sx, sy) { e.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)' + (sx != null ? ' scale(' + sx.toFixed(3) + ',' + (sy != null ? sy : sx).toFixed(3) + ')' : ''); }
 
     // camadas, de trás para frente
@@ -179,21 +183,42 @@
     // [altura na tela, largura base, velocidade, opacidade]: as menores e mais claras parecem mais longe e andam mais devagar
     // as nuvens: em WebGL, um canvas só (nesta altura das camadas); sem WebGL, cada uma é um elemento com imagens
     var GL = nuvensGL(cena), nuvLista = [];
-    var nuvens = [[.01, 380, 9, 1], [.12, 480, 7, 1], [.07, 250, 5, .85], [.18, 190, 4, .75], [-.03, 320, 8, .95]].map(function (n, i) {
-      var c = { e: null, y: n[0], tam: n[1], v: n[2], x: (i * .37 + .1) % 1, w: n[1], vez: 0, op: n[3] };
+    var NUV_BASE = [[.01, 380, 9, 1], [.12, 480, 7, 1], [.07, 250, 5, .85], [.18, 190, 4, .75], [-.03, 320, 8, .95]], NUV_QTD = [3, 5, 8, 12];
+    function nuvemParam(i) {   // as 5 de sempre; as extras espalhadas pela mesma faixa do céu
+      return i < NUV_BASE.length ? NUV_BASE[i] : [-.03 + (i * .618 % 1) * .23, 190 + ((i * .382 + .2) % 1) * 290, 4 + (i * 3) % 6, .75 + (i * .29 % 1) * .25];
+    }
+    var nuvens = [];
+    function criaNuvem(i) {
+      var n = nuvemParam(i), c = { e: null, y: n[0], tam: n[1], v: n[2], x: (i * .37 + .1) % 1, w: n[1], vez: 0, op: n[3], ativa: true };
       if (!GL) {
-        c.e = el('aeroc-nuvem'); c.cam = [document.createElement('i'), document.createElement('i')];
+        c.e = nuvens.length ? elApos('aeroc-nuvem', nuvens[nuvens.length - 1].e) : el('aeroc-nuvem'); c.cam = [document.createElement('i'), document.createElement('i')];
         c.cam.forEach(function (q) { c.e.appendChild(q); });
         c.e.style.opacity = n[3];
       }
-      formaNuvem(c); return c;
-    });
+      formaNuvem(c);
+      if (luzes) sombraNuvem(c, i);   // criada depois dos morros: já ganha a sombra
+      return c;
+    }
+    function ajustaNuvens() {
+      var q = NUV_QTD[qtd('nuvens')];
+      while (nuvens.length < q) nuvens.push(criaNuvem(nuvens.length));
+      nuvens.forEach(function (n, i) { n.ativa = i < q; if (n.e) n.e.style.display = n.ativa ? '' : 'none'; });
+    }
+    ajustaNuvens();
     var flares = [['f1', .35, 70], ['f2', .55, 26], ['f3', .8, 120], ['f4', 1.05, 44]].map(function (f) { return { e: el('aeroc-flare ' + f[0]), k: f[1], m: f[2] / 2 }; });
     // partículas de luz (bokeh) que sobem devagar perto do sol, acendendo e apagando
-    var bokeh = [34, 16, 26, 12, 42, 20, 30, 14, 22].slice(0, LEVE ? 6 : 9).map(function (d, i) {
-      var e = el('aeroc-bokeh'); e.style.width = e.style.height = d + 'px';
-      return { e: e, r: d / 2, idade: 0, vida: 1, x: 0, y: 0, vx: 0, vy: 0, nasce: i * 1.3 };
-    });
+    var BOK_D = [34, 16, 26, 12, 42, 20, 30, 14, 22], BOK_QTD = LEVE ? [4, 6, 10, 14] : [5, 9, 16, 24], bokeh = [];
+    function criaBokeh(i) {
+      var d = i < BOK_D.length ? BOK_D[i] : Math.round(BOK_D[i % BOK_D.length] * (.8 + (i * .47 % 1) * .5));
+      var e = bokeh.length ? elApos('aeroc-bokeh', bokeh[bokeh.length - 1].e) : el('aeroc-bokeh'); e.style.width = e.style.height = d + 'px';
+      return { e: e, r: d / 2, idade: 0, vida: 1, x: 0, y: 0, vx: 0, vy: 0, nasce: (i % BOK_D.length) * 1.3 + (i >= BOK_D.length ? .65 : 0), ativa: true };
+    }
+    function ajustaBokeh() {
+      var q = BOK_QTD[qtd('particulas')];
+      while (bokeh.length < q) bokeh.push(criaBokeh(bokeh.length));
+      bokeh.forEach(function (p, i) { p.ativa = i < q; if (!p.ativa) p.e.style.opacity = 0; });
+    }
+    ajustaBokeh();
     function renasce(p, W, H) {
       p.x = W * (.04 + Math.random() * .36); p.y = H * (.06 + Math.random() * .42);
       p.vx = 3 + Math.random() * 9; p.vy = -(6 + Math.random() * 12); p.idade = 0; p.vida = 6 + Math.random() * 7;
@@ -434,7 +459,7 @@
         if (!caudaAtras) cauda(p);
         parBaixo(p, 2, perto, .17, .5 + rema, .35, p.nad); parBaixo(p, 4, perto, .13, .35, .8, p.nad);
       }
-      return function passo(dt, sx, sy, forca) {
+      var passo = function (dt, sx, sy, forca) {
         if (sx != null) { LX = sx; LY = sy; LF = forca; }
         dt = Math.min(dt, .05);
         g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, d, d);
@@ -447,19 +472,42 @@
         superficie(); g.imageSmoothingEnabled = true; g.drawImage(agua, 0, 0, d, d);
         g.restore();
       };
+      passo.cv = cv;   // para tirar os peixes da bolha (Quantidade nas Preferências)
+      return passo;
     }
     // bolhas com água e peixinhos (índice em TAM → quantos peixes): só as maiores
+    // Quantidade: bolhas 5/9/16/24 (as extras repetem os tamanhos, variando); peixes por bolha conforme o nível
+    // (no "normal", 3+3+2 nas três maiores; em "mais" e "muito mais", toda bolha de 80 px ou mais ganha peixes)
     var COM_PEIXES = { 0: 3, 2: 3, 5: 2 };
-    var TAM = [150, 64, 120, 80, 40, 100, 56, 90, 30], RAIO_MOUSE = 140;
-    var bs = TAM.map(function (d, i) {
-      var e = el('aeroc-bubble'); e.style.width = e.style.height = d + 'px';
+    var TAM = [150, 64, 120, 80, 40, 100, 56, 90, 30], RAIO_MOUSE = 140, BOL_QTD = [5, 9, 16, 24];
+    function peixesQuer(i, d) {
+      var q = qtd('peixinhos'), base = COM_PEIXES[i] || 0;
+      if (q === 0) return i === 0 ? 2 : 0;
+      if (q === 1) return base;
+      if (d < 80) return 0;
+      return q === 2 ? (base ? base + 1 : 2) : (base ? base + 2 : 3);
+    }
+    var bs = [];
+    function criaBolha(i) {
+      var d = i < TAM.length ? TAM[i] : Math.round(TAM[i % TAM.length] * (.75 + (i * .61 % 1) * .5));
+      var e = bs.length ? elApos('aeroc-bubble', bs[bs.length - 1].e) : el('aeroc-bubble'); e.style.width = e.style.height = d + 'px';
       e.innerHTML = '<i class="bb-filme"></i><i class="bb-filme f2"></i><i class="bb-luz"></i>';
       e.children[0].style.animationDelay = e.children[1].style.animationDelay = (-i * 3.7) + 's';
       var ang = i * 2.39996, vel = 12 + (i * 7) % 16; // direções espalhadas (ângulo áureo), 12–27 px/s
-      if (COM_PEIXES[i]) e.className += ' agua';
-      return { e: e, luz: e.lastChild, peixes: COM_PEIXES[i] ? peixesNaBolha(e, d, COM_PEIXES[i]) : null, r: d / 2, x: ((i * 0.37 + 0.05) % 1) * innerWidth, y: ((i * 0.61 + 0.1) % 1) * innerHeight,
-        bvx: Math.cos(ang) * vel, bvy: Math.sin(ang) * vel, vx: 0, vy: 0, ph: i, sq: 0 };
-    });
+      return { e: e, luz: e.lastChild, peixes: null, nP: 0, d: d, r: d / 2, x: ((i * 0.37 + 0.05) % 1) * innerWidth, y: ((i * 0.61 + 0.1) % 1) * innerHeight,
+        bvx: Math.cos(ang) * vel, bvy: Math.sin(ang) * vel, vx: 0, vy: 0, ph: i, sq: 0, ativa: true };
+    }
+    function peixesAjusta(b, i) {   // refaz o aquário da bolha quando muda o número de peixes
+      var n = peixesQuer(i, b.d); if (n === b.nP) return;
+      if (b.peixes) b.peixes.cv.remove();
+      b.peixes = n ? peixesNaBolha(b.e, b.d, n) : null; b.nP = n; b.e.classList.toggle('agua', !!n);
+    }
+    function ajustaBolhas() {
+      var q = BOL_QTD[qtd('bolhas')];
+      while (bs.length < q) bs.push(criaBolha(bs.length));
+      bs.forEach(function (b, i) { b.ativa = i < q; b.e.style.display = b.ativa ? '' : 'none'; if (b.ativa) peixesAjusta(b, i); });
+    }
+    ajustaBolhas();
 
     // colinas: paisagem pintada uma vez (SVG estático, sem custo por quadro). O que se mexe é só a luz:
     // faixas de brisa correndo pela grama (como o vento num campo: o capim deita e brilha em ondas) e as
@@ -622,11 +670,12 @@
 
       // ---------- saltos
       var saltos = [], gotas = [], espera = 6 + Math.random() * 8, limpo = true;
+      document.addEventListener('aeroqtd', function (e) { if (e.detail === 'golfinhos') espera = Math.min(espera, 1.5); });   // mudou a quantidade: o próximo grupo já vem
       function sorteio(a, b) { return a + (b - a) * Math.random(); }
       var ESC = [.7, .85, 1], NEVOA = [.28, .12, 0];   // por nível: tamanho e névoa (o de trás parece mais longe)
       function novoGrupo(W) {   // sorteia nível, lado e ponto até achar um salto que saia e caia em crista à vista
         for (var tent = 0; tent < 16; tent++) {
-          var nv = niveis[Math.random() * niveis.length | 0], n = 1 + (Math.random() * 3 | 0), dir = Math.random() < .5 ? 1 : -1;
+          var qG = qtd('golfinhos'), nv = niveis[Math.random() * niveis.length | 0], n = (qG === 3 ? 2 : 1) + (Math.random() * (qG >= 2 ? 4 : 3) | 0), dir = Math.random() < .5 ? 1 : -1;
           var L = Math.max(90, Math.min(150, W * .09)) * ESC[nv], Ta = sorteio(.85, 1.05), vx = dir * L * sorteio(1.5, 2) / Ta;
           var x0 = sorteio(.04, .96) * W, xf = x0 + vx * Ta * 2, ok = true;
           for (var k = 0; k < n && ok; k++) { var xs = x0 - dir * k * L, xe = xs + vx * Ta * 2; ok = xs > 0 && xs < W && xe > 0 && xe < W; }
@@ -670,7 +719,7 @@
           medeCrista(W, H); cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + 'px'; cv.style.height = H + 'px';
         }
         espera -= dt;
-        if (espera <= 0 && !saltos.length) espera = novoGrupo(W) ? sorteio(14, 28) : .7;   // sem lugar à vista agora: tenta de novo logo
+        if (espera <= 0 && !saltos.length) espera = novoGrupo(W) ? sorteio(14, 28) * [2, 1, .5, .25][qtd('golfinhos')] : .7;   // Quantidade: intervalo entre grupos   // sem lugar à vista agora: tenta de novo logo
         // sem golfinho no ar o canvas sai de cena (display none): não fica uma camada de tela inteira vazia para a GPU juntar
         if (!saltos.length && !gotas.length) { if (!limpo) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); limpo = true; cv.style.display = 'none'; } return; }
         if (limpo) cv.style.display = '';
@@ -897,7 +946,8 @@
       function f(pai, cls) { var e = document.createElement('div'); e.className = cls; pai.appendChild(e); return e; }
       return { l: l, s: s, n: NIVEL[i], f: f, brisas: [0, 1, 2].map(function () { return { e: f(l, 'aeroc-brisa'), r: null }; }), sombras: [] };
     });
-    nuvens.forEach(function (n, k) { var L = luzes[[0, 1, 2, 1, 2][k % 5]]; L.sombras.push({ e: L.f(L.s, 'aeroc-sombra'), n: n }); });
+    function sombraNuvem(n, k) { var L = luzes[[0, 1, 2, 1, 2][k % 5]]; L.sombras.push({ e: L.f(L.s, 'aeroc-sombra'), n: n }); }
+    nuvens.forEach(sombraNuvem);
     pintaGramado(function (url) { colinas.style.backgroundImage = 'url("' + url + '")'; },
       function (mapas) { mapas.forEach(function (u, i) { luzes[i].l.style.webkitMaskImage = luzes[i].l.style.maskImage = 'url("' + u + '")'; }); });
     var golf;   // golfinhos: criados no primeiro quadro (o WebGL só nasce com o tema em uso); null = sem WebGL
@@ -921,6 +971,7 @@
         }
         // sombras das nuvens: o sol está no alto à esquerda, então caem à direita e embaixo de cada nuvem
         L.sombras.forEach(function (s) {
+          if (!s.n.ativa) { s.e.style.opacity = 0; return; }
           var nv = s.n, cx = nv.x * (W + nv.w + 30) - nv.w - 30 + nv.w * .5 + 140, sw = nv.w * 1.7 * n.lg, sh = (40 + nv.w * .12) * n.lg * n.lg;
           tr(s.e, cx - sw / 2, oy + n.yc * e - sh / 2 + nv.y * 60 * n.lg, sw / 100, sh / 100);
           s.e.style.opacity = n.a;
@@ -1273,6 +1324,7 @@
       });
       // nuvens: atravessam da esquerda para a direita e voltam pelo outro lado
       if (!sem.nuvens) nuvens.forEach(function (n) {
+        if (!n.ativa) return;
         var larg = n.w + 30; n.x += n.v * (1 + ventoEm(n.x * W) * .9) * dt / (W + larg); // some inteira à direita e reentra inteira pela esquerda
         if (n.x >= 1) { n.x -= 1; formaNuvem(n); }   // volta com outra forma
         else if (dt) evoluiNuvem(n, dt);              // e vai mudando de forma enquanto anda
@@ -1288,6 +1340,7 @@
       });
       // partículas de luz: sobem perto do sol acendendo e apagando
       if (!sem.particulas) bokeh.forEach(function (p) {
+        if (!p.ativa) return;
         if (p.nasce > 0) { p.nasce -= dt; if (p.nasce > 0 || !dt) { p.e.style.opacity = 0; return; } renasce(p, W, H); }
         p.idade += dt; if (p.idade >= p.vida) renasce(p, W, H);
         p.x += (p.vx + ventoEm(p.x) * 14) * dt; p.y += p.vy * dt;
@@ -1298,7 +1351,9 @@
       if (!sem.gotas) gotasPasso(dt);
       // borboletas (desligáveis nas Preferências: aí nem surgem)
       var semBorb = html.classList.contains('aero-sem-borboletas');
-      if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < 2 && !semBorb) novoBicho(W, H); proxBicho = 10 + Math.random() * 14; } }
+      // Quantidade: até 1/2/4/7 no ar ao mesmo tempo, surgindo mais vezes
+      var qB = qtd('borboletas');
+      if (dt) { proxBicho -= dt; if (proxBicho <= 0) { if (bichos.length < [1, 2, 4, 7][qB] && !semBorb) novoBicho(W, H); proxBicho = (10 + Math.random() * 14) / [.7, 1, 2, 3.5][qB]; } }
       if (semBorb && bichos.length) { bichos.forEach(tiraBicho); bichos.length = 0; }
       for (var k = bichos.length - 1; k >= 0; k--) {
         var c = bichos[k], ex = c.x - mx, ey = c.y - my, dd = Math.sqrt(ex * ex + ey * ey) || 1, abre, freq, alvoRot;
@@ -1402,7 +1457,8 @@
       }
       // bolhas
       for (var i = 0; i < (sem.bolhas ? 0 : bs.length); i++) {
-        var b = bs[i], dx = b.x - mx, dy = b.y - my, d = Math.sqrt(dx * dx + dy * dy) || 1, lim = b.r + RAIO_MOUSE;
+        var b = bs[i]; if (!b.ativa) continue;
+        var dx = b.x - mx, dy = b.y - my, d = Math.sqrt(dx * dx + dy * dy) || 1, lim = b.r + RAIO_MOUSE;
         if (d < lim) { var f = (1 - d / lim) * 1400; b.vx += dx / d * f * dt; b.vy += dy / d * f * dt; }
         b.vx += Math.max(0, ventoEm(b.x) - .5) * 90 * dt;   // rajada leva as bolhas (a brisa sozinha não)
         b.vx *= Math.pow(0.12, dt); b.vy *= Math.pow(0.12, dt); // o empurrão se dissipa e a deriva volta
@@ -1701,6 +1757,8 @@
       else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; clearInterval(shineT); }
       if (!on && aeroClassico()) quadro(0, 0); // parado, mas no lugar
     }
+    // Quantidade nas Preferências: cria ou esconde os extras na hora
+    document.addEventListener('aeroqtd', function () { ajustaNuvens(); ajustaBokeh(); ajustaBolhas(); if (!raf && aeroClassico()) quadro(0, 0); });
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-theme', 'data-aero', 'class'] });
     document.addEventListener('visibilitychange', sync);
     if (reduz.addEventListener) reduz.addEventListener('change', sync);

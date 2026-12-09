@@ -465,6 +465,10 @@
   /* aberta, a lista entra na própria linha, logo abaixo (o card corta o que passa da borda) */
   .config-row.cena-row { flex-wrap: wrap; row-gap: 10px; }
   .cena-lista[hidden] { display: none !important; }
+  .qtd-grid { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(230px, calc((100% - 32px) / 3)), 1fr)); gap: 6px 16px; }
+  .qtd-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--text); min-width: 0; }
+  .qtd-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qtd-item .fps-sel { flex: none; }
   .cena-lista { flex: 1 0 100%; padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 8px; border-radius: 12px;
     background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-hover); }
   .cena-lista label { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--text); }

@@ -85,6 +85,27 @@
   };
   (function () { var v = null; try { v = localStorage.getItem('calc-aero-fps'); } catch (e) {} if (v) window.aeroFps = Math.max(10, Math.min(200, Number(v) || 200));
     document.addEventListener('DOMContentLoaded', function () { var s = $('fpsSel'); if (s) s.value = String(window.aeroFps); }); })();
+  // ===== AERO: quantidade de cada elemento (0 menos, 1 normal, 2 mais, 3 muito mais) =====
+  // window.aeroQtd é lido pelo cenário (23b), que cria ou esconde os extras na hora, ao receber o evento 'aeroqtd'.
+  // Em calc-aero-qtd só ficam os que não são "normal".
+  var QTD = ['bolhas', 'peixinhos', 'nuvens', 'borboletas', 'golfinhos', 'particulas'];
+  window.aeroQtd = {};
+  (function () {
+    var o = {}; try { o = JSON.parse(localStorage.getItem('calc-aero-qtd') || '{}') || {}; } catch (e) {}
+    QTD.forEach(function (k) { var v = Math.round(Number(o[k])); window.aeroQtd[k] = v >= 0 && v <= 3 ? v : 1; });
+  })();
+  function qtdUi() {
+    document.querySelectorAll('select[data-qtd]').forEach(function (s) { s.value = String(window.aeroQtd[s.getAttribute('data-qtd')]); });
+  }
+  window.setQtdAero = function (k, v) {
+    if (QTD.indexOf(k) < 0) return;
+    v = Math.round(Number(v)); window.aeroQtd[k] = v >= 0 && v <= 3 ? v : 1;
+    var o = {}; QTD.forEach(function (q) { if (window.aeroQtd[q] !== 1) o[q] = window.aeroQtd[q]; });
+    try { if (Object.keys(o).length) localStorage.setItem('calc-aero-qtd', JSON.stringify(o)); else localStorage.removeItem('calc-aero-qtd'); } catch (e) {}
+    qtdUi(); document.dispatchEvent(new CustomEvent('aeroqtd', { detail: k }));
+  };
+  window.qtdAeroPadrao = function () { QTD.forEach(function (k) { if (window.aeroQtd[k] !== 1) window.setQtdAero(k, 1); }); };
+  document.addEventListener('DOMContentLoaded', qtdUi);
   // só valem nomes conhecidos (sobras de versões antigas, como "agua" e "peixes", são ignoradas)
   function cenaOff() { var v = ''; try { v = localStorage.getItem('calc-aero-cena-off') || ''; } catch (e) {} return v ? v.split(',').filter(function (k) { return CENA.indexOf(k) >= 0; }) : []; }
   window.toggleCenaAero = function (k) {
