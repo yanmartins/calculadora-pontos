@@ -51,10 +51,10 @@
       else if(abInt[ds]) tipo='abono';
       else tipo=ds<todayStr?'work':'rest';
       if(tipo!=='wkd') cont[tipo]=(cont[tipo]||0)+1;
-      var parc=abonos.some(function(a){return a.tipo==='parcial'&&a.date===ds;});
+      var abE=abonoEmpresa(ds), parc=!!abE||abonos.some(function(a){return a.tipo==='parcial'&&a.date===ds;});
       var num=d.getDate()===1||i===0?d.getDate()+' <small>'+meses[d.getMonth()]+'</small>':d.getDate();
       var tip=['dom','seg','ter','qua','qui','sex','s\u00e1b'][d.getDay()]+' '+fmtDateBr(ds)+' &middot; <b>'+(tipo==='wkd'?'Fim de semana':CAL_TIPOS[tipo].l)+'</b>'+
-        (info?'<small>'+chA(info)+'</small>':'')+(parc?'<small>abono parcial de horas</small>':'')+(ds===todayStr?'<small>hoje</small>':'');
+        (info?'<small>'+chA(info)+'</small>':'')+(abE?'<small>'+chA(abE.nome)+': abono de '+fmtDur(abE.minutos)+', sem hora extra</small>':parc?'<small>abono parcial de horas</small>':'')+(ds===todayStr?'<small>hoje</small>':'');
       html+='<span class="cal-day t-'+tipo+(ds===todayStr?' today':'')+(parc?' parc':'')+'" style="--i:'+i+'" data-cht="'+chA(tip)+'">'+num+'</span>';
       d=addDays(d,1); i++;
     }
@@ -201,8 +201,9 @@
     var worked=st.worked,lunch=st.breaks;
     trabEl.textContent=fmtDur(worked);
     // 8h cumpridas: celebração discreta, uma vez por dia
-    if(worked>=480){ try{ var tk=toStr(new Date()); if(localStorage.getItem('calc-celebrated')!==tk){ localStorage.setItem('calc-celebrated',tk); celebrate(); } }catch(e2){} }
-    var restante=Math.max(0,480-worked);
+    var jh=regraDia(toStr(new Date())).jornada;   // 8h, ou menos num dia de abono da empresa
+    if(worked>=jh){ try{ var tk=toStr(new Date()); if(localStorage.getItem('calc-celebrated')!==tk){ localStorage.setItem('calc-celebrated',tk); celebrate(); } }catch(e2){} }
+    var restante=Math.max(0,jh-worked);
     restEl.textContent=fmtDur(restante);
     restEl.className='dash-tile-val'+(restante<=0?' positive':'');
     intEl.textContent=fmtDur(lunch);
@@ -215,17 +216,17 @@
   // no card de metas). O conjunto é dimensionado só pelos anéis visíveis: o principal encolhe quando surge um novo.
   // Os círculos são reaproveitados entre renders, então avanço, anel novo e reescala animam pelo CSS.
   function dayRingSet(st,worked) {
-    var host=$('dayRingSvg'), j=480, done=worked>=j, now=nowMins();
+    var host=$('dayRingSvg'), j=regraDia(toStr(new Date())).jornada, done=worked>=j, now=nowMins();
     $('dayRing').classList.toggle('done',done);
-    var lbl=done?(worked>j?'+'+fmtDur(worked-j)+' extra':'8h cumpridas'):j-worked<=30?'faltam '+fmtDur(j-worked):Math.floor(worked/j*100)+'% de 8:00';
+    var lbl=done?(worked>j?'+'+fmtDur(worked-j)+' extra':fmtHoras(j)+' cumpridas'):j-worked<=30?'faltam '+fmtDur(j-worked):Math.floor(worked/j*100)+'% de '+fmtDur(j);
     if($('dayRingLbl').textContent!==lbl) $('dayRingLbl').textContent=lbl;
-    var aria='Trabalhado '+fmtDur(worked)+' de 8:00';
+    var aria='Trabalhado '+fmtDur(worked)+' de '+fmtDur(j);
     if($('dayRing').getAttribute('aria-label')!==aria) $('dayRing').setAttribute('aria-label',aria);
     var cTip='<b>Trabalhado hoje: '+fmtDur(worked)+'</b><small>Horas l&iacute;quidas, sem os intervalos &middot; '+lbl+'</small>', cEl=$('dayRingCentro');
     if(cEl&&cEl.getAttribute('data-cht')!==cTip) cEl.setAttribute('data-cht',cTip);
 
     // volta inteira do anel = a jornada de 8h (saída = entrada + 8h + almoço); as metas que saem depois dela viram anéis
-    var ex=calcExits(st), okr=st.entrada!=null?{exit:st.entrada+480+st.almoco}:null, outer=[];
+    var ex=calcExits(st), okr=st.entrada!=null?{exit:st.entrada+j+(j<=LUNCH_MIN_WORK?0:st.almoco)}:null, outer=[];
     if(okr) ex.forEach(function(e){ if(e.exit>okr.exit) outer.push(e); });
     outer.sort(function(a,b){ return a.exit-b.exit; });
     // só entram os anéis já liberados (meta anterior atingida); o tamanho do conjunto acompanha

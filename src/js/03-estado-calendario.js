@@ -64,7 +64,9 @@
         else {
           var abonoParc = null;
           abonos.forEach(function(a){ if(a.tipo==='parcial'&&a.date===ds) abonoParc=a; });
-          if(abonoParc) { abonoMinutos+=abonoParc.minutos; if(ds>corteSaldo) abonoPend+=abonoParc.minutos; }
+          // abono da empresa: a Projeção já reduz a jornada do dia (regraDia), então não entra no saldo pendente
+          if(abonoEmpresa(ds)) abonoMinutos+=abonoEmpresa(ds).minutos;
+          else if(abonoParc) { abonoMinutos+=abonoParc.minutos; if(ds>corteSaldo) abonoPend+=abonoParc.minutos; }
           if (ds < todayStr) diasTrab++; else diasRest++;
         }
       } else if(!isWeekend(d) && abonoInt[ds]) {

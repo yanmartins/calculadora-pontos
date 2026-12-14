@@ -106,9 +106,11 @@
       var entrada=(hoje&&entradaHoje!=null&&ov.entrada==null)?entradaHoje:(ov.entrada!=null?ov.entrada:entradaDef);
       var almoco=ov.almoco!=null?ov.almoco:(hoje?almocoHoje:almocoDef);
       // teto do dia: a saída máxima e o limite legal de 2h extras (10h na jornada de 8h)
-      var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,REGRA.maxDia));
+      var rd2=regraDia(ds);   // dia de abono da empresa: jornada menor e teto sem hora extra
+      if(rd2.abono&&rd2.jornada<=LUNCH_MIN_WORK&&ov.almoco==null) almoco=0;   // meia jornada não exige intervalo
+      var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,rd2.maxDia));
       var saidaLock=ov.saida!=null?ov.saida:null;
-      var expected=weekend?0:480; // meta líquida: 8h/dia; FDS não tem meta
+      var expected=weekend?0:rd2.jornada; // meta líquida: 8h/dia (menos no abono da empresa); FDS não tem meta
       return {date:ds,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
     }
     var dayConfigs=days.map(dayConfig);
