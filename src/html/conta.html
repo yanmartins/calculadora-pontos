@@ -63,16 +63,27 @@
     </header>
     <div class="card-body">
       <div class="config-row">
-        <span class="config-label">Tema</span>
-        <div class="theme-switcher">
-          <button class="theme-btn" data-theme-val="light" title="Claro" onclick="setTheme('light')">
-            <span class="ms" aria-hidden="true">light_mode</span>
+        <span class="config-label">Estilo</span>
+        <div class="theme-switcher" role="group" aria-label="Estilo">
+          <button class="theme-btn" data-estilo-val="material" aria-pressed="false" onclick="setEstilo('material')">
+            <span class="ms" aria-hidden="true">palette</span> Material
           </button>
-          <button class="theme-btn active" data-theme-val="dark" title="Escuro" onclick="setTheme('dark')">
-            <span class="ms" aria-hidden="true">dark_mode</span>
+          <button class="theme-btn" data-estilo-val="aero" aria-pressed="false" onclick="setEstilo('aero')">
+            <span class="ms" aria-hidden="true">cloud</span> Frutiger Aero
           </button>
-          <button class="theme-btn" data-theme-val="aero" title="Frutiger Aero" onclick="setTheme('aero')">
-            <span class="ms" aria-hidden="true">cloud</span>
+        </div>
+      </div>
+      <div class="config-row">
+        <span class="config-label">Modo</span>
+        <div class="theme-switcher" role="group" aria-label="Modo">
+          <button class="theme-btn" data-modo-val="claro" title="Claro" aria-pressed="false" onclick="setModo('claro')">
+            <span class="ms" aria-hidden="true">light_mode</span> Claro
+          </button>
+          <button class="theme-btn" data-modo-val="escuro" title="Escuro" aria-pressed="false" onclick="setModo('escuro')">
+            <span class="ms" aria-hidden="true">dark_mode</span> Escuro
+          </button>
+          <button class="theme-btn" data-modo-val="sistema" title="Seguir o sistema" aria-pressed="false" onclick="setModo('sistema')">
+            <span class="ms" aria-hidden="true">contrast</span> Sistema
           </button>
         </div>
       </div>

@@ -1,21 +1,48 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ===== THEME =====
-  // O tema Aero é o clássico: data-theme="aero" mais data-aero="classico" (os seletores de
-  // 17-tema-aero-classico.css e o cenário 23b dependem dos dois). "aero-classico", de versões
-  // anteriores, vira "aero".
+  // Duas escolhas independentes: o ESTILO (material ou aero) e o MODO (claro, escuro ou seguir o sistema).
+  // No <html>: data-theme = light/dark no Material e "aero" no Aero (mais data-aero="classico": os seletores de
+  // 17-tema-aero-classico.css e o cenário 23b dependem dos dois); data-modo = claro/escuro nos dois estilos
+  // (o Aero escuro, em 17b-tema-aero-noite.css, usa [data-theme="aero"][data-modo="escuro"]).
+  // Guardados em calc-estilo e calc-modo. calc-theme é o formato antigo (light/dark/aero/contrast): se aparecer
+  // (primeira abertura depois da atualização ou backup antigo importado), é convertido e apagado.
+  var tema = { estilo: 'material', modo: 'escuro' };
+  var mqEscuro = null; try { mqEscuro = matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
+  function modoEfetivo() { return tema.modo === 'sistema' ? (mqEscuro && !mqEscuro.matches ? 'claro' : 'escuro') : tema.modo; }
+  function temaUi() {
+    document.querySelectorAll('[data-estilo-val]').forEach(function (b) {
+      var on = b.getAttribute('data-estilo-val') === tema.estilo; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+    });
+    document.querySelectorAll('[data-modo-val]').forEach(function (b) {
+      var on = b.getAttribute('data-modo-val') === tema.modo; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+    });
+  }
+  function aplicaTema() {
+    var h = document.documentElement, m = modoEfetivo();
+    h.setAttribute('data-modo', m);
+    if (tema.estilo === 'aero') { h.setAttribute('data-theme', 'aero'); h.setAttribute('data-aero', 'classico'); }
+    else { h.setAttribute('data-theme', m === 'claro' ? 'light' : 'dark'); h.removeAttribute('data-aero'); }
+    temaUi(); syncThemeColor();
+  }
+  function salvaTema() {
+    try { localStorage.setItem('calc-estilo', tema.estilo); localStorage.setItem('calc-modo', tema.modo); localStorage.removeItem('calc-theme'); } catch (e) {}
+  }
+  window.setEstilo = function (e) { tema.estilo = e === 'aero' ? 'aero' : 'material'; salvaTema(); aplicaTema(); };
+  window.setModo = function (m) { tema.modo = ['claro', 'escuro', 'sistema'].indexOf(m) >= 0 ? m : 'escuro'; salvaTema(); aplicaTema(); };
+  // formato antigo (ainda aceito): light, dark, aero, contrast
   window.setTheme = function (t) {
     if (t === 'aero-classico') t = 'aero';
     if (t === 'contrast') { t = 'dark'; setContraste(true); }   // o antigo tema "alto contraste" vira escuro + alto contraste
-    document.documentElement.setAttribute('data-theme', t);
-    if (t === 'aero') document.documentElement.setAttribute('data-aero', 'classico');
-    else document.documentElement.removeAttribute('data-aero');
-    document.querySelectorAll('.theme-btn').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-theme-val') === t);
-    });
-    try { localStorage.setItem('calc-theme', t); } catch (e) {}
-    syncThemeColor();
+    if (t === 'aero') { tema.estilo = 'aero'; tema.modo = 'claro'; }   // o Aero antigo era sempre claro
+    else { tema.estilo = 'material'; tema.modo = t === 'light' ? 'claro' : 'escuro'; }   // temas easter egg antigos caem no escuro
+    salvaTema(); aplicaTema();
   };
+  if (mqEscuro) {
+    var mudouSistema = function () { if (tema.modo === 'sistema') aplicaTema(); };
+    if (mqEscuro.addEventListener) mqEscuro.addEventListener('change', mudouSistema); else if (mqEscuro.addListener) mqEscuro.addListener(mudouSistema);
+  }
+  document.addEventListener('DOMContentLoaded', temaUi);
   // ===== ALTO CONTRASTE: configuração que vale para qualquer tema (classe alto-contraste no <html>, 18-alto-contraste.css)
   window.setContraste = function (on) {
     on = !!on;
@@ -145,9 +172,14 @@
     document.addEventListener('DOMContentLoaded', function () { vidroUi(v); });
   })();
   (function () {
-    var VALID = ['light', 'dark', 'contrast', 'aero', 'aero-classico'], s;   // aero-classico (antigo) vira aero
-    try { s = localStorage.getItem('calc-theme'); } catch (e) {}
-    setTheme(VALID.indexOf(s) >= 0 ? s : 'dark'); // temas easter egg antigos caem no dark
+    var antigo = null, e = null, m = null;
+    try { antigo = localStorage.getItem('calc-theme'); e = localStorage.getItem('calc-estilo'); m = localStorage.getItem('calc-modo'); } catch (x) {}
+    if (antigo !== null) setTheme(antigo);   // converte o formato antigo e apaga calc-theme
+    else {
+      tema.estilo = e === 'aero' ? 'aero' : 'material';
+      tema.modo = ['claro', 'escuro', 'sistema'].indexOf(m) >= 0 ? m : 'escuro';
+      aplicaTema();
+    }
     var a; try { a = localStorage.getItem('calc-accent'); } catch (e) {}
     setAccent(a);
   })();

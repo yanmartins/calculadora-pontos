@@ -51,3 +51,10 @@
 
   /* 5) foco do teclado */
   html.alto-contraste :focus-visible { outline: 3px solid var(--hc-borda) !important; outline-offset: 2px !important; box-shadow: 0 0 0 6px var(--hc-halo) !important; }
+
+  /* Aero escuro: halo preto, texto e bordas brancos (como o Material escuro) e barras do topo e da nav opacas no escuro */
+  html.alto-contraste[data-theme="aero"][data-modo="escuro"] { --hc-halo: #000; --hc-inv: #fff; --hc-borda: #fff; }
+  html.alto-contraste[data-theme="aero"][data-modo="escuro"], html.alto-contraste[data-theme="aero"][data-modo="escuro"] .card-grid > .card { --text: #fff !important; }
+  html.alto-contraste[class][class][class][data-theme="aero"][data-modo="escuro"] .ms {
+    filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000) !important; }
+  html.alto-contraste[class][class][class][data-theme="aero"][data-modo="escuro"] :is(.hdr-bubble, .bottom-nav) { background: oklch(0.2 calc(0.04 * var(--aeroc-c)) var(--aeroc-h)) !important; }

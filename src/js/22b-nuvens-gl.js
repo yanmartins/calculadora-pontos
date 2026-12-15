@@ -10,7 +10,7 @@
   // retângulo (um quad), com até MAX_GOMOS gomos. Sem WebGL, nuvensGL devolve null e o cenário usa imagens paradas.
   function nuvensGL(pai) {
     var ESCALA = .6, MAX_GOMOS = 16;
-    var cv = document.createElement('canvas'); cv.style.cssText = 'width:100%;height:100%';
+    var cv = document.createElement('canvas'); cv.className = 'aeroc-nuvens-gl'; cv.style.cssText = 'width:100%;height:100%';
     var gl = null;
     try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); } catch (e) {}
     if (!gl) return null;
