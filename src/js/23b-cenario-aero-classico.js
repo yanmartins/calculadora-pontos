@@ -931,6 +931,37 @@
         }
         g.restore();
       }); });
+      // profundidade: quanto mais longe (morro de trás e alto de cada encosta), mais desfocado o capim. O desfoque não
+      // é uniforme: manchas de ruído fractal (como o das nuvens) deixam uns trechos mais nítidos e outros mais apagados,
+      // como névoa leve sobre o campo. Feito uma vez: três cópias desfocadas e, para cada ponto, a mistura entre elas
+      // (em alfa pré-multiplicado, para a crista do fundo esfumar contra o céu sem franja escura)
+      var RB = [.8, 1.7, 3.2], bl = [], fim, oW = out.width, oH = out.height;
+      var DIST = [.18, -.02, -.35];   // longe -> perto, por morro
+      fila.push(function () {
+        var c = document.createElement('canvas'); c.width = oW; c.height = oH;
+        var cc = c.getContext('2d', { willReadFrequently: true }); cc.filter = 'blur(1px)';
+        if (cc.filter !== 'blur(1px)') return;   // navegador sem filtro no canvas: fica o gramado nítido
+        RB.forEach(function (r) { cc.clearRect(0, 0, oW, oH); cc.filter = 'blur(' + (r * S).toFixed(2) + 'px)'; cc.drawImage(out, 0, 0); bl.push(cc.getImageData(0, 0, oW, oH).data); });
+        fim = g.getImageData(0, 0, oW, oH);
+      });
+      for (var r0 = 0; r0 < oH; r0 += 60) fila.push((function (r0) { return function () {
+        if (!fim) return;
+        var d = fim.data, L = [d, bl[0], bl[1], bl[2]];
+        for (var yy = r0; yy < Math.min(oH, r0 + 60); yy++) {
+          var Y = yy / S;
+          for (var xx = 0; xx < oW; xx++) {
+            var X = xx / S, i = morroEm(X, Y);
+            var u = Math.max(0, Math.min(1, (Y - 130) / 270)), dist = 1 - u + DIST[i];
+            dist *= Math.max(0, .1 + 1.9 * (fbm(X / 300 + sd, Y / 60 + 3.7, 3) - .5) + .75);   // manchas de névoa
+            var v = Math.max(0, Math.min(2.999, dist * 3)); if (v < .04) continue;
+            var k = Math.floor(v), f = v - k, A = L[k], B = L[k + 1], o = (yy * oW + xx) * 4;
+            var aa = A[o + 3] * (1 - f), ab = B[o + 3] * f, al = aa + ab;
+            if (al < .5) { d[o + 3] = 0; continue; }
+            d[o] = (A[o] * aa + B[o] * ab) / al; d[o + 1] = (A[o + 1] * aa + B[o + 1] * ab) / al; d[o + 2] = (A[o + 2] * aa + B[o + 2] * ab) / al; d[o + 3] = al;
+          }
+        }
+      }; })(r0));
+      fila.push(function () { if (fim) g.putImageData(fim, 0, 0); bl = fim = null; });
       fila.push(function () { out.toBlob(function (b) { if (b) pronto(URL.createObjectURL(b)); }); });
       (function anda() { var f = fila.shift(); if (!f) return; f(); setTimeout(anda, 0); })();
     }
@@ -949,6 +980,29 @@
     });
     function sombraNuvem(n, k) { var L = luzes[[0, 1, 2, 1, 2][k % 5]]; L.sombras.push({ e: L.f(L.s, 'aeroc-sombra'), n: n }); }
     nuvens.forEach(sombraNuvem);
+    // nuvens do horizonte: na parte mais baixa do céu, logo acima dos morros e ATRÁS deles (mesma camada das outras
+    // nuvens). Longe, então menores, mais claras e mais lentas; a base some atrás da crista do morro do fundo.
+    // Mesma nuvem das de cima (forma, gás e luz), sem sombra no morro. Quantas: segue a quantidade de nuvens.
+    // [quanto a base desce atrás da crista (fração da altura da nuvem), largura base, velocidade, opacidade]
+    var HOR_BASE = [[.3, 300, 2.2, .9], [.4, 380, 1.6, .85], [.25, 230, 2.8, .8], [.35, 330, 1.9, .88], [.3, 260, 2.4, .82]], HOR_QTD = [1, 3, 4, 5];
+    var horizonte = [];
+    function criaHorizonte(i) {
+      var n = HOR_BASE[i % HOR_BASE.length], c = { e: null, desce: n[0], tam: n[1], v: n[2], x: (i * .41 + .17) % 1, w: n[1], vez: 0, op: n[3], ativa: true };
+      if (!GL) {   // sem WebGL: elemento logo depois da última nuvem do céu (antes dos morros, então fica atrás deles)
+        var ref = horizonte.length ? horizonte[horizonte.length - 1].e : nuvens[nuvens.length - 1].e;
+        c.e = elApos('aeroc-nuvem', ref); c.cam = [document.createElement('i'), document.createElement('i')];
+        c.cam.forEach(function (q) { c.e.appendChild(q); });
+        c.e.style.opacity = n[3];
+      }
+      formaNuvem(c);
+      return c;
+    }
+    function ajustaHorizonte() {
+      var q = HOR_QTD[qtd('nuvens')];
+      while (horizonte.length < q) horizonte.push(criaHorizonte(horizonte.length));
+      horizonte.forEach(function (n, i) { n.ativa = i < q; if (n.e) n.e.style.display = n.ativa ? '' : 'none'; });
+    }
+    ajustaHorizonte();
     pintaGramado(function (url) { colinas.style.backgroundImage = 'url("' + url + '")'; },
       function (mapas) { mapas.forEach(function (u, i) { luzes[i].l.style.webkitMaskImage = luzes[i].l.style.maskImage = 'url("' + u + '")'; }); });
     var golf;   // golfinhos: criados no primeiro quadro (o WebGL só nasce com o tema em uso); null = sem WebGL
@@ -1333,6 +1387,19 @@
         if (!GL) { tr(n.e, nx, ny); return; }
         nuvLista.push({ x: nx, y: ny, w: s.w, h: s.h, k: s.k, base: s.base, seed: s.seed, t: s.ct, op: n.op, gomos: gomosAgora(s) });
       });
+      // nuvens do horizonte: o mesmo caminho, mais devagar, com a base atrás da crista do morro do fundo
+      if (!sem.nuvens) {
+        var hc = alturaFixa(colinas) || H * .34, he = Math.max(W / 1600, hc / 400), crista = H - 400 * he + 190 * he;   // crista do morro do fundo (desenho 1600x400, em média a 190 do topo)
+        horizonte.forEach(function (n) {
+          if (!n.ativa) return;
+          var larg = n.w + 30; n.x += n.v * (1 + ventoEm(n.x * W) * .9) * dt / (W + larg);
+          if (n.x >= 1) { n.x -= 1; formaNuvem(n); }
+          else if (dt) evoluiNuvem(n, dt);
+          var s = n.s, nx = n.x * (W + n.w + 30) - n.w - 30, ny = crista - s.h * (1 - n.desce) + Math.sin(t * .15 + n.x * 9) * 2;
+          if (!GL) { tr(n.e, nx, ny); return; }
+          nuvLista.push({ x: nx, y: ny, w: s.w, h: s.h, k: s.k, base: s.base, seed: s.seed, t: s.ct, op: n.op, gomos: gomosAgora(s) });
+        });
+      }
       if (GL) { GL.desenha(nuvLista, W, H); nuvLista.length = 0; }
       // faixas de luz: deslizam e ondulam de leve
       if (!sem.aurora) fitas.forEach(function (f) {
@@ -1759,7 +1826,7 @@
       if (!on && aeroClassico()) quadro(0, 0); // parado, mas no lugar
     }
     // Quantidade nas Preferências: cria ou esconde os extras na hora
-    document.addEventListener('aeroqtd', function () { ajustaNuvens(); ajustaBokeh(); ajustaBolhas(); if (!raf && aeroClassico()) quadro(0, 0); });
+    document.addEventListener('aeroqtd', function () { ajustaNuvens(); ajustaHorizonte(); ajustaBokeh(); ajustaBolhas(); if (!raf && aeroClassico()) quadro(0, 0); });
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-theme', 'data-aero', 'class'] });
     document.addEventListener('visibilitychange', sync);
     if (reduz.addEventListener) reduz.addEventListener('change', sync);
