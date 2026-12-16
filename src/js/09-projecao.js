@@ -95,7 +95,7 @@
     var saldoPos=bank.saldoPos;
     var entradaDef=parseTime($('projEntrada').value)||480;
     var saidaMaxMins=parseTime($('projSaidaMax').value)||1080;
-    var almocoDef=parseInt($('projAlmoco').value)||60;
+    var almocoDef=parseInt($('projAlmoco').value,10); almocoDef=isNaN(almocoDef)?60:Math.max(0,Math.min(180,almocoDef));   // 0 = sem almoço
     var todayStr=toStr(new Date()),entradaHoje=firstPunch();
     var almocoHoje=plannedLunch();
     function dayConfig(rd){
@@ -106,9 +106,12 @@
       var entrada=(hoje&&entradaHoje!=null&&ov.entrada==null)?entradaHoje:(ov.entrada!=null?ov.entrada:entradaDef);
       var almoco=ov.almoco!=null?ov.almoco:(hoje?almocoHoje:almocoDef);
       // teto do dia: a saída máxima e o limite legal de 2h extras (10h na jornada de 8h)
-      var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,REGRA.maxDia));
+      var rd2=regraDia(ds);   // dia de abono da empresa: jornada menor e teto sem hora extra
+      if(rd2.abono&&rd2.jornada<=REGRA.almocoApos&&ov.almoco==null) almoco=0;   // meia jornada não exige intervalo
+      // sem almoço o dia só pode ter até 6h (CLT art. 71: acima disso o intervalo é obrigatório)
+      var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,rd2.maxDia,almoco>0?Infinity:REGRA.almocoApos));
       var saidaLock=ov.saida!=null?ov.saida:null;
-      var expected=weekend?0:REGRA.jornada; // meta líquida: 8h/dia; FDS não tem meta
+      var expected=weekend?0:rd2.jornada; // meta líquida: jornada/dia (menos no abono da empresa); FDS não tem meta
       return {date:ds,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
     }
     var dayConfigs=days.map(dayConfig);
@@ -215,6 +218,7 @@
         }
       }
       var tolTxt=!dc.falta&&!dc.weekend&&vale!==work?' <small class="proj-tol" title="Dentro da toler\u00e2ncia de '+pref('tol')+' min: conta como '+fmtDur(REGRA.jornada)+'">= '+fmtDur(REGRA.jornada)+'</small>':'';
+      if(!dc.falta&&!weekendOff&&dc.almoco===0&&work>REGRA.almocoApos) tolTxt+=' <small class="proj-tol negative" title="Acima de '+fmtDur(REGRA.almocoApos)+' o intervalo &eacute; obrigat&oacute;rio (CLT art. 71)">sem almo&ccedil;o: m&aacute;x. '+fmtDur(REGRA.almocoApos)+'</small>';
       html+='<td class="esp-td-num">'+(dc.falta?'\u2014':(weekendOff?'folga':(work>0&&dc.weekend?'+'+fmtDur(work)+' HE':fmtDur(work))))+tolTxt+'</td>';
       html+='<td class="esp-td-num '+(runningSaldo<0?'negative':'positive')+'">'+fmtSaldo(Math.round(runningSaldo))+'</td>';
       var pt={v:Math.round(runningSaldo),d:dc.date,t:dayName+' '+fmtDateBr(dc.date).slice(0,5)+' &middot; '+(dc.falta?'falta':(weekendOff?'folga':'sa&iacute;da <b>'+fmtTime(saida)+'</b>'))+
@@ -263,7 +267,10 @@
     if(projRendering)return;
     if(!projOverrides[date])projOverrides[date]={};
     if(field==='entrada')projOverrides[date].entrada=parseTime(value);
-    else if(field==='almoco')projOverrides[date].almoco=parseInt(value)||60;
+    else if(field==='almoco'){   // 0 vale (sem almoço); vazio volta ao padrão da Projeção
+      var a=parseInt(value,10);
+      if(isNaN(a)) delete projOverrides[date].almoco; else projOverrides[date].almoco=Math.max(0,Math.min(180,a));
+    }
     else if(field==='saida')projOverrides[date].saida=parseTime(value);
     renderProjection(); save();
   };

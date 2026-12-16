@@ -11,8 +11,9 @@
       if (closed && n === 2 && mins[1] - mins[0] > REGRA.almocoApos) add(dy, 'Jornada de <b>' + fmtDur(mins[1] - mins[0]) + '</b> sem intervalo');
       var trab = 0;
       for (var i = 1; i < n; i += 2) trab += mins[i] - mins[i - 1];
-      var maxDia = REGRA.maxDia; // jornada + 2h extras (CLT art. 59): 10h
-      if (trab > maxDia) add(dy, 'Jornada de <b>' + fmtDur(trab) + '</b> (acima de ' + fmtDur(maxDia) + ')');
+      var rdE = regraDia(dy.d), maxDia = REGRA.maxDia; // jornada + 2h extras (CLT art. 59): 10h
+      if (rdE.abono && closed && trab > rdE.maxDia + 10) add(dy, rdE.abono.nome + ': <b>' + fmtDur(trab) + '</b> trabalhadas, mas o dia n&atilde;o tem hora extra (o que passa de ' + fmtDur(rdE.maxDia) + ' s&oacute; reduz o abono)');
+      else if (trab > maxDia) add(dy, 'Jornada de <b>' + fmtDur(trab) + '</b> (acima de ' + fmtDur(maxDia) + ')');
     });
     // interjornada: dias consecutivos (lista vem do mais recente para o mais antigo)
     for (var k = 0; k < days.length - 1; k++) {
