@@ -9,9 +9,10 @@
   // minimizada/escondida, para. Com "reduzir movimento", tudo fica parado no lugar.
   (function () {
     var html = document.documentElement, reduz = window.matchMedia('(prefers-reduced-motion: reduce)'), LEVE = !!window.aeroLeve;
-    // pausa curta do cenário enquanto um card abre/fecha ou a aba troca: a CPU fica toda para a interface
+    // pausa curta do cenário enquanto um card abre/fecha ou a aba troca: a CPU fica toda para a interface.
+    // Só no modo leve (celular / economia de dados); no PC o cenário segue animando nas transições
     var pausaAte = 0;
-    window.aeroPausa = function (ms) { pausaAte = Math.max(pausaAte, performance.now() + ms); };
+    window.aeroPausa = function (ms) { if (LEVE) pausaAte = Math.max(pausaAte, performance.now() + ms); };
     // altura de elementos fixos do cenário (morros): guardada e atualizada só quando muda (ResizeObserver).
     // Ler offsetHeight a cada quadro forçava um layout no meio da animação dos cards
     var roAlt = window.ResizeObserver ? new ResizeObserver(function (es) { es.forEach(function (e) { e.target.__alt = e.target.offsetHeight; }); }) : null;
