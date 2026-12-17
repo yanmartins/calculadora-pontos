@@ -1,4 +1,22 @@
-  // inconsistências: almoço curto, batidas ímpares, jornada sem intervalo/excessiva, interjornada curta, falta
+  // diferença entre o que as batidas somam e o que o Ícarus contou (normais + extras), em minutos; 0 se não dá para comparar
+  // (dia aberto, batidas ímpares, abono/atestado, falta ou abono da empresa: nesses o Ícarus soma minutos que não são batida).
+  // Fim de semana só acusa quando o Ícarus contou a menos (no DSR a hora extra pode entrar em dobro).
+  function espIcarusDiff(dy) {
+    var n = dy.t.length; if (!n || n % 2 || dy.d >= toStr(new Date()) || dy.ab || dy.falta || regraDia(dy.d).abono) return 0;
+    var mins = dy.t.map(parseTime), trab = 0;
+    for (var i = 1; i < n; i += 2) trab += mins[i] - mins[i - 1];
+    var diff = trab - ((dy.w || 0) + (dy.e || 0)), tol = Math.max(10, REGRA.tolMax - REGRA.jornada), dow = fromStr(dy.d).getDay();
+    if (Math.abs(diff) <= tol || ((dow === 0 || dow === 6) && diff < 0)) return 0;
+    return diff;
+  }
+  // quanto o Ícarus deixou de contar no período atual (só dias até "ate", se dado): { min, n }
+  function icarusFalta(ate) {
+    var r = { min: 0, n: 0 };
+    if (!espelho || !espelho.days || espelho.ini !== toStr(getCurrentPeriod().inicio)) return r;
+    espelho.days.forEach(function (dy) { if (ate && dy.d > ate) return; var df = espIcarusDiff(dy); if (df > 0) { r.min += df; r.n++; } });
+    return r;
+  }
+  // inconsistências: Ícarus calculou diferente das batidas, almoço curto, batidas ímpares, jornada sem intervalo/excessiva, interjornada curta, falta
   function espelhoIssues(days) {
     var todayStr = toStr(new Date()), out = [];
     function add(dy, txt, err) { out.push({ d: dy.d, dw: dy.dw, txt: txt, err: !!err }); }
@@ -11,6 +29,9 @@
       if (closed && n === 2 && mins[1] - mins[0] > 360) add(dy, 'Jornada de <b>' + fmtDur(mins[1] - mins[0]) + '</b> sem intervalo');
       var trab = 0;
       for (var i = 1; i < n; i += 2) trab += mins[i] - mins[i - 1];
+      var dIc = espIcarusDiff(dy);
+      if (dIc) add(dy, '&Iacute;carus contou <b>' + fmtDur((dy.w || 0) + (dy.e || 0)) + '</b>, mas as batidas somam <b>' + fmtDur(trab) + '</b> &mdash; ' +
+        (dIc > 0 ? '<b>' + fmtDur(dIc) + '</b> a menos no saldo; pe&ccedil;a ajuste ao RH' : '<b>' + fmtDur(-dIc) + '</b> a mais no saldo'), true);
       var rdE = regraDia(dy.d), maxDia = REGRA.maxDia; // jornada + 2h extras (CLT art. 59): 10h
       if (rdE.abono && closed && trab > rdE.maxDia + 10) add(dy, rdE.abono.nome + ': <b>' + fmtDur(trab) + '</b> trabalhadas, mas o dia n&atilde;o tem hora extra (o que passa de ' + fmtDur(rdE.maxDia) + ' s&oacute; reduz o abono)');
       else if (trab > maxDia) add(dy, 'Jornada de <b>' + fmtDur(trab) + '</b> (acima de ' + fmtDur(maxDia) + ')');
@@ -49,10 +70,13 @@
     chCount(mEl);
     renderEspelhoCharts(days, m);
     var issues = espelhoIssues(days), byDay = {};
+    var icFalta = 0, icDias = 0;
+    days.forEach(function (dy) { var df = espIcarusDiff(dy); if (df > 0) { icFalta += df; icDias++; } });
     issues.forEach(function (it) { (byDay[it.d] = byDay[it.d] || []).push(it); });
     setHTML($('espelhoIssues'), !issues.length
       ? '<div class="esp-issues-ok"><span class="ms" aria-hidden="true">check_circle</span>Nenhuma inconsist&ecirc;ncia no per&iacute;odo</div>'
       : '<div class="esp-issues-head"><span class="ms" aria-hidden="true">warning</span>Inconsist&ecirc;ncias <span class="esp-issues-count">' + issues.length + '</span></div>' +
+        (icFalta > 0 ? '<div class="esp-ic-alerta" role="alert"><span class="ms" aria-hidden="true">warning</span><span>O &Iacute;carus deixou de contar <b>' + fmtDur(icFalta) + '</b> neste per&iacute;odo (' + icDias + ' dia' + (icDias > 1 ? 's' : '') + '). O saldo dele est&aacute; menor do que as suas batidas: confira e pe&ccedil;a ajuste ao RH.</span></div>' : '') +
         '<ul class="esp-issue-list">' + issues.map(function (it) {
           return '<li class="esp-issue' + (it.err ? ' err' : '') + '"><span class="esp-issue-dia">' + fmtDateBr(it.d) + ' <small>' + (it.dw || '') + '</small></span><span class="esp-issue-txt">' + it.txt + '</span></li>';
         }).join('') + '</ul>');
@@ -76,8 +100,11 @@
       }
       var showNums = dy.t.length > 0;
       var he = dy.e || 0, trabTot = dy.w + he;
-      var trabCell = showNums && dy.w
-        ? '<span class="esp-trab' + (he > 0 ? ' esp-has-he' : '') + '"' + (he > 0 ? ' title="' + fmtDur(dy.w) + ' + ' + fmtDur(he) + ' HE"' : '') + '>' + fmtDur(trabTot) + '</span>'
+      var dIcT = espIcarusDiff(dy);
+      var trabCell = showNums && (dy.w || dIcT)
+        ? '<span class="esp-trab' + (he > 0 ? ' esp-has-he' : '') + (dIcT ? ' esp-ic-dif' : '') + '"' +
+          (dIcT ? ' title="\u00cdcarus: ' + fmtDur(trabTot) + ' \u00b7 batidas: ' + fmtDur(trabTot + dIcT) + '"' : he > 0 ? ' title="' + fmtDur(dy.w) + ' + ' + fmtDur(he) + ' HE"' : '') + '>' +
+          fmtDur(trabTot) + (dIcT ? ' <small>(' + fmtDur(trabTot + dIcT) + ')</small>' : '') + '</span>'
         : '\u2014';
       html += '<tr' + cls + '>' +
         '<td class="esp-td-dia">' + fmtDateBr(dy.d) + ' <small>' + (dy.dw || '') + '</small>' + espWarn(byDay[dy.d]) + espAbono(dy.abn) + '</td>' +
