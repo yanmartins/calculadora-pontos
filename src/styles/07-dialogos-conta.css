@@ -111,3 +111,8 @@
   .ferias-slot-btn:hover { background: var(--raised); }
   .ferias-slot-datas { flex: 1; font-size: .82rem; font-family: var(--mono); color: var(--text-2); }
   #projDlg .ms.dialog-ico { display: flex; }
+  /* erro de cálculo do Ícarus: chip vermelho piscando na bolha do topo */
+  .hdr-cd-chip.cd-icerro { background: var(--red); color: #fff; animation: icerroPisca 1.1s ease-in-out infinite; }
+  html[data-theme="dark"] .hdr-cd-chip.cd-icerro { color: #690005; }
+  @keyframes icerroPisca { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 60%, transparent); } 50% { opacity: .45; box-shadow: 0 0 0 6px transparent; } }
+  @media (prefers-reduced-motion: reduce) { .hdr-cd-chip.cd-icerro { animation-duration: 2.4s; } }

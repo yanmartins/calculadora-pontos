@@ -723,3 +723,5 @@
   [data-theme="aero"][data-aero="classico"] .sw[aria-checked="true"] { background: linear-gradient(180deg, oklch(0.55 calc(0.15 * var(--aeroc-c)) var(--aeroc-h)), oklch(0.72 calc(0.13 * var(--aeroc-c)) var(--aeroc-h))); }
   [data-theme="aero"][data-aero="classico"] .sw[aria-checked="mixed"] { background: linear-gradient(180deg, oklch(0.66 calc(0.08 * var(--aeroc-c)) var(--aeroc-h)), oklch(0.82 calc(0.07 * var(--aeroc-c)) var(--aeroc-h))); }
   [data-theme="aero"][data-aero="classico"] .sw-bola { background: radial-gradient(circle at 35% 30%, #fff 30%, oklch(0.9 calc(0.03 * var(--aeroc-c)) var(--aeroc-h))); box-shadow: 0 1px 3px rgba(0,0,0,.4), inset 0 -1px 2px rgba(0,0,0,.12); }
+  html:root[data-theme="aero"][data-aero="classico"] .hdr-cd-chip.cd-icerro { --cc: #e0352b; color: #fff !important; text-shadow: 0 1px 1px rgba(100,0,0,.6);
+    background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 50%, rgba(255,255,255,0) 51%), linear-gradient(180deg, #f2665c, #c8231a) !important; }

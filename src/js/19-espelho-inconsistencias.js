@@ -115,6 +115,7 @@
     });
     html += '</tbody></table></div>';
     setHTML(lEl, html);
+    renderHojeCountdown();   // alerta do Ícarus na bolha do topo
     function espAbono(list) {
       if (!list || !list.length) return '';
       var tip = list.map(function (a) { return a.m + ' \u00b7 ' + (a.min ? fmtDur(a.min) : 'dia todo'); }).join(' \u2022 ');
