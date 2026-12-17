@@ -187,6 +187,14 @@
     sEl.classList.toggle('positive',sv!=null&&sv>=0); sEl.classList.toggle('negative',sv!=null&&sv<0);
     var sub=st.abonoPend?'+'+fmtDur(st.abonoPend)+' de abonos':'';
     if($('dashBancoSub').textContent!==sub) $('dashBancoSub').textContent=sub;
+    // campo já corrigido: o rótulo mostra o saldo como está no Ícarus
+    var icF=saldoIcarusOrig!=null?icarusFalta(saldoIcarusDate):{min:0}, cEl=$('dashBancoCerto');
+    cEl.hidden=!icF.min;
+    if(icF.min){
+      var cTxt='\u00cdcarus '+fmtSaldo(saldoIcarusOrig), cTip='O \u00cdcarus mostra '+fmtSaldo(saldoIcarusOrig)+', mas deixou de contar '+fmtDur(icF.min)+' ('+icF.n+' dia'+(icF.n>1?'s':'')+'). O valor acima j\u00e1 inclui essas horas. Veja no Espelho e pe\u00e7a ajuste ao RH.';
+      if(cEl.textContent!==cTxt) cEl.textContent=cTxt;
+      if(cEl.title!==cTip){ cEl.title=cTip; cEl.setAttribute('aria-label',cTip); }
+    }
     var velho=saldoDefasado(), vEl=$('dashBancoVelho'), vTip=velho?'Saldo de '+fmtDateBr(saldoIcarusDate)+': h\u00e1 dias \u00fateis mais recentes. Sincronize com o \u00cdcarus.':'';
     vEl.hidden=!velho; if(vEl.title!==vTip){ vEl.title=vTip; vEl.setAttribute('aria-label',vTip); }
 

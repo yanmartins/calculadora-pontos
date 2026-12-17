@@ -16,6 +16,13 @@
     espelho.days.forEach(function (dy) { if (ate && dy.d > ate) return; var df = espIcarusDiff(dy); if (df > 0) { r.min += df; r.n++; } });
     return r;
   }
+  // saldo do campo = saldo cru do Ícarus + o que ele deixou de contar; reaplica quando o espelho muda (ex.: o RH corrigiu)
+  function saldoCertoAplica() {
+    var el = $('saldoIcarus');
+    if (saldoIcarusOrig == null || !el || document.activeElement === el) return;
+    var v = fmtSaldo(saldoIcarusOrig + icarusFalta(saldoIcarusDate).min);
+    if (el.value !== v) { el.value = v; if (window.renderProjection) setTimeout(renderProjection, 0); }
+  }
   // inconsistências: Ícarus calculou diferente das batidas, almoço curto, batidas ímpares, jornada sem intervalo/excessiva, interjornada curta, falta
   function espelhoIssues(days) {
     var todayStr = toStr(new Date()), out = [];
@@ -115,7 +122,7 @@
     });
     html += '</tbody></table></div>';
     setHTML(lEl, html);
-    renderHojeCountdown();   // alerta do Ícarus na bolha do topo
+    render();   // alerta do Ícarus na bolha do topo e saldo certo no Panorama
     function espAbono(list) {
       if (!list || !list.length) return '';
       var tip = list.map(function (a) { return a.m + ' \u00b7 ' + (a.min ? fmtDur(a.min) : 'dia todo'); }).join(' \u2022 ');
