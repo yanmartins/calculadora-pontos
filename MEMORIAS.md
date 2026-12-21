@@ -1,0 +1,134 @@
+# Memórias do projeto — Calculadora de Pontos
+
+Contexto acumulado do desenvolvimento: decisões, regras de negócio, integrações e combinados. É a referência para
+quem (pessoa ou IA) for mexer no projeto. Sem dados pessoais, tokens ou dados reais de ponto.
+
+## O que é
+
+App pessoal para acompanhar o ponto: batidas do dia, metas de saída, banco de horas, projeção para zerar o saldo,
+calendário do período (feriados, abonos, férias, atestados) e o espelho do Ícarus (sistema de ponto da empresa).
+
+## Entrega e build
+
+- Desde 2026-11-19 a entrega é **um único HTML**: `npm run build` gera `dist/calculadora-pontos.html`, que abre por
+  `file://`. PWA (manifest + service worker) foi removido; o app desregistra o SW antigo. Não reintroduzir arquivos
+  extras na entrega.
+- Fonte em `src/`:
+  - `src/html/`: parciais;
+  - `src/js/`: fatias de um mesmo escopo, concatenadas **em ordem alfabética** dentro de uma IIFE (por isso o prefixo
+    numérico: `00-tema.js`, `01-regras.js`…). Funções declaradas são visíveis entre arquivos;
+  - `src/styles/`: importados em ordem alfabética.
+- `extras/abrir-app.*` servem o `dist/` em `localhost:8000` (os dados antigos ficam nessa origem; não mudar a porta) e
+  abrem uma janela de app. Em `file://` não há notificações.
+- Ícones: Material Symbols reduzido à lista de `src/fonts/icones.txt` → ícone novo precisa entrar lá e rodar
+  `npm run fonts`. No tema Aero, os ícones viram desenhos estilo XP (`22-icones-xp.js`, `npm run icons-xp`).
+- `npm run mock`: servidor que imita a API do Ícarus para testes.
+
+## Atualização automática e publicação
+
+- **Push na `master` publica**: o workflow `Publicar` (`.github/workflows/publicar.yml`) builda e envia ao GitHub
+  Pages; o app consulta `versao.json` e oferece a atualização. Por isso, só fazer push na master quando for para todos
+  receberem.
+- A versão é o horário do último commit (`git log -1 --format=%ct`). As notas do diálogo "Nova versão disponível" são
+  os **títulos dos commits** (sem merges) mais novos que a versão de quem abre, até 8. Escrever títulos pensando em
+  quem usa o app.
+- Ao atualizar, o HTML novo fica no IndexedDB (`calc-app`) e o loader do `<head>` o usa se for mais novo que o próprio
+  arquivo (`?original` ignora a cópia). Um dist local com versão mais antiga que a cópia salva não aparece: é preciso
+  commit novo (ou ajustar o carimbo de versão do dist só para teste local).
+
+## Regras de jornada (por data)
+
+- Até 30/11/2026: jornada 8h48 com abono de 48 min/dia; tolerância 8h38–8h58.
+- **Desde 01/12/2026: 40h semanais** → jornada 8h, hora extra a partir de 8h, tolerância ±10 min (7h50–8h10 vale 8h),
+  limite diário 10h (2h extras, CLT art. 59). Regras dependem da data do dia (`regra(ds)` / `regraDia(ds)`).
+- Período do banco: dia 26 a 25. O saldo final do dia 25 vai para a folha (positivo = hora extra paga, negativo = falta).
+- Limite de saldo negativo da PLR assumido em −1 jornada (−8h).
+- Sem almoço o dia vai até 6h (intervalo obrigatório acima disso, CLT art. 71).
+- Abonos da empresa (`ABONOS_EMPRESA` em `01-regras.js`): 18/12/2026 festa de fim de ano, 4h abonadas e sem hora
+  extra no dia. Abono de Natal por ano (24/12 em 2026; padrão 26/12).
+- Como o Ícarus conta (confirmado com o RH em 12/2026):
+  - HE1 = até 2h extras; HE2 = o que passa de 2h (acima de 10h no dia) — entra no banco **1 para 1**; é só um
+    marcador de que o limite legal foi ultrapassado;
+  - HE3 = trabalho no DSR (sábado/domingo) — entra **em dobro**;
+  - a tolerância vale para o dia com abono: trabalhado + abono dentro de 7h50–8h10 conta 8h (ex.: 3h54 + abono de
+    4h → dia completo, saldo sobe 4h06).
+- **O saldo do Ícarus é a fonte da verdade**; as regras locais servem para projeções, metas e inconsistências.
+
+## Integração com o Ícarus
+
+- API em `https://backendicarus.pontoicarus.com.br`, chamada direto do navegador (CORS liberado). Spec Swagger em
+  `/v2/api-docs`.
+- Login: `POST /usuario/logar` → JWT; header `Authorization: Bearer <token>`. Token em `localStorage['icarus-auth']`
+  (a senha não é guardada).
+- Batidas e saldo: `POST /ponto/consultarRegistrosPonto` (`idColaborador`, `dataInicio`, `dataFim`) → por dia:
+  batidas, `saldoBanco` (acumulado), minutos normais/extras/faltantes, marca de abono/ajuste.
+- Abonos/atestados só com GET: `GET /solicitacao/buscarAjustesPorData/{id}/{data}` (data no formato `Oct 21 2026`) e
+  `GET /abonoPonto/{idAjusteAbono}` (traz o motivo).
+- Aniversariantes: `POST /pessoa/pesquisa/{page}` (paginação fixa em 10). Há opção para desligar (LGPD).
+- **Bater ponto** existe (`POST /ponto/bater`), mas não está na API pública: foi implementado e **revertido a pedido**.
+  Não reintroduzir sem pedido explícito. O botão do app só abre o site do Ícarus.
+- Nunca usar credenciais reais em testes automatizados; testar com dados sintéticos ou com o mock.
+
+## Funcionalidades que conferem o Ícarus
+
+- **Ícarus calculou diferente das batidas** (`espIcarusDiff` em `19-espelho-inconsistencias.js`): compara a soma das
+  batidas com normais + extras do Ícarus em dias fechados (ignora tolerância, batidas ímpares, abono, falta e dias de
+  abono da empresa; no fim de semana só acusa quando contou a menos). Mostra inconsistência no Espelho, chip vermelho
+  piscando na bolha do topo e corrige o saldo do card Banco.
+- **Abono ainda não lançado pelo RH** (`abonoNaoLancado`): para abonos (do usuário e da empresa) em dias que já estão
+  no saldo, se o espelho não tem marca de abono e ainda há faltante, soma o que o saldo vai subir.
+- **Card Banco** = saldo do Ícarus + correções acima; a pílula "Ícarus −X:XX" mostra o valor original. Digitar o saldo
+  à mão desliga a correção (`saldoIcarusOrig = null`).
+
+## Design
+
+- Base em **Material Design 3 Expressive** (desde 2026-07): esquemas gerados com `@material/material-color-utilities`
+  (semente teal `#2DD4BF`), superfícies tonais sem borda, cantos grandes, numerais grandes, nav com indicador pill.
+  Verde/vermelho reservados para o sinal do saldo.
+- Gráficos próprios em SVG (`07b-graficos.js`), sem biblioteca; o usuário gosta de ver os gráficos enchendo (animar,
+  não aparecer pronto).
+- Testar sempre em ~1900px, ~900px e ~390px. ≥1200px os cards `.lg-half` ficam em duas colunas.
+- Temas:
+  - Material claro/escuro, alto contraste como opção separada, cor de destaque;
+  - **Frutiger Aero** (vidro, cenário animado em DOM, ícones XP);
+  - na branch `feature/configuracoes`: estilo (Material / Frutiger Aero) separado do modo (claro / escuro / sistema),
+    com Aero escuro;
+  - temas 3D em WebGL (branches abaixo).
+
+## Temas 3D (WebGL)
+
+- Renderizador em `22c-praia-gl.js`:
+  - lotes com textura e cor por vértice (luz já calculada nos vértices), névoa;
+  - céu pela hora real (amanhecer, dia, pôr do sol, noite com lua e janelas acesas);
+  - sol com brilho de lente e reflexo na água;
+  - objetos animados, uma câmera por aba com transição, parallax do mouse;
+  - o anel (ou orbe) que reage às batidas e ganha companheiros conforme o banco de horas.
+- Pós-processamento opcional (`op.pos`): glow, profundidade de campo e reflexo espelhado do lago.
+- `22d-tema-praia.js` liga o cenário conforme `data-cena` e respeita FPS do Aero, janela escondida e "reduzir movimento".
+- **Resort 3D** (`feature/tema-resort`, `22e-resort-cena.js`): resort autoral "Maresia" gerado por código — ilhas,
+  lagoa, hotel em degraus, piscina, farol, cabanas, golfinhos, gaivotas, barco, bandeiras. Nenhum arquivo externo.
+- **Frutiger Aero 3D** (`feature/tema-aero-3d`, `22f-aero-cena.js`): morros, lago transparente com reflexo e peixes,
+  bolhas, aurora, turbinas eólicas, árvores de seis formas, globo de vidro, cromo, cristais, grama em macro com
+  orvalho. Texturas pintadas pixel a pixel com ruído fractal ladrilhável.
+- **Praia 3D** (`feature/tema-praia`): **só local**. Usa um modelo de jogo em `local-assets/`, que fica **fora do git**
+  (excluído em `.git/info/exclude`) e nunca deve ser publicado. Não versionar nem distribuir esses assets.
+- Diretriz dos cenários: tudo gerado por código, poucos polígonos, texturas pequenas pintadas em canvas, estética de
+  jogo 3D do fim dos anos 90/2000. Não recriar cenários, personagens ou arte de jogos existentes.
+
+## Branches (12/2026)
+
+- `master`: publicada. Alertas do Ícarus e saldo certo já publicados; "abonos não lançados" pode estar só local.
+- `feature/configuracoes`: Configurações em seções recolhíveis com preferências (aparência, jornada e regras,
+  notificações, Ícarus e privacidade, dados), `REGRA` dinâmico via `pref()`, temas estilo × modo. Ao trazer a master,
+  conflitos típicos em `01-regras.js`, `08-render.js` e `09-projecao.js` (valores fixos → `REGRA.*`/`pref()`).
+- `feature/tema-praia` (local), `feature/tema-resort` (no remoto), `feature/tema-aero-3d`.
+- `fix/compatibilidade-safari`: só no remoto, não integrada.
+
+## Combinados de trabalho
+
+- Commit e push **só quando pedido**; push na master dispara atualização para todos.
+- Fora dos commits: zips e pastas `v*_pontinhos`, `dist-master/`, `local-assets/`.
+- Não publicar Artifacts; trabalho fica nos arquivos locais.
+- Não enviar o projeto a serviços externos (ex.: SonarQube da empresa) sem aprovação.
+- Testes visuais com Edge headless via CDP, com dados sintéticos e chamadas ao Ícarus/GitHub interceptadas.
+- Mensagens de commit em português; títulos legíveis para quem usa o app (viram notas de atualização).

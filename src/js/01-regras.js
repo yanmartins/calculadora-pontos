@@ -10,7 +10,7 @@
     get almocoApos() { return pref('almocoApos'); }   // até essa duração o dia não exige intervalo
   };
   // abonos parciais que a empresa dá a todos (dia → minutos abonados). Nesses dias a jornada a cumprir é só o resto
-  // (8h − abono) e não há hora extra: o abono completa o dia até as 8h, então trabalhar a mais só diminui o abono
+  // (jornada − abono) e não há hora extra: o abono completa o dia até a jornada, então trabalhar a mais só diminui o abono
   // (fazer 5h abona 3h). Ex.: festa de fim de ano, sexta 18/12/2026, abono de 4h.
   var ABONOS_EMPRESA = { '2026-12-18': { minutos: 240, nome: 'Festa de fim de ano' } };
   function abonoEmpresa(ds) { return ABONOS_EMPRESA[ds] || null; }

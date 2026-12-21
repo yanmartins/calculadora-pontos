@@ -228,8 +228,8 @@
       }
     }
     if (prevRec) {
-      $('saldoIcarus').value = fmtSaldoDp(prevRec.saldoBanco);
-      saldoIcarusDate = prevDay;
+      saldoIcarusOrig = prevRec.saldoBanco; saldoIcarusDate = prevDay;
+      $('saldoIcarus').value = fmtSaldoDp(saldoIcarusOrig + saldoCorrecao().min);   // já com o que o Ícarus deixou de contar e abonos não lançados
       applied.push('saldo de ' + fmtDateBr(prevDay));
     }
     if (!applied.length) {

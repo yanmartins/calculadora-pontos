@@ -187,6 +187,18 @@
     sEl.classList.toggle('positive',sv!=null&&sv>=0); sEl.classList.toggle('negative',sv!=null&&sv<0);
     var sub=st.abonoPend?'+'+fmtDur(st.abonoPend)+' de abonos':'';
     if($('dashBancoSub').textContent!==sub) $('dashBancoSub').textContent=sub;
+    // campo já corrigido: o rótulo mostra o saldo como está no Ícarus
+    var cor=saldoIcarusOrig!=null?saldoCorrecao():{min:0}, cEl=$('dashBancoCerto');
+    cEl.hidden=!cor.min;
+    if(cor.min){
+      var partes=[];
+      if(cor.falta.min) partes.push('o \u00cdcarus deixou de contar '+fmtDur(cor.falta.min)+' ('+cor.falta.n+' dia'+(cor.falta.n>1?'s':'')+')');
+      cor.nl.forEach(function(a){ partes.push('abono de '+fmtDur(a.ab)+' em '+fmtDateBr(a.d)+' ainda n\u00e3o lan\u00e7ado pelo RH (+'+fmtDur(a.min)+(a.min>a.ab?', a toler\u00e2ncia completa o dia':'')+')'); });
+      var cTxt='\u00cdcarus '+fmtSaldo(saldoIcarusOrig), cTip='O \u00cdcarus mostra '+fmtSaldo(saldoIcarusOrig)+'. O valor acima j\u00e1 soma +'+fmtDur(cor.min)+': '+partes.join('; ')+'.';
+      cEl.classList.toggle('so-abono',!cor.falta.min);
+      if(cEl.textContent!==cTxt) cEl.textContent=cTxt;
+      if(cEl.title!==cTip){ cEl.title=cTip; cEl.setAttribute('aria-label',cTip); }
+    }
     var velho=saldoDefasado(), vEl=$('dashBancoVelho'), vTip=velho?'Saldo de '+fmtDateBr(saldoIcarusDate)+': h\u00e1 dias \u00fateis mais recentes. Sincronize com o \u00cdcarus.':'';
     vEl.hidden=!velho; if(vEl.title!==vTip){ vEl.title=vTip; vEl.setAttribute('aria-label',vTip); }
 
@@ -201,7 +213,7 @@
     var worked=st.worked,lunch=st.breaks;
     trabEl.textContent=fmtDur(worked);
     // 8h cumpridas: celebração discreta, uma vez por dia
-    var jh=regraDia(toStr(new Date())).jornada;   // 8h, ou menos num dia de abono da empresa
+    var jh=regraDia(toStr(new Date())).jornada;   // jornada, ou menos num dia de abono da empresa
     if(worked>=jh&&pref('confete')){ try{ var tk=toStr(new Date()); if(localStorage.getItem('calc-celebrated')!==tk){ localStorage.setItem('calc-celebrated',tk); celebrate(); } }catch(e2){} }
     var restante=Math.max(0,jh-worked);
     restEl.textContent=fmtDur(restante);

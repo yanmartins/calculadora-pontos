@@ -3,6 +3,7 @@
   var ferias = [null,null,null], atestados = [], abonos = [], holidays = [], allYearHolidays = [], disabledHolidays = {}, customHolidays = [], holidayOverrides = {};
   var customTargets = []; // metas personalizadas: {id, label, mins}
   var saldoIcarusDate = null; // dia em que o saldo Icarus foi informado
+  var saldoIcarusOrig = null; // saldo cru do último sync (minutos); o campo mostra ele + o que o Ícarus deixou de contar. null = digitado à mão
   var projOverrides = {};
   var notificationsEnabled = false, notifiedToday = {}, notifDate = toStr(new Date());
 

@@ -14,7 +14,7 @@
       var _s=JSON.stringify({
         punches:punchValues(), punchesDate:punchesDate, punchesManual:punchesManual,
         saldoIcarus:$('saldoIcarus').value,
-        saldoIcarusDate:saldoIcarusDate,
+        saldoIcarusDate:saldoIcarusDate, saldoIcarusOrig:saldoIcarusOrig,
         ferias:ferias, atestados:atestados, abonos:abonos,
         customHolidays:customHolidays, disabledHolidays:disabledHolidays,
         holidayOverrides:holidayOverrides,
@@ -39,6 +39,7 @@
       renderPunchSlots(pv);
       if(data.saldoIcarus) $('saldoIcarus').value=data.saldoIcarus;
       if(data.saldoIcarusDate) saldoIcarusDate=data.saldoIcarusDate;
+      saldoIcarusOrig=typeof data.saldoIcarusOrig==='number'?data.saldoIcarusOrig:null;
       if(data.ferias){
         var f=data.ferias;
         if(Array.isArray(f)&&f.length>0&&f[0]&&f[0].inicio&&typeof f[0]==='object'){

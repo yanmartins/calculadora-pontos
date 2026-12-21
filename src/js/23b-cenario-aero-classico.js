@@ -1820,14 +1820,14 @@
 
     function sync() {
       ['bolhas', 'peixinhos', 'golfinhos', 'morros', 'luzgrama', 'nuvens', 'sol', 'aurora', 'particulas', 'gotas', 'brilhos'].forEach(function (k) { sem[k] = html.classList.contains('aero-sem-' + k); });
-      var on = aeroClassico() && !document.hidden && !(reduz.matches || html.classList.contains('mov-reduzido'));
+      var on = aeroClassico() && !html.getAttribute('data-cena') && !document.hidden && !(reduz.matches || html.classList.contains('mov-reduzido'));
       if (on && !raf) { t0 = 0; raf = requestAnimationFrame(passo); shineT = setInterval(brilho, 7000); }
       else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; clearInterval(shineT); }
       if (!on && aeroClassico()) quadro(0, 0); // parado, mas no lugar
     }
     // Quantidade nas Preferências: cria ou esconde os extras na hora
     document.addEventListener('aeroqtd', function () { ajustaNuvens(); ajustaHorizonte(); ajustaBokeh(); ajustaBolhas(); if (!raf && aeroClassico()) quadro(0, 0); });
-    new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-theme', 'data-aero', 'class'] });
+    new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-theme', 'data-aero', 'data-cena', 'class'] });
     document.addEventListener('visibilitychange', sync);
     if (reduz.addEventListener) reduz.addEventListener('change', sync);
     window.addEventListener('pointermove', function (e) { mx = e.clientX; my = e.clientY; }, { passive: true });

@@ -111,7 +111,7 @@
       // sem almoço o dia só pode ter até 6h (CLT art. 71: acima disso o intervalo é obrigatório)
       var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,rd2.maxDia,almoco>0?Infinity:REGRA.almocoApos));
       var saidaLock=ov.saida!=null?ov.saida:null;
-      var expected=weekend?0:rd2.jornada; // meta líquida: 8h/dia (menos no abono da empresa); FDS não tem meta
+      var expected=weekend?0:rd2.jornada; // meta líquida: jornada/dia (menos no abono da empresa); FDS não tem meta
       return {date:ds,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
     }
     var dayConfigs=days.map(dayConfig);
