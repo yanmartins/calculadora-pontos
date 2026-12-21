@@ -1,5 +1,5 @@
-  // ===== TEMA PRAIA: liga o cenário 3D (22c-praia-gl.js) quando data-cena="praia" =====
-  // O cenário é o resort autoral de 22e-resort-cena.js, todo gerado por código (nenhum arquivo externo). Roda no limite de FPS do Aero, para com a janela escondida e
+  // ===== TEMAS 3D: liga o cenário (22c-praia-gl.js) conforme data-cena: "praia" (resort, 22e) ou "aero3d" (mapa do
+  // Frutiger Aero, 22f). Tudo gerado por código, nenhum arquivo externo. Roda no limite de FPS do Aero, para com a janela escondida e
   // desenha um quadro só com "reduzir movimento".
   (function () {
     var html = document.documentElement, reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,14 +10,32 @@
       calendario: { e: [-30, 16, -205], c: [-420, 45, 40] },    // da areia, o píer e o mar aberto
       espelho: { e: [520, 20, -150], c: [668, 52, -228] }       // a ponta da praia com o farol e a quadra
     };
-    var CENA = {
-      gerar: gerarResort, tomadas: TOMADAS,
-      cam: TOMADAS.hoje, fov: 62,
-      anel: [-2, 10, -48], aneisAte: [-70, 10, -150],
-      palmeiras: [[-32, 2.5, -58, 64, .16, 3.6]]
+    var CENAS = {
+      praia: {
+        gerar: gerarResort, tomadas: TOMADAS,
+        cam: TOMADAS.hoje, fov: 62,
+        anel: [-2, 10, -48], aneisAte: [-70, 10, -150],
+        palmeiras: [[-32, 2.5, -58, 64, .16, 3.6]]
+      },
+      // Frutiger Aero (22f-aero-cena.js): alturas relativas ao relevo; o "anel" é um orbe de vidro
+      aero3d: {
+        gerar: gerarAero, orbe: orbeAero, relativo: true, fov: 62,
+        pos: true, espelho: true, raios: true, arcoIris: true, ceuFofo: true, dof: [320, 1700, .42], bloom: .9,
+        ceuDia: ['#0a45c0', '#2384ea', '#a8e2ff', '#ffffff'],
+        ceuNoite: ['#020c22', '#05304e', '#0b5e6e', '#25587a', [.03, .11, .16], [.3, .44, .58]],   // noite azul-petróleo do Aero
+        tomadas: {
+          hoje: { e: [60, 22, -40], c: [-120, 8, -360] },          // encosta, o lago e as turbinas
+          banco: { e: [-10, 5, -150], c: [-80, -9, -330] },        // rente ao lago, peixes e bolhas
+          calendario: { e: [330, 22, -200], c: [-200, 70, -700] }, // do alto do morro, o vale e a aurora
+          espelho: { e: [-260, 9, -10], c: [-80, 4, -200] }        // o campo de flores com borboletas
+        },
+        cam: { e: [60, 22, -40], c: [-120, 8, -360] },
+        anel: [48, 9, -85], aneisAte: [-10, 14, -170]
+      }
     };
-    var cv = null, cena = null, raf = 0, ult = 0;
-    function ativo() { return html.getAttribute('data-cena') === 'praia'; }
+    var cv = null, cena = null, raf = 0, ult = 0, tipo = null;
+    function ativo() { return !!CENAS[html.getAttribute('data-cena')]; }
+    function tomadasAtuais() { return (CENAS[tipo] || {}).tomadas || {}; }
     function tamanho() {
       if (!cv) return;
       var dpr = Math.min(window.devicePixelRatio || 1, window.aeroLeve ? 1 : 1.5);
@@ -30,11 +48,17 @@
       ult = ms; cena.quadro(ms);
     }
     function sync() {
-      var on = ativo();
+      var on = ativo(), quer = html.getAttribute('data-cena');
+      if (cv && on && quer !== tipo) {   // trocou de cenário: descarta o anterior e libera o contexto WebGL
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        try { var ext = cena && cena.gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); } catch (e) {}
+        cv.remove(); cv = null; cena = null;
+      }
       if (on && !cv) {
+        tipo = quer;
         cv = document.createElement('canvas'); cv.className = 'praia-cv'; cv.setAttribute('aria-hidden', 'true');
         document.body.insertBefore(cv, document.body.firstChild); tamanho();
-        try { cena = praiaCena(cv, './local-assets/', CENA); } catch (e) { cena = null; console.warn('[praia]', e); }
+        try { cena = praiaCena(cv, './local-assets/', CENAS[tipo]); } catch (e) { cena = null; console.warn('[praia]', e); }
         if (cena) cena.carregou.then(function () { if (!raf && ativo()) cena.quadro(performance.now()); });
       }
       if (cv) cv.hidden = !on;
@@ -45,7 +69,7 @@
     }
     // aba atual: a câmera desliza para o enquadramento dela (conta e preferências ficam no último)
     var trocaAba = window.switchPage;
-    if (trocaAba) window.switchPage = function (p) { trocaAba.apply(this, arguments); if (cena && TOMADAS[p]) cena.tomada(p); };
+    if (trocaAba) window.switchPage = function (p) { trocaAba.apply(this, arguments); if (cena && tomadasAtuais()[p]) cena.tomada(p); };
     // parallax: a câmera acompanha um pouco o mouse
     window.addEventListener('pointermove', function (e) { if (cena && ativo()) cena.mouse(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true });
     // o anel reage ao app: batida nova (gira, pula e toca um "plim"), jornada completa (festa maior) e banco de horas

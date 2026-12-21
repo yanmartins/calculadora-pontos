@@ -1,5 +1,5 @@
   /* ===== TEMA PRAIA: cenário 3D no fundo (22d-tema-praia.js); cards com o vidro do Aero clássico ===== */
   .praia-cv { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; display: block; }
   .praia-cv[hidden] { display: none; }
-  html[data-cena="praia"] .aeroc-cena { display: none !important; }
-  html[data-cena="praia"] body { background: #8fc6f5; }
+  html[data-cena] .aeroc-cena { display: none !important; }
+  html[data-cena] body { background: #8fc6f5; }
