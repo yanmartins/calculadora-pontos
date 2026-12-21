@@ -7,9 +7,11 @@
   window.setTheme = function (t) {
     if (t === 'aero-classico') t = 'aero';
     if (t === 'contrast') { t = 'dark'; setContraste(true); }   // o antigo tema "alto contraste" vira escuro + alto contraste
-    document.documentElement.setAttribute('data-theme', t);
-    if (t === 'aero') document.documentElement.setAttribute('data-aero', 'classico');
-    else document.documentElement.removeAttribute('data-aero');
+    // praia: vidro do Aero clássico nos cards e, no fundo, o cenário 3D (22d-tema-praia.js) no lugar do céu do Aero
+    var praia = t === 'praia', h = document.documentElement;
+    h.setAttribute('data-theme', praia ? 'aero' : t);
+    if (t === 'aero' || praia) h.setAttribute('data-aero', 'classico'); else h.removeAttribute('data-aero');
+    if (praia) h.setAttribute('data-cena', 'praia'); else h.removeAttribute('data-cena');
     document.querySelectorAll('.theme-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-theme-val') === t);
     });
@@ -124,7 +126,7 @@
     document.addEventListener('DOMContentLoaded', function () { vidroUi(v); });
   })();
   (function () {
-    var VALID = ['light', 'dark', 'contrast', 'aero', 'aero-classico'], s;   // aero-classico (antigo) vira aero
+    var VALID = ['light', 'dark', 'contrast', 'aero', 'aero-classico', 'praia'], s;   // aero-classico (antigo) vira aero
     try { s = localStorage.getItem('calc-theme'); } catch (e) {}
     setTheme(VALID.indexOf(s) >= 0 ? s : 'dark'); // temas easter egg antigos caem no dark
     var a; try { a = localStorage.getItem('calc-accent'); } catch (e) {}
