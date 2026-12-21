@@ -1,20 +1,27 @@
-  // ===== TEMA PRAIA: cenário 3D em WebGL (modelo local, fora do git) =====
-  // O modelo vem de local-assets/praia (cena.bin + cena.json, gerados por um conversor de OBJ) e as texturas de
-  // local-assets/emerald. Nada disso entra no build: sem os arquivos o tema cai num céu e mar simples.
-  // Desenho: um lote por textura, sem luz (as texturas já trazem a iluminação), névoa até o céu, água com UV rolando,
-  // palmeiras e um anel dourado gerados aqui.
+  // ===== TEMA PRAIA: cenário 3D em WebGL =====
+  // Duas origens de cenário: o resort autoral de 22e-resort-cena.js (op.gerar, tudo feito por código) ou, só
+  // localmente, um modelo em local-assets/praia (cena.bin + cena.json) com texturas em local-assets/emerald.
+  // Desenho: lotes com textura e cor por vértice (luz já "assada"), névoa até o céu, água com UV rolando, e por cima:
+  // céu que acompanha a hora do dia (amanhecer, dia, pôr do sol, noite), sol/lua com reflexo na água e brilho de
+  // lente, objetos animados (gaivotas, golfinhos, barco, bandeiras), luzes à noite, câmera com parallax do mouse
+  // e um enquadramento por aba, e o anel que reage às batidas.
   function praiaCena(cv, base, op) {
     op = op || {};
     var gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: !!op.preserve });
     if (!gl) return null;
-    var vs = 'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;uniform vec2 uo;varying vec2 vt;varying vec3 vc;varying float vd;' +
-      'void main(){vec4 q=m*vec4(p,1.);gl_Position=q;vt=t+uo;vc=c;vd=q.w;}';
-    var fs = 'precision mediump float;uniform sampler2D s;uniform float ut,ua;uniform vec3 nc;uniform vec2 nf;varying vec2 vt;varying vec3 vc;varying float vd;' +
-      'void main(){vec4 k=ut>.5?texture2D(s,vt):vec4(1.);k.rgb*=vc;if(k.a<ua)discard;float f=clamp((vd-nf.x)/(nf.y-nf.x),0.,1.);gl_FragColor=vec4(mix(k.rgb,nc,f*f),k.a);}';
+    // vento: uw = (tempo, amplitude, frequência). Amplitude > 0 balança tudo junto (folhas); < 0 balança em
+    // proporção ao u da textura (bandeiras: u 0 preso no mastro, 1 na ponta)
+    var vs = 'attribute vec3 p;attribute vec2 t;attribute vec3 c;uniform mat4 m;uniform vec2 uo;uniform vec3 uw;varying vec2 vt;varying vec3 vc;varying float vd;' +
+      'void main(){vec3 q=p;if(uw.y!=0.){float a=uw.y>0.?uw.y:-uw.y*t.x,ph=uw.x*uw.z+p.x*.07+p.z*.05-t.x*2.5*step(uw.y,0.);' +
+      'q.x+=sin(ph)*a;q.z+=cos(ph*1.3)*a*.6;q.y+=sin(ph*1.7)*a*.35;}vec4 o=m*vec4(q,1.);gl_Position=o;vt=t+uo;vc=c;vd=o.w;}';
+    // ul: luz do horário (multiplica); ue: 1 = luz própria (janelas acesas, céu, brilhos); uk: cor/alfa extra
+    var fs = 'precision mediump float;uniform sampler2D s;uniform float ut,ua,ue;uniform vec3 nc,ul;uniform vec2 nf;uniform vec4 uk;varying vec2 vt;varying vec3 vc;varying float vd;' +
+      'void main(){vec4 k=ut>.5?texture2D(s,vt):vec4(1.);k*=uk;k.rgb*=vc*mix(ul,vec3(1.),ue);if(k.a<ua)discard;' +
+      'float f=clamp((vd-nf.x)/(nf.y-nf.x),0.,1.);gl_FragColor=vec4(mix(k.rgb,nc,f*f*(1.-ue*.6)),k.a);}';
     function sh(tp, src) { var s = gl.createShader(tp); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
     var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
     var L = {}; ['p', 't', 'c'].forEach(function (k) { L[k] = gl.getAttribLocation(pr, k); });
-    ['m', 'uo', 's', 'ut', 'ua', 'nc', 'nf'].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
+    ['m', 'uo', 'uw', 's', 'ut', 'ua', 'ue', 'nc', 'ul', 'nf', 'uk'].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
     gl.enable(gl.DEPTH_TEST); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
     // ---- matemática mínima (colunas, como o GL) ----
@@ -29,13 +36,23 @@
       function d(a) { return -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2]); }
       return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1]);
     }
+    // matriz de modelo: posição, giro em Y (yaw), inclinação em X (pitch) e Z (roll), escala
+    function modelo(x, y, z, yaw, pitch, roll, s) {
+      s = s || 1; var a = yaw || 0, b = pitch || 0, g = roll || 0;
+      var T = new Float32Array([s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, x, y, z, 1]);
+      var Ry = new Float32Array([Math.cos(a), 0, -Math.sin(a), 0, 0, 1, 0, 0, Math.sin(a), 0, Math.cos(a), 0, 0, 0, 0, 1]);
+      var Rx = new Float32Array([1, 0, 0, 0, 0, Math.cos(b), Math.sin(b), 0, 0, -Math.sin(b), Math.cos(b), 0, 0, 0, 0, 1]);
+      var Rz = new Float32Array([Math.cos(g), Math.sin(g), 0, 0, -Math.sin(g), Math.cos(g), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+      return mul(T, mul(Ry, mul(Rx, Rz)));
+    }
 
     // ---- malhas: [x,y,z,u,v,r,g,b] por vértice ----
     var lotes = [], texCache = {};
     function malha(arr, tex, extra) {
-      var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+      var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, extra && extra.dinamica ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
       var l = { buf: b, n: arr.length / 8, tex: tex || null, a: 'o', agua: 0, mat: null }; for (var k in extra || {}) l[k] = extra[k]; return l;
     }
+    function atualiza(l, arr) { gl.bindBuffer(gl.ARRAY_BUFFER, l.buf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); l.n = arr.length / 8; }
     function textura(url, cb) {
       if (texCache[url]) return texCache[url];
       var tx = gl.createTexture(); texCache[url] = tx;
@@ -69,8 +86,8 @@
     function texCanvas(w, h, pinta, repete) {
       var c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d'), w, h);
       var tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-      var wr = repete ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wr);
+      var wr = repete ? gl.REPEAT : gl.CLAMP_TO_EDGE;   // repete 'x': ladrilha só na horizontal
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repete === 'x' ? gl.CLAMP_TO_EDGE : wr);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.generateMipmap(gl.TEXTURE_2D); return tx;
     }
@@ -144,7 +161,7 @@
         for (var m = 0; m < 4; m++) { triL(tr, P[m], P[(m + 1) % 4], T, [.1, .1], [.2, .1], [.15, .2], cor, .4); triL(tr, P[(m + 1) % 4], P[m], B, [.1, .1], [.2, .1], [.15, .2], cor, .4); }
       }
       extras.push(malha(new Float32Array(tr), null, { tx: TX_TRONCO }));
-      extras.push(malha(new Float32Array(fo), null, { tx: TX_FOLHA }));
+      extras.push(malha(new Float32Array(fo), null, { tx: TX_FOLHA, vento: .45, freq: 1.4 }));
       sombra(x + dirx * incl * alt * .6, y, z + dirz * incl * alt * .6, alt * .32);
     }
     function guardaSol(p) {                 // p: [x, y, z, altura, cores: 0 vermelho/branco/azul, 1 azul/branco]
@@ -199,7 +216,28 @@
       }
       return new Float32Array(a);
     }
-    function ceu(raio) {                     // cúpula; as nuvens vêm de uma textura gerada num canvas
+    // ---- céu que acompanha a hora do dia ----
+    function hex(h) { return [parseInt(h.substr(1, 2), 16) / 255, parseInt(h.substr(3, 2), 16) / 255, parseInt(h.substr(5, 2), 16) / 255]; }
+    // hora, topo, meio, horizonte, nuvens, névoa, luz da cena, noite (0 dia .. 1 noite)
+    var NOITE = ['#020615', '#071440', '#16306a', '#3a4878', [.05, .08, .18], [.3, .36, .6], 1];
+    var DIA = ['#0a1e86', '#1236b4', '#9ccaf5', '#ffffff', [.62, .8, .98], [1, 1, 1], 0];
+    var FASES = [[0].concat(NOITE), [5.2].concat(NOITE),
+      [6.4, '#26357f', '#b06d96', '#ffb07a', '#ffd6c0', [.86, .64, .58], [.86, .74, .7], .25],
+      [8].concat(DIA), [16].concat(DIA),
+      [17.4, '#17349a', '#5f74cc', '#ffd58f', '#fff1d8', [.95, .82, .62], [1.04, .9, .74], 0],
+      [18.4, '#2a2270', '#a8487e', '#ff8a3c', '#ffb990', [.92, .52, .42], [.88, .64, .58], .35],
+      [19.4].concat(NOITE), [24].concat(NOITE)];
+    function lerp(a, b, f) { return a.map(function (v, i) { return v + (b[i] - v) * f; }); }
+    function fase(h) {
+      for (var i = 0; i < FASES.length - 1; i++) if (h >= FASES[i][0] && h <= FASES[i + 1][0]) {
+        var A = FASES[i], B = FASES[i + 1], f = (h - A[0]) / ((B[0] - A[0]) || 1); f = f * f * (3 - 2 * f);
+        return { topo: lerp(hex(A[1]), hex(B[1]), f), meio: lerp(hex(A[2]), hex(B[2]), f), hor: lerp(hex(A[3]), hex(B[3]), f), nuvem: lerp(hex(A[4]), hex(B[4]), f),
+          nevoa: lerp(A[5], B[5], f), luz: lerp(A[6], B[6], f), noite: A[7] + (B[7] - A[7]) * f };
+      }
+      return fase(0);
+    }
+    function css(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + (a == null ? 1 : a) + ')'; }
+    function ceu(raio) {                     // cúpula; as nuvens e as estrelas vêm da textura
       var a = [], N = 24, M = 8;
       for (var i = 0; i < N; i++) for (var j = 0; j < M; j++) {
         var q = function (ii, jj) { var u = ii / N * Math.PI * 2, v = jj / M * Math.PI / 2 * 1.05 - .05; return [[Math.cos(u) * Math.cos(v) * raio, Math.sin(v) * raio, Math.sin(u) * Math.cos(v) * raio], [ii / N * 3, jj / M]]; };
@@ -208,40 +246,97 @@
       }
       return new Float32Array(a);
     }
-    function texCeu() {                      // azul forte e nuvens em faixas, como os céus pintados dos jogos da época
+    function texCeu(F) {                     // degradê da fase, nuvens em faixas na cor da hora e estrelas à noite
       return texCanvas(512, 256, function (x, w, h) {
         var g = x.createLinearGradient(0, h, 0, 0);
-        g.addColorStop(0, op.noite ? '#0b1640' : '#9ccaf5'); g.addColorStop(.12, op.noite ? '#0a1236' : '#2f62d8'); g.addColorStop(.45, op.noite ? '#060c28' : '#1236b4'); g.addColorStop(1, op.noite ? '#030716' : '#0a1e86');
+        g.addColorStop(0, css(F.hor)); g.addColorStop(.16, css(lerp(F.hor, F.meio, .7))); g.addColorStop(.45, css(F.meio)); g.addColorStop(1, css(F.topo));
         x.fillStyle = g; x.fillRect(0, 0, w, h);
         var r = rnd(7);
+        if (F.noite > .05) for (var e = 0; e < 260; e++) { var sy = r() * h * .9, br = r(); x.fillStyle = 'rgba(255,255,240,' + (F.noite * (.3 + br * .7) * (sy / h)).toFixed(3) + ')'; x.fillRect(r() * w, h - sy, br > .92 ? 2 : 1, br > .92 ? 2 : 1); }
+        r = rnd(7);
         function tufo(cx, cy, s, al) {
           for (var k = 0; k < 9; k++) {
             var rx = cx + (r() - .5) * s * 3, ry = cy + (r() - .5) * s * .35, rr = s * (.35 + r() * .5);
             for (var wx = -w; wx <= w; wx += w) {
               x.save(); x.translate(rx + wx, ry); x.rotate(-.18); x.scale(2.4, .42);
-              var rg = x.createRadialGradient(0, 0, 0, 0, 0, rr); rg.addColorStop(0, 'rgba(255,255,255,' + al + ')'); rg.addColorStop(.6, 'rgba(235,242,255,' + al * .55 + ')'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+              var rg = x.createRadialGradient(0, 0, 0, 0, 0, rr); rg.addColorStop(0, css(F.nuvem, al)); rg.addColorStop(.6, css(lerp(F.nuvem, F.meio, .15), al * .55)); rg.addColorStop(1, css(F.nuvem, 0));
               x.fillStyle = rg; x.beginPath(); x.arc(0, 0, rr, 0, 7); x.fill(); x.restore();
             }
           }
         }
-        var al = op.noite ? .1 : .85;
+        var al = .85 - F.noite * .6;
         for (var i = 0; i < 90; i++) tufo(r() * w, h - Math.pow(r(), 1.2) * h * .9, 8 + r() * 24, al);
       }, true);
     }
+    // sprites: disco do sol com halo, lua, brilho de lente, reflexo cintilante e luz de lâmpada
+    var TX_SOL = texCanvas(64, 64, function (x, w, h) {
+      var g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.16, 'rgba(255,255,240,1)'); g.addColorStop(.24, 'rgba(255,240,200,.55)'); g.addColorStop(.6, 'rgba(255,220,160,.12)'); g.addColorStop(1, 'rgba(255,200,140,0)');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+    }, false);
+    var TX_LUA = texCanvas(64, 64, function (x, w, h) {
+      var g = x.createRadialGradient(32, 32, 10, 32, 32, 32); g.addColorStop(0, 'rgba(200,215,255,.35)'); g.addColorStop(1, 'rgba(200,215,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#eef2ff'; x.beginPath(); x.arc(32, 32, 11, 0, 7); x.fill();
+      x.fillStyle = 'rgba(150,160,190,.5)'; [[28, 29, 3], [36, 35, 2.4], [33, 26, 1.6], [27, 37, 1.8]].forEach(function (c) { x.beginPath(); x.arc(c[0], c[1], c[2], 0, 7); x.fill(); });
+    }, false);
+    var TX_DISCO = texCanvas(32, 32, function (x, w, h) { var g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, false);
+    var TX_ARO = texCanvas(64, 64, function (x, w, h) { var g = x.createRadialGradient(32, 32, 18, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.6, 'rgba(255,255,255,.5)'); g.addColorStop(.8, 'rgba(255,255,255,.15)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, false);
+    var TX_BRILHO = texCanvas(64, 128, function (x, w, h) {
+      var r = rnd(9); x.clearRect(0, 0, w, h);
+      for (var i = 0; i < 140; i++) { var px = w / 2 + (r() - .5) * w * Math.pow(r(), .5), py = r() * h, a = r(); x.fillStyle = 'rgba(255,255,255,' + (a * .9).toFixed(2) + ')'; x.fillRect(px, py, 2 + r() * 6, 1 + r() * 1.5); }
+      var g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.25, 'rgba(0,0,0,0)'); g.addColorStop(.75, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+      x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, w, h);
+    }, true);
+    var TX_FACHO = texCanvas(64, 32, function (x, w, h) {
+      var g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(255,250,210,.8)'); g.addColorStop(1, 'rgba(255,250,210,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      var v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)');
+      x.globalCompositeOperation = 'destination-out'; x.fillStyle = v; x.fillRect(0, 0, w, h);
+    }, false);
 
-    // ---- câmera e cena ----
+    // ---- câmera: enquadramento por aba, transição suave, balanço e parallax do mouse ----
     var cam = op.cam || { e: [150, 40, 350], c: [600, 30, 100] };
-    var nevoa = op.noite ? [.04, .07, .2] : [.62, .8, .98];
-    var tint = op.noite ? [.38, .45, .75] : [1, 1, 1];
-    var ceuL = malha(ceu(4000), null, { ceu: 1 }); ceuL.tx = texCeu();
-    var extras = [], anelL = malha(anel(3.8, .85), null), anelPos = op.anel || [cam.c[0] * .2 + cam.e[0] * .8, cam.e[1] - 2, cam.c[2] * .2 + cam.e[2] * .8];
+    var tomadas = op.tomadas || {}, camDe = { e: cam.e.slice(), c: cam.c.slice() }, camPara = camDe, camT0 = -1e9, camAgora = camDe;
+    var mouse = [0, 0], mouseS = [0, 0];
+    function tomada(nome) {
+      var t = tomadas[nome]; if (!t) return;
+      camDe = { e: camAgora.e.slice(), c: camAgora.c.slice() }; camPara = t; camT0 = performance.now() / 1000;
+    }
+    var hdir = (function () { var d = [cam.c[0] - cam.e[0], cam.c[2] - cam.e[2]], l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; })();
+    // sol e lua um pouco à esquerda do enquadramento principal, para o brilho de lente e o reflexo aparecerem
+    var astroXZ = (function () { var esq = [hdir[1], -hdir[0]], v = [hdir[0] + esq[0] * .75, hdir[1] + esq[1] * .75], l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; })();
+
+    // ---- cena ----
+    var tint = [1, 1, 1];
+    var horaFixa = op.hora, F = null, horaTex = -99, ceuTx = null;
+    var ceuL = malha(ceu(4000), null, { ceu: 1 });
+    var extras = [], moveis = [], dinamicos = [], luzes = [], fachos = [];
+    var anelL = malha(anel(3.8, .85), null), anelPos = op.anel || [cam.c[0] * .2 + cam.e[0] * .8, cam.e[1] - 2, cam.c[2] * .2 + cam.e[2] * .8];
     (op.palmeiras || []).forEach(palmeira);
     (op.guardasois || []).forEach(guardaSol);
     (op.cadeiras || []).forEach(espreguicadeira);
     sombra(anelPos[0], anelPos[1] - (op.anelAlt || 8), anelPos[2], 4);
+    var mundo = null;
+    // cenário autoral: um gerador (22e) monta terreno, água, prédios e bichos aqui mesmo, sem baixar nada
+    if (op.gerar) mundo = op.gerar({ malha: malha, atualiza: atualiza, texCanvas: texCanvas, triL: triL, quadL: quadL, push: push, rnd: rnd, tint: tint, lotes: lotes, extras: extras,
+      palmeira: palmeira, guardaSol: guardaSol, espreguicadeira: espreguicadeira, sombra: sombra, caixa: caixa, modelo: modelo, gl: gl,
+      movel: function (l, fn) { moveis.push({ l: l, fn: fn }); },
+      dinamico: function (fn, extra) { var l = malha(new Float32Array(8), null, Object.assign({ dinamica: 1 }, extra || {})); dinamicos.push({ l: l, fn: fn }); return l; },
+      luz: function (p, cor, tam) { luzes.push({ p: p, cor: cor || [1, .85, .5], tam: tam || 6 }); },
+      farol: function (p, alcance) { fachos.push({ p: p, r: alcance || 420 }); } }) || null;
     var sombraL = sombras.length ? malha(new Float32Array([].concat.apply([], sombras)), null, { tx: TX_SOMBRA, a: 'b' }) : null;
+    var spriteL = malha(new Float32Array(8), null, { dinamica: 1 });   // reaproveitado para sol, lua, reflexo, brilhos e lente
+
+    // anel: reage às batidas (gira rápido e pula, com faíscas) e ganha companheiros conforme o banco de horas
+    var anelGiro = 0, anelPulo = 0, faiscas = [], aneisExtra = 0, aneisAlvo = 0;
+    function evento(tipo) {
+      var n = tipo === 'jornada' ? 26 : 12; anelGiro += tipo === 'jornada' ? 40 : 22; anelPulo = 1;
+      var t = performance.now() / 1000;
+      for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2; faiscas.push({ t0: t, a: a, v: 8 + Math.random() * 10, s: tipo === 'jornada' ? 1.6 : 1 }); }
+    }
+    function saldo(min) { aneisAlvo = Math.max(0, Math.min(10, Math.floor((min || 0) / 60))); }
+
     var pronto = false;
     function carrega() {
+      if (op.gerar) { pronto = true; return Promise.resolve(); }
       return fetch(base + 'praia/cena.json').then(function (r) { if (!r.ok) throw new Error('sem cena'); return r.json(); }).then(function (meta) {
         return fetch(base + 'praia/cena.bin').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
           meta.lotes.forEach(function (l) {
@@ -250,17 +345,15 @@
             for (var tr = 0; tr < l.n / 3; tr++) {
               var o = tr * 15, mx = (src[o] + src[o + 5] + src[o + 10]) / 3 - cam.e[0], mz = (src[o + 2] + src[o + 7] + src[o + 12]) / 3 - cam.e[2];
               if (mx * mx + mz * mz > R2 || (src[o + 1] + src[o + 6] + src[o + 11]) / 3 > cam.e[1] + (op.teto || 260)) continue;
-              for (var v = 0; v < 3; v++) { arr.set(src.subarray(o + v * 5, o + v * 5 + 5), n * 8); arr[n * 8 + 5] = tint[0]; arr[n * 8 + 6] = tint[1]; arr[n * 8 + 7] = tint[2]; n++; }
+              for (var v = 0; v < 3; v++) { arr.set(src.subarray(o + v * 5, o + v * 5 + 5), n * 8); arr[n * 8 + 5] = 1; arr[n * 8 + 6] = 1; arr[n * 8 + 7] = 1; n++; }
             }
-            if (!n) return; arr = arr.subarray(0, n * 8);
+            if (!n || !l.tex) return; arr = arr.subarray(0, n * 8);   // sem textura: paredes invisíveis de colisão
             var agua = /los_wt|m128_sand0|m128_wave|m128_cos019|sea3_(8|9|10)/.test(l.tex) ? 1 : 0;
-            if (!l.tex) return;   // sem textura: paredes invisíveis de colisão
             lotes.push(malha(arr, textura(base + 'emerald/' + l.tex), { a: l.a, agua: agua }));
           });
           // mar aberto: o modelo só tem a água em volta das ilhas; um plano grande e ladrilhado fecha o horizonte
-          var mY = op.mar != null ? op.mar : -10, S = 9000, k = S / 90, cx = cam.e[0], cz = cam.e[2], mc = [tint[0] * .9, tint[1] * .95, tint[2]];
-          var mar = [];
-          [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { push(mar, [cx + q[0] * S, mY, cz + q[1] * S], [q[0] * k, q[1] * k], mc); });
+          var mY = op.mar != null ? op.mar : -10, S = 9000, k = S / 90, cx = cam.e[0], cz = cam.e[2], mar = [];
+          [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { push(mar, [cx + q[0] * S, mY, cz + q[1] * S], [q[0] * k, q[1] * k], [.9, .95, 1]); });
           lotes.unshift(malha(new Float32Array(mar), textura(base + 'emerald/los_wt00.png'), { agua: 1 }));
           lotes.sort(function (a, b) { return (a.a === 'b') - (b.a === 'b'); });
           pronto = true;
@@ -269,44 +362,163 @@
     }
     var ok = carrega().catch(function (e) { if (op.onErro) op.onErro(e); });
 
-    function desenha(l, m, t, uo) {
+    // ---- desenho ----
+    var BRANCO = [1, 1, 1, 1];
+    function desenha(l, m, t, uo, cor, tx) {
       gl.bindBuffer(gl.ARRAY_BUFFER, l.buf);
       gl.enableVertexAttribArray(L.p); gl.vertexAttribPointer(L.p, 3, gl.FLOAT, false, 32, 0);
       gl.enableVertexAttribArray(L.t); gl.vertexAttribPointer(L.t, 2, gl.FLOAT, false, 32, 12);
       gl.enableVertexAttribArray(L.c); gl.vertexAttribPointer(L.c, 3, gl.FLOAT, false, 32, 20);
       gl.uniformMatrix4fv(L.m, false, m);
-      var tx = l.tx || l.tex; gl.uniform1f(L.ut, tx ? 1 : 0); if (tx) gl.bindTexture(gl.TEXTURE_2D, tx);
+      tx = tx || l.tx || l.tex; gl.uniform1f(L.ut, tx ? 1 : 0); if (tx) gl.bindTexture(gl.TEXTURE_2D, tx);
       gl.uniform2fv(L.uo, uo || [0, 0]);
-      gl.uniform1f(L.ua, l.a === 'b' ? .02 : .5);
+      gl.uniform3fv(L.uw, [t, l.vento || 0, l.freq || 1.6]);
+      gl.uniform4fv(L.uk, cor || BRANCO);
+      gl.uniform1f(L.ua, l.a === 'b' || l.a === 'add' ? .01 : .5);
+      gl.uniform1f(L.ue, l.ue || 0);
       gl.drawArrays(gl.TRIANGLES, 0, l.n);
     }
+    var sprBuf = [];
+    function sprite(c, rx, ux, s, sy) {      // quadrado centrado em c, nos eixos rx/ux (já em mundo)
+      sy = sy || s;
+      var P = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+      P.forEach(function (q) { sprBuf.push(c[0] + rx[0] * q[0] * s + ux[0] * q[1] * sy, c[1] + rx[1] * q[0] * s + ux[1] * q[1] * sy, c[2] + rx[2] * q[0] * s + ux[2] * q[1] * sy, (q[0] + 1) / 2, (q[1] + 1) / 2, 1, 1, 1); });
+    }
+    function desenhaSprites(m, tx, cor, modo, ue) {
+      if (!sprBuf.length) return;
+      atualiza(spriteL, new Float32Array(sprBuf)); sprBuf = [];
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, modo === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+      spriteL.a = 'add'; spriteL.ue = ue == null ? 1 : ue; desenha(spriteL, m, 0, null, cor, tx);
+      gl.disable(gl.BLEND);
+    }
+    function sstep(a, b, x) { var f = Math.max(0, Math.min(1, (x - a) / (b - a))); return f * f * (3 - 2 * f); }
+
     function quadro(ms) {
-      var t = ms / 1000, W = cv.width, H = cv.height;
+      var t = ms / 1000, agora = performance.now() / 1000, W = cv.width, H = cv.height;
+      // hora: fixa (testes) ou do relógio; a textura do céu é refeita a cada ~5 min de diferença
+      var d0 = new Date(), hora = horaFixa != null ? horaFixa : d0.getHours() + d0.getMinutes() / 60 + d0.getSeconds() / 3600;
+      if (!F || Math.abs(hora - horaTex) > .08) { F = fase(hora); if (ceuTx) gl.deleteTexture(ceuTx); ceuTx = texCeu(F); horaTex = hora; }
+      var noite = F.noite, nevoa = F.nevoa;
       gl.viewport(0, 0, W, H); gl.clearColor(nevoa[0], nevoa[1], nevoa[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      var P, V;
-      if (op.topo) { var bb = op.topo; P = ortho(bb[2], bb[2] * H / W, 1, 5000); V = look([bb[0], 3000, bb[1]], [bb[0], 0, bb[1] + .001]); }
+      gl.uniform3fv(L.ul, F.luz);
+      var P, V, e, c;
+      if (op.topo) { var bb = op.topo; P = ortho(bb[2], bb[2] * H / W, 1, 5000); V = look([bb[0], 3000, bb[1]], [bb[0], 0, bb[1] + .001]); e = [bb[0], 3000, bb[1]]; c = [bb[0], 0, bb[1]]; }
       else {
-        var sw = op.balanco === false ? 0 : 1, e = [cam.e[0] + Math.sin(t * .13) * 6 * sw, cam.e[1] + Math.sin(t * .21) * 1.5 * sw, cam.e[2] + Math.cos(t * .11) * 6 * sw];
-        P = persp((op.fov || 55) * Math.PI / 180, W / H, 2, 6000); V = look(e, cam.c);
+        var f = sstep(0, 1, (agora - camT0) / 2.2);
+        camAgora = { e: lerp(camDe.e, camPara.e, f), c: lerp(camDe.c, camPara.c, f) };
+        mouseS[0] += (mouse[0] - mouseS[0]) * .04; mouseS[1] += (mouse[1] - mouseS[1]) * .04;
+        var dv = [camAgora.c[0] - camAgora.e[0], camAgora.c[2] - camAgora.e[2]], dl = Math.hypot(dv[0], dv[1]) || 1, dir = [-dv[1] / dl, 0, dv[0] / dl];
+        var sw = op.balanco === false ? 0 : 1;
+        e = [camAgora.e[0] + Math.sin(t * .13) * 3 * sw + dir[0] * mouseS[0] * 9, camAgora.e[1] + Math.sin(t * .21) * .8 * sw - mouseS[1] * 3, camAgora.e[2] + Math.cos(t * .11) * 3 * sw + dir[2] * mouseS[0] * 9];
+        c = [camAgora.c[0] + dir[0] * mouseS[0] * 25, camAgora.c[1] - mouseS[1] * 12, camAgora.c[2] + dir[2] * mouseS[0] * 25];
+        P = persp((op.fov || 55) * Math.PI / 180, W / H, 2, 6000); V = look(e, c);
       }
-      var PV = mul(P, V);
-      gl.uniform3fv(L.nc, nevoa); gl.uniform2fv(L.nf, op.topo ? [1e5, 2e5] : [op.nevoa || 900, 4200]);
-      // céu acompanha a câmera, sem profundidade
+      var PV = mul(P, V), R = [V[0], V[4], V[8]], U = [V[1], V[5], V[9]];
+      var NF = op.topo ? [1e5, 2e5] : [op.nevoa || 900, 4200];
+      gl.uniform3fv(L.nc, nevoa);
+
+      // céu e astros acompanham a câmera, sem profundidade
       gl.depthMask(false); gl.uniform2fv(L.nf, [1e5, 2e5]);
-      var Vs = V.slice(); Vs[12] = Vs[13] = Vs[14] = 0; desenha(ceuL, mul(P, Vs), t, [t * .002, 0]);
-      gl.depthMask(true); gl.uniform2fv(L.nf, op.topo ? [1e5, 2e5] : [op.nevoa || 900, 4200]);
-      var blend = false;
+      var Vs = V.slice(); Vs[12] = Vs[13] = Vs[14] = 0; var PVs = mul(P, Vs);
+      ceuL.ue = 1; desenha(ceuL, PVs, t, [t * .002, 0], null, ceuTx);
+      var elSol = Math.sin(Math.PI * (hora - 6.1) / 12.8) * 38, temSol = elSol > -3, temLua = noite > .45;
+      var el = (temSol ? elSol : 28) * Math.PI / 180, ad = [astroXZ[0] * Math.cos(el), Math.sin(el), astroXZ[1] * Math.cos(el)];
+      var ar = (function () { var x = [-ad[2], 0, ad[0]], l = Math.hypot(x[0], x[2]); return [x[0] / l, 0, x[2] / l]; })(), au = [ad[1] * ar[2] - ad[2] * ar[1], ad[2] * ar[0] - ad[0] * ar[2], ad[0] * ar[1] - ad[1] * ar[0]];
+      au = [-au[0], -au[1], -au[2]]; if (au[1] < 0) au = au.map(function (v) { return -v; });
+      var baixo = 1 - sstep(4, 30, elSol), corSol = [1, .97 - baixo * .4, .88 - baixo * .62, 1];
+      if (temSol && noite < .8) { sprite([ad[0] * 3500, ad[1] * 3500, ad[2] * 3500], ar, au, 420); desenhaSprites(PVs, TX_SOL, [corSol[0], corSol[1], corSol[2], 1 - noite], 'add'); }
+      if (temLua) { sprite([ad[0] * 3500, ad[1] * 3500, ad[2] * 3500], ar, au, 260); desenhaSprites(PVs, TX_LUA, [1, 1, 1, sstep(.45, .9, noite)], 'b'); }
+      gl.depthMask(true); gl.uniform2fv(L.nf, NF);
+
+      // terreno, água, prédios e objetos
+      var blendL = [];
       lotes.forEach(function (l) {
-        if (l.a === 'b' && !blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); blend = true; }
+        if (l.a === 'b') { blendL.push(l); return; }
         desenha(l, PV, t, l.agua ? [Math.sin(t * .5) * .03 + t * .02, Math.cos(t * .4) * .03] : null);
       });
-      gl.disable(gl.BLEND); gl.depthMask(true);
-      extras.forEach(function (l) { desenha(l, PV, t); });
-      if (sombraL) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); desenha(sombraL, PV, t); gl.disable(gl.BLEND); gl.depthMask(true); }
-      // anel girando e flutuando
-      var ay = anelPos[1] + Math.sin(t * 2.2) * .6, rs = t * 2.6, c = Math.cos(rs), s = Math.sin(rs);
-      var M = new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, anelPos[0], ay, anelPos[2], 1]);
-      desenha(anelL, mul(PV, M), t);
+      var acesa = noite > .5;
+      extras.forEach(function (l) {
+        var tx = acesa && l.txNoite ? l.txNoite : null, ue0 = l.ue; if (tx || (acesa && l.neon)) l.ue = 1;
+        desenha(l, PV, t, null, null, tx); l.ue = ue0;
+      });
+      moveis.forEach(function (m) { var M = m.fn(t); if (M) desenha(m.l, mul(PV, M), t); });
+      dinamicos.forEach(function (d) { var arr = d.fn(t); if (arr && arr.length) { atualiza(d.l, arr); if (d.l.a === 'b' || d.l.a === 'add') blendL.push(d.l); else desenha(d.l, PV, t); } });
+      // anel principal e os extras do banco de horas, girando
+      anelGiro *= .965; anelPulo *= .94;
+      var giro = t * 2.6 + anelGiro * .05, ay = anelPos[1] + Math.sin(t * 2.2) * .6 + Math.sin(Math.min(1, anelPulo) * Math.PI) * 4;
+      desenha(anelL, mul(PV, modelo(anelPos[0], ay, anelPos[2], giro)), t);
+      aneisExtra += (aneisAlvo - aneisExtra) * .03;
+      var nE = Math.round(aneisExtra), ex = op.aneisAte || [anelPos[0] - 60, anelPos[1], anelPos[2] - 80];
+      for (var i = 1; i <= nE; i++) {
+        var fr = i / (nE + 1), px = anelPos[0] + (ex[0] - anelPos[0]) * fr, pz = anelPos[2] + (ex[2] - anelPos[2]) * fr, py = anelPos[1] + 3 + Math.sin(fr * Math.PI) * 10 + Math.sin(t * 2.2 + i) * .6;
+        desenha(anelL, mul(PV, modelo(px, py, pz, giro + i * .4)), t);
+      }
+
+      // transparentes: sombras, espuma da orla e respingos
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      if (sombraL) desenha(sombraL, PV, t, null, [1, 1, 1, 1 - noite * .6]);
+      blendL.forEach(function (l) {
+        if (l.a === 'add') gl.blendFunc(gl.SRC_ALPHA, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        desenha(l, PV, t, l.onda ? [t * .01, -.1 + Math.sin(t * .7) * .13] : null, l.onda ? [1, 1, 1, .9 - noite * .4] : null);
+      });
+      gl.disable(gl.BLEND);
+
+      // reflexo do sol (ou da lua) na água: faixa cintilante do pé da câmera até o horizonte, na direção do astro
+      var refl = temSol && noite < .8 ? (.18 + baixo * .8) * (1 - noite) : (temLua ? .45 * sstep(.45, .9, noite) : 0);
+      if (refl > .02 && !op.topo) {
+        var cr = temSol && noite < .8 ? corSol : [.75, .82, 1, 1], ax = astroXZ, px2 = [-ax[1], 0, ax[0]], q = [];
+        [[60, 7], [2600, 190]].forEach(function (s) { q.push([e[0] + ax[0] * s[0], .35, e[2] + ax[1] * s[0], s[1]]); });
+        var A0 = q[0], A1 = q[1], vv = t * .08;
+        [[A0, -1, 0], [A0, 1, 0], [A1, 1, 1], [A0, -1, 0], [A1, 1, 1], [A1, -1, 1]].forEach(function (k) {
+          var p0 = k[0]; sprBuf.push(p0[0] + px2[0] * p0[3] * k[1], p0[1], p0[2] + px2[2] * p0[3] * k[1], (k[1] + 1) / 2, k[2] * 14 + vv, 1, 1, 1);
+        });
+        desenhaSprites(PV, TX_BRILHO, [cr[0], cr[1], cr[2], refl], 'add');
+      }
+      // luzes de lâmpadas e janelas de cabanas à noite, e o facho girando do farol
+      if (noite > .3) {
+        var aL = sstep(.3, .8, noite);
+        luzes.forEach(function (lz) { sprite(lz.p, R, U, lz.tam); });
+        desenhaSprites(PV, TX_DISCO, [1, .86, .55, aL], 'add');
+        fachos.forEach(function (fa) {
+          var ang = t * .9, dx = Math.cos(ang), dz = Math.sin(ang), pp = [-dz, 0, dx], o = fa.p, rr = fa.r, q2 = [];
+          [[0, 2], [rr, 38]].forEach(function (s) { q2.push([o[0] + dx * s[0], o[1] - s[0] * .02, o[2] + dz * s[0], s[1]]); });
+          [[q2[0], -1, 0], [q2[0], 1, 0], [q2[1], 1, 1], [q2[0], -1, 0], [q2[1], 1, 1], [q2[1], -1, 1]].forEach(function (k) {
+            var p0 = k[0]; sprBuf.push(p0[0] + pp[0] * p0[3] * k[1], p0[1] + (k[1] > 0 ? p0[3] * .3 : -p0[3] * .3), p0[2] + pp[2] * p0[3] * k[1], k[2], (k[1] + 1) / 2, 1, 1, 1);
+          });
+          desenhaSprites(PV, TX_FACHO, [1, .97, .8, aL * .6], 'add');
+        });
+      }
+      // faíscas do anel
+      faiscas = faiscas.filter(function (fz) { return agora - fz.t0 < 1.1; });
+      if (faiscas.length) {
+        var al2 = 1;
+        faiscas.forEach(function (fz) { var k = agora - fz.t0; al2 = Math.min(al2, 1 - k); sprite([anelPos[0] + Math.cos(fz.a) * fz.v * k * 1.4, ay + Math.sin(fz.a) * fz.v * k * 1.4, anelPos[2]], R, U, 1.6 * fz.s * (1 - k * .6)); });
+        desenhaSprites(PV, TX_DISCO, [1, .9, .4, 1], 'add');
+      }
+      // brilho de lente: em tela, numa linha do sol ao centro, quando o sol aparece no quadro
+      if (temSol && noite < .6 && !op.topo) {
+        var sp = [ad[0] * 3500, ad[1] * 3500, ad[2] * 3500], cl = [PVs[0] * sp[0] + PVs[4] * sp[1] + PVs[8] * sp[2] + PVs[12], PVs[1] * sp[0] + PVs[5] * sp[1] + PVs[9] * sp[2] + PVs[13], 0, PVs[3] * sp[0] + PVs[7] * sp[1] + PVs[11] * sp[2] + PVs[15]];
+        if (cl[3] > 0) {
+          var sx = cl[0] / cl[3], sy2 = cl[1] / cl[3], vis = (1 - sstep(.85, 1.15, Math.max(Math.abs(sx), Math.abs(sy2)))) * (1 - noite * 1.6) * (.55 + baixo * .45);
+          if (vis > .02) {
+            var asp = W / H, I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+            gl.disable(gl.DEPTH_TEST); gl.uniform2fv(L.nf, [1e5, 2e5]);
+            var EL = [[0, .5, TX_ARO, [1, .9, .7]], [.35, .05, TX_DISCO, [.6, .8, 1]], [.6, .09, TX_ARO, [.5, 1, .7]], [.85, .03, TX_DISCO, [1, .7, .4]], [1.2, .12, TX_ARO, [.7, .6, 1]], [1.5, .06, TX_DISCO, [.5, .9, 1]], [1.8, .2, TX_ARO, [1, .8, .6]]];
+            EL.forEach(function (el2) {
+              var cx2 = sx + (0 - sx) * el2[0], cy2 = sy2 + (0 - sy2) * el2[0], s2 = el2[1];
+              sprite([cx2, cy2, 0], [1, 0, 0], [0, 1, 0], s2 / asp * (asp > 1 ? 1 : asp), s2 * (asp > 1 ? 1 : asp));
+              desenhaSprites(I, el2[2], [el2[3][0], el2[3][1], el2[3][2], vis * .55], 'add');
+            });
+            gl.enable(gl.DEPTH_TEST); gl.uniform2fv(L.nf, NF);
+          }
+        }
+      }
+      gl.depthMask(true);
     }
-    return { quadro: quadro, pronto: function () { return pronto; }, carregou: ok, cam: cam, gl: gl };
+    return {
+      quadro: quadro, pronto: function () { return pronto; }, carregou: ok, cam: cam, gl: gl, mundo: mundo,
+      tomada: tomada, evento: evento, saldo: saldo,
+      mouse: function (x, y) { mouse[0] = Math.max(-1, Math.min(1, x)); mouse[1] = Math.max(-1, Math.min(1, y)); },
+      hora: function (h) { horaFixa = h; F = null; }
+    };
   }

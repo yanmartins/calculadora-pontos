@@ -1,16 +1,20 @@
   // ===== TEMA PRAIA: liga o cenário 3D (22c-praia-gl.js) quando data-cena="praia" =====
-  // Os arquivos do cenário ficam em local-assets/ (fora do git; o build cria dist/local-assets apontando para lá).
-  // Sem eles, só o céu e o mar aparecem. Roda no limite de FPS do Aero, para com a janela escondida e
+  // O cenário é o resort autoral de 22e-resort-cena.js, todo gerado por código (nenhum arquivo externo). Roda no limite de FPS do Aero, para com a janela escondida e
   // desenha um quadro só com "reduzir movimento".
   (function () {
     var html = document.documentElement, reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
-    // enquadramento parecido com o vídeo de referência: na ilhota, olhando o hotel por cima da lagoa
+    // resort autoral (22e-resort-cena.js), gerado por código. Um enquadramento por aba, com transição suave
+    var TOMADAS = {
+      hoje: { e: [10, 11, 0], c: [-120, 118, -460] },          // na ilhota, olhando o hotel por cima da lagoa
+      banco: { e: [100, 80, -196], c: [112, 40, -420] },         // do alto, a piscina e o hotel
+      calendario: { e: [-30, 16, -205], c: [-420, 45, 40] },    // da areia, o píer e o mar aberto
+      espelho: { e: [520, 20, -150], c: [668, 52, -228] }       // a ponta da praia com o farol e a quadra
+    };
     var CENA = {
-      cam: {e: [-240, 11, 372], c: [-720, 115, 210]}, fov: 62,
-      anel: [-278.8, 10, 343.1],
-      palmeiras: [[-298.8, 2, 364.8, 60, 0.16, 2.75], [-565.8, 4, 230.1, 62, 0.12, 0.6], [-466.6, 4, 182.6, 58, 0.15, 3.8], [-356.1, 4, 135.8, 60, 0.1, 1.2], [-256.9, 4, 88.3, 56, 0.14, 4.4], [-665.1, 4, 277.6, 60, 0.1, 2]],
-      guardasois: [[-526.5, 4, 246, 30, 0], [-479.7, 4, 228.3, 30, 1], [-426.1, 4, 201.3, 30, 0], [-369.3, 4, 181.5, 30, 1], [-305.7, 4, 152.4, 30, 0], [-600.1, 4, 277.2, 30, 1]],
-      cadeiras: [[-537.1, 4, 272.2, 3.543], [-495.7, 4, 254.7, 3.543], [-458.9, 4, 239, 3.543], [-431.3, 4, 227.3, 3.543], [-389.9, 4, 209.8, 3.543], [-343.9, 4, 190.3, 3.543], [-320.9, 4, 180.5, 3.543], [-279.5, 4, 163, 3.543]]
+      gerar: gerarResort, tomadas: TOMADAS,
+      cam: TOMADAS.hoje, fov: 62,
+      anel: [-2, 10, -48], aneisAte: [-70, 10, -150],
+      palmeiras: [[-32, 2.5, -58, 64, .16, 3.6]]
     };
     var cv = null, cena = null, raf = 0, ult = 0;
     function ativo() { return html.getAttribute('data-cena') === 'praia'; }
@@ -39,6 +43,36 @@
       else if (!anima && raf) { cancelAnimationFrame(raf); raf = 0; }
       if (on && cena && !anima) cena.quadro(performance.now());
     }
+    // aba atual: a câmera desliza para o enquadramento dela (conta e preferências ficam no último)
+    var trocaAba = window.switchPage;
+    if (trocaAba) window.switchPage = function (p) { trocaAba.apply(this, arguments); if (cena && TOMADAS[p]) cena.tomada(p); };
+    // parallax: a câmera acompanha um pouco o mouse
+    window.addEventListener('pointermove', function (e) { if (cena && ativo()) cena.mouse(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true });
+    // o anel reage ao app: batida nova (gira, pula e toca um "plim"), jornada completa (festa maior) e banco de horas
+    // positivo (um anel a mais por hora, até 10). Conferido a cada 1,5 s enquanto o tema está ativo
+    var nBat = -1, celebrado = null, actx = null;
+    function plim(grande) {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        var t0 = actx.currentTime, notas = grande ? [1318.5, 1760, 2093] : [1318.5, 1975.5];
+        notas.forEach(function (f, i) {
+          var o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
+          g.gain.setValueAtTime(0, t0 + i * .07); g.gain.linearRampToValueAtTime(.12, t0 + i * .07 + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + i * .07 + .35);
+          o.connect(g); g.connect(actx.destination); o.start(t0 + i * .07); o.stop(t0 + i * .07 + .4);
+        });
+      } catch (e) {}
+    }
+    setInterval(function () {
+      if (!cena || !ativo()) return;
+      var n = Array.prototype.filter.call(document.querySelectorAll('#punchRow input'), function (i) { return i.value; }).length;
+      if (nBat >= 0 && n > nBat) { cena.evento('batida'); plim(false); }
+      nBat = n;
+      var c = null; try { c = localStorage.getItem('calc-celebrated'); } catch (e) {}
+      if (celebrado !== null && c !== celebrado) { cena.evento('jornada'); plim(true); }
+      celebrado = c || '';
+      var sv = document.getElementById('saldoIcarus'), m = sv && /^\s*([+-])?\s*(\d+):(\d{2})/.exec(sv.value);
+      cena.saldo(m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0);
+    }, 1500);
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-cena'] });
     document.addEventListener('visibilitychange', sync);
     if (reduz.addEventListener) reduz.addEventListener('change', sync);
