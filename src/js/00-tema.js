@@ -1,7 +1,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ===== THEME =====
-  // Duas escolhas independentes: o ESTILO (material ou aero) e o MODO (claro, escuro ou seguir o sistema).
+  // Duas escolhas independentes: o ESTILO (material, aero ou um dos cenários 3D: praia = Resort, aero3d) e o MODO (claro, escuro ou seguir o sistema).
   // No <html>: data-theme = light/dark no Material e "aero" no Aero (mais data-aero="classico": os seletores de
   // 17-tema-aero-classico.css e o cenário 23b dependem dos dois); data-modo = claro/escuro nos dois estilos
   // (o Aero escuro, em 17b-tema-aero-noite.css, usa [data-theme="aero"][data-modo="escuro"]).
@@ -21,20 +21,25 @@
   function aplicaTema() {
     var h = document.documentElement, m = modoEfetivo();
     h.setAttribute('data-modo', m);
-    if (tema.estilo === 'aero') { h.setAttribute('data-theme', 'aero'); h.setAttribute('data-aero', 'classico'); }
+    // Resort 3D (praia) e Aero 3D (aero3d) usam o vidro do Aero nos cards e um cenário WebGL no fundo (22d-tema-praia.js)
+    var cena3d = tema.estilo === 'praia' || tema.estilo === 'aero3d';
+    if (tema.estilo === 'aero' || cena3d) { h.setAttribute('data-theme', 'aero'); h.setAttribute('data-aero', 'classico'); }
     else { h.setAttribute('data-theme', m === 'claro' ? 'light' : 'dark'); h.removeAttribute('data-aero'); }
+    if (cena3d) h.setAttribute('data-cena', tema.estilo); else h.removeAttribute('data-cena');
     temaUi(); syncThemeColor();
   }
   function salvaTema() {
     try { localStorage.setItem('calc-estilo', tema.estilo); localStorage.setItem('calc-modo', tema.modo); localStorage.removeItem('calc-theme'); } catch (e) {}
   }
-  window.setEstilo = function (e) { tema.estilo = e === 'aero' ? 'aero' : 'material'; salvaTema(); aplicaTema(); };
+  var ESTILOS = ['material', 'aero', 'praia', 'aero3d'];
+  window.setEstilo = function (e) { tema.estilo = ESTILOS.indexOf(e) >= 0 ? e : 'material'; salvaTema(); aplicaTema(); };
   window.setModo = function (m) { tema.modo = ['claro', 'escuro', 'sistema'].indexOf(m) >= 0 ? m : 'escuro'; salvaTema(); aplicaTema(); };
   // formato antigo (ainda aceito): light, dark, aero, contrast
   window.setTheme = function (t) {
     if (t === 'aero-classico') t = 'aero';
     if (t === 'contrast') { t = 'dark'; setContraste(true); }   // o antigo tema "alto contraste" vira escuro + alto contraste
     if (t === 'aero') { tema.estilo = 'aero'; tema.modo = 'claro'; }   // o Aero antigo era sempre claro
+    else if (t === 'praia' || t === 'aero3d') { tema.estilo = t; tema.modo = 'claro'; }   // temas 3D das branches de teste
     else { tema.estilo = 'material'; tema.modo = t === 'light' ? 'claro' : 'escuro'; }   // temas easter egg antigos caem no escuro
     salvaTema(); aplicaTema();
   };
@@ -176,7 +181,7 @@
     try { antigo = localStorage.getItem('calc-theme'); e = localStorage.getItem('calc-estilo'); m = localStorage.getItem('calc-modo'); } catch (x) {}
     if (antigo !== null) setTheme(antigo);   // converte o formato antigo e apaga calc-theme
     else {
-      tema.estilo = e === 'aero' ? 'aero' : 'material';
+      tema.estilo = ESTILOS.indexOf(e) >= 0 ? e : 'material';
       tema.modo = ['claro', 'escuro', 'sistema'].indexOf(m) >= 0 ? m : 'escuro';
       aplicaTema();
     }

@@ -128,3 +128,9 @@
   .cal-stat-val { font-family: var(--mono); font-size: 1.5rem; font-weight: 800; }
   .cal-stat-lbl { font-size: .66rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--text-2); line-height: 1.2; margin-top: 3px; }
 
+  /* saldo como está no Ícarus (o campo já mostra o corrigido) */
+  .banco-certo { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: var(--r-full); font-family: var(--mono); font-size: .92em; font-weight: 800; letter-spacing: 0; text-transform: none; cursor: help;
+    color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 40%, transparent); }
+  .banco-certo[hidden] { display: none; }
+  /* só abono não lançado (sem erro de cálculo): pílula laranja */
+  .banco-certo.so-abono { color: var(--orange); background: color-mix(in srgb, var(--orange) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 40%, transparent); }

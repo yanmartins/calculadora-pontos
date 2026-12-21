@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { minify as minifyJs } from 'terser';
 import { minify as minifyHtml } from 'html-minifier-terser';
-import { readFileSync, readdirSync, writeFileSync, chmodSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, chmodSync, existsSync, symlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { execSync } from 'node:child_process';
 
@@ -136,6 +136,9 @@ function finalPage() {
       html = html.replace(/<script type="module"[^>]*>\s*<\/script>/g, '');
       writeFileSync(file, html);
       for (const f of readdirSync(EXTRAS)) if (/\.(sh|command)$/.test(f)) chmodSync(resolve(outDir, f), 0o755);
+      // tema praia: os arquivos do cenário 3D ficam em local-assets/ (fora do git); localmente o dist aponta para lá
+      const locais = resolve(import.meta.dirname, 'local-assets');
+      if (existsSync(locais)) try { symlinkSync(locais, resolve(outDir, 'local-assets'), 'dir'); } catch (e) {}
     },
   };
 }

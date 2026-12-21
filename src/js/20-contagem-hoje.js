@@ -45,14 +45,11 @@
     }
     var hh = '';
     // erro de cálculo do Ícarus no período atual: alerta piscando, primeiro da bolha, leva ao Espelho
-    if (espelho && espelho.days && espelho.ini === toStr(getCurrentPeriod().inicio)) {
-      var icMin = 0, icN = 0;
-      espelho.days.forEach(function (dy) { var df = espIcarusDiff(dy); if (df > 0) { icMin += df; icN++; } });
-      if (icMin > 0) {
-        var icTip = '\u00cdcarus deixou de contar ' + fmtDur(icMin) + ' (' + icN + ' dia' + (icN > 1 ? 's' : '') + ') \u2014 ver no Espelho';
-        hh += '<button class="hdr-cd-chip cd-icerro" data-tip="' + icTip + '" aria-label="' + icTip + '" onclick="switchPage(\'espelho\')">' +
-          '<span class="ms" aria-hidden="true">warning</span>' + fmtDur(icMin) + '</button>';
-      }
+    var icF = icarusFalta(), icMin = icF.min, icN = icF.n;
+    if (icMin > 0) {
+      var icTip = '\u00cdcarus deixou de contar ' + fmtDur(icMin) + ' (' + icN + ' dia' + (icN > 1 ? 's' : '') + ') \u2014 ver no Espelho';
+      hh += '<button class="hdr-cd-chip cd-icerro" data-tip="' + icTip + '" aria-label="' + icTip + '" onclick="switchPage(\'espelho\')">' +
+        '<span class="ms" aria-hidden="true">warning</span>' + fmtDur(icMin) + '</button>';
     }
     if (h) hh += chip(daysUntil(h.date), 'celebration', 'Feriado · ' + h.name + ' (' + fmtDateFull(h.date) + ')', 'cd-holiday');
     if (f) hh += chip(daysUntil(f.date), 'beach_access', (f.tipo === 'now' ? 'Férias até ' : 'Férias em ') + fmtDateFull(f.date), 'cd-ferias');

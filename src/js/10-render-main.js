@@ -1,5 +1,6 @@
   // ===== MAIN RENDER =====
   function render() {
+    saldoCertoAplica();
     var st=getState();
     renderCalSummary(st);renderDash(st);renderBoard(st);renderHojeCountdown();
     updatePunchSlots();
