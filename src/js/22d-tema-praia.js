@@ -24,12 +24,12 @@
         ceuDia: ['#0a45c0', '#2384ea', '#a8e2ff', '#ffffff'],
         ceuNoite: ['#020c22', '#05304e', '#0b5e6e', '#25587a', [.03, .11, .16], [.3, .44, .58]],   // noite azul-petróleo do Aero
         tomadas: {
-          hoje: { e: [60, 22, -40], c: [-120, 8, -360] },          // encosta, o lago e as turbinas
+          hoje: { e: [70, 24, -30], c: [-150, 10, -380] },          // encosta: o lago, a cachoeira, o domo e a ponte
           banco: { e: [-10, 5, -150], c: [-80, -9, -330] },        // rente ao lago, peixes e bolhas
           calendario: { e: [330, 22, -200], c: [-200, 70, -700] }, // do alto do morro, o vale e a aurora
-          espelho: { e: [-260, 9, -10], c: [-80, 4, -200] }        // o campo de flores com borboletas
+          espelho: { e: [-40, 18, -250], c: [-60, 40, -470] }      // de frente para a cachoeira
         },
-        cam: { e: [60, 22, -40], c: [-120, 8, -360] },
+        cam: { e: [70, 24, -30], c: [-150, 10, -380] },
         anel: [48, 9, -85], aneisAte: [-10, 14, -170]
       }
     };
@@ -59,7 +59,7 @@
         cv = document.createElement('canvas'); cv.className = 'praia-cv'; cv.setAttribute('aria-hidden', 'true');
         document.body.insertBefore(cv, document.body.firstChild); tamanho();
         try { cena = praiaCena(cv, './local-assets/', CENAS[tipo]); } catch (e) { cena = null; console.warn('[praia]', e); }
-        if (cena) cena.carregou.then(function () { if (!raf && ativo()) cena.quadro(performance.now()); });
+        if (cena) { aplicaModoCor(); cena.carregou.then(function () { if (!raf && ativo()) cena.quadro(performance.now()); }); }
       }
       if (cv) cv.hidden = !on;
       var anima = on && cena && !document.hidden && !reduz.matches;
@@ -97,6 +97,22 @@
       var sv = document.getElementById('saldoIcarus'), m = sv && /^\s*([+-])?\s*(\d+):(\d{2})/.exec(sv.value);
       cena.saldo(m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0);
     }, 1500);
+    // modo e cor do tema dentro do cenário: claro = dia (o sol segue o relógio entre 7h30 e 16h30), escuro = noite
+    // (segue o relógio à noite; de dia fica às 22h). A cor do tema vira a cor da luz, da névoa e do céu
+    var CORES = { teal: [.55, 1, .95], red: [1, .5, .45], orange: [1, .72, .45], yellow: [1, .95, .55], green: [.62, 1, .55], blue: [.55, .72, 1],
+      purple: [.82, .58, 1], pink: [1, .6, .82] };
+    function aplicaModoCor() {
+      if (!cena) return;
+      var m = html.getAttribute('data-modo');
+      cena.mapaHora(m === 'escuro' ? function (h) { return (h >= 19.8 || h <= 4.8) ? h : 22; } : function (h) { return Math.min(16.5, Math.max(7.5, h)); });
+      var a = html.getAttribute('data-accent') || 'teal';
+      if (a === 'rainbow') cena.tom(null, .35, true);
+      else if (a === 'black') cena.tom([.8, .8, .9], .5, false, .72);       // luz mais baixa, clima de tempestade
+      else if (a === 'gray') cena.tom([.88, .9, .95], .6, false, .92);      // dia nublado
+      else if (a === 'white') cena.tom([1, 1, 1], .2, false, 1.08);         // luz mais clara e limpa
+      else cena.tom(CORES[a] || null, a === 'teal' ? .12 : .32);
+    }
+    new MutationObserver(aplicaModoCor).observe(html, { attributes: true, attributeFilter: ['data-modo', 'data-accent'] });
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-cena'] });
     document.addEventListener('visibilitychange', sync);
     if (reduz.addEventListener) reduz.addEventListener('change', sync);

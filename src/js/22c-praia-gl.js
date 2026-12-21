@@ -329,7 +329,15 @@
 
     // ---- cena ----
     var tint = [1, 1, 1];
-    var horaFixa = op.hora, F = null, horaTex = -99, ceuTx = null;
+    var horaFixa = op.hora, F = null, horaTex = -99, ceuTx = null, mapaHora = null, tom = null;
+    function hsv(h) { var k = function (n) { var x = (n + h * 6) % 6; return 1 - Math.max(0, Math.min(1, Math.min(x, 4 - x))); }; return [k(5), k(3), k(1)]; }
+    // céu tingido de leve pela cor do tema (só a textura; os astros ficam com a cor deles)
+    function tingeFase(F0) {
+      if (!tom || tom.ciclo) return F0;
+      var o = {}; for (var k in F0) o[k] = F0[k];
+      ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c) { o[c] = F0[c].map(function (v, i) { return Math.min(1, v * (1 - tom.k * .6 + tom.k * .6 * tom.cor[i]) * (tom.brilho || 1)); }); });
+      return o;
+    }
     var ceuL = malha(ceu(4000), null, { ceu: 1 });
     var extras = [], moveis = [], dinamicos = [], luzes = [], fachos = [];
     var anelL = op.orbe ? malha(op.orbe(), null) : malha(anel(3.8, .85), null), anelPos = op.anel || [cam.c[0] * .2 + cam.e[0] * .8, cam.e[1] - 2, cam.c[2] * .2 + cam.e[2] * .8];
@@ -429,9 +437,15 @@
       var t = ms / 1000, agora = performance.now() / 1000, W = cv.width, H = cv.height;
       // hora: fixa (testes) ou do relógio; a textura do céu é refeita a cada ~5 min de diferença
       var d0 = new Date(), hora = horaFixa != null ? horaFixa : d0.getHours() + d0.getMinutes() / 60 + d0.getSeconds() / 3600;
-      if (!F || Math.abs(hora - horaTex) > .08) { F = fase(hora); if (ceuTx) gl.deleteTexture(ceuTx); ceuTx = texCeu(F); horaTex = hora; }
-      var noite = F.noite, nevoa = F.nevoa;
-      gl.useProgram(pr); gl.uniform3fv(L.ul, F.luz);
+      if (mapaHora && horaFixa == null) hora = mapaHora(hora);
+      if (!F || Math.abs(hora - horaTex) > .08) { F = fase(hora); if (ceuTx) gl.deleteTexture(ceuTx); ceuTx = texCeu(tingeFase(F)); horaTex = hora; }
+      var noite = F.noite, nevoa = F.nevoa, luzCena = F.luz;
+      if (tom) {   // cor do tema como luz: tinge a iluminação e a névoa (no "colorido", o tom gira devagar)
+        var tt = tom.ciclo ? hsv((t / 600) % 1) : tom.cor;
+        luzCena = F.luz.map(function (v, i) { return v * (1 - tom.k + tom.k * tt[i]) * (tom.brilho || 1); });
+        nevoa = nevoa.map(function (v, i) { return v * (1 - tom.k * .7 + tom.k * .7 * tt[i]) * (tom.brilho || 1); });
+      }
+      gl.useProgram(pr); gl.uniform3fv(L.ul, luzCena);
       var P, V, e, c;
       if (op.topo) { var bb = op.topo; P = ortho(bb[2], bb[2] * H / W, 1, 5000); V = look([bb[0], 3000, bb[1]], [bb[0], 0, bb[1] + .001]); e = [bb[0], 3000, bb[1]]; c = [bb[0], 0, bb[1]]; }
       else {
@@ -687,6 +701,8 @@
       quadro: quadro, pronto: function () { return pronto; }, carregou: ok, cam: cam, gl: gl, mundo: mundo,
       tomada: tomada, evento: evento, saldo: saldo,
       mouse: function (x, y) { mouse[0] = Math.max(-1, Math.min(1, x)); mouse[1] = Math.max(-1, Math.min(1, y)); },
-      hora: function (h) { horaFixa = h; F = null; }
+      hora: function (h) { horaFixa = h; F = null; },
+      mapaHora: function (fn) { mapaHora = fn; F = null; },
+      tom: function (cor, k, ciclo, brilho) { tom = cor || ciclo ? { cor: cor || [1, 1, 1], k: k == null ? .3 : k, ciclo: !!ciclo, brilho: brilho } : null; F = null; }
     };
   }

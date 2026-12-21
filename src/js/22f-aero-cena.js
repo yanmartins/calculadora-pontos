@@ -135,6 +135,14 @@
       bol.forEach(function (b) { var g = x.createRadialGradient(b[0] - b[2] * .3, b[1] - b[2] * .45, b[2] * .1, b[0], b[1], b[2]); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.55, 'rgba(246,250,255,.98)'); g.addColorStop(.85, 'rgba(206,222,245,.9)'); g.addColorStop(1, 'rgba(190,210,240,0)'); x.fillStyle = g; x.beginPath(); x.arc(b[0], b[1], b[2], 0, 7); x.fill(); });
       var g2 = x.createLinearGradient(0, 70, 0, 110); g2.addColorStop(0, 'rgba(150,175,215,0)'); g2.addColorStop(1, 'rgba(150,175,215,.45)'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g2; x.fillRect(0, 0, w, h);
     }, false);
+    // rocha: camadas horizontais (estratos), fendas e musgo nas bordas de cima
+    var nR = fbm(71, 4, 3), nR2 = fbm(77, 3, 12);
+    var TX_ROCHA = pixels(128, 128, function (u, v) {
+      var f = nR(u, v), g = nR2(u, v), est = Math.sin((v * 9 + f * 1.4) * Math.PI) * .5 + .5;
+      var c = mix3([96, 98, 106], [182, 180, 176], f * .7 + est * .3); c = mix3(c, [70, 72, 80], Math.max(0, g - .62) * 2.2);
+      if (v < .22) c = mix3(c, [86, 150, 60], Math.max(0, (.22 - v) * 4.5 * (f + .3)));
+      return c;
+    }, true, function (x, w, h) { for (var i = 0; i < 26; i++) { x.strokeStyle = 'rgba(40,42,48,.45)'; x.lineWidth = 1; var px = r() * w, py = r() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - .5) * 14, py + 4 + r() * 10); x.stroke(); } });
     // torre e pás das turbinas: branco com emendas de painel e um degradê sutil
     var TX_TURBINA = pixels(32, 64, function (u, v) { var s = 238 + (1 - v) * 14 - Math.abs(u - .5) * 18; return [s, s + 2, s + 6]; }, true, function (x, w, h) { x.fillStyle = 'rgba(150,160,175,.6)'; [16, 40].forEach(function (y) { x.fillRect(0, y, w, 1); }); x.fillStyle = 'rgba(255,255,255,.8)'; x.fillRect(5, 0, 2, h); });
     var TX_BOLHA = A.texCanvas(64, 64, function (x, w, h) {   // bolha de sabão: aro iridescente, miolo quase invisível, reflexo
@@ -165,9 +173,18 @@
       var crista = Math.max(0, Math.min(1, (-780 - z) / 300)); h += crista * (150 + 60 * Math.sin(x * .004) + 30 * Math.sin(x * .013 + 2));
       return h + 18;
     }
+    // penhasco ao norte do lago: platô de ~64 com a frente quase vertical, de onde cai a cachoeira
+    var QX = -60, QTOP = 78;
+    function frentePen(x) { return -452 - 9 * Math.sin(x * .028 + .4); }
+    function penhasco(x, z) {
+      var lat = Math.max(0, Math.min(1, (230 - Math.abs(x - QX)) / 110)); if (!lat) return -99;
+      var f = Math.max(0, Math.min(1, (frentePen(x) + 3 - z) / 13)); f = f * f * (3 - 2 * f);
+      return (QTOP + 4 * Math.sin(x * .05 + z * .03)) * f * (lat * lat * (3 - 2 * lat));
+    }
     function altura(x, z) {
       var d = sdLago(x, z), h = terra(x, z);
       if (d < 70) { var f = Math.max(0, Math.min(1, d / 70)), f2 = f * f * (3 - 2 * f); h = (d < 0 ? -9 * Math.min(1, -d / 50) : 1) * (1 - f2) + h * f2; }
+      if (d > 3) h = Math.max(h, penhasco(x, z));
       return h;
     }
     function eixo(a0, a1, n0, n1, passo) {
@@ -188,7 +205,7 @@
       return [c[0] * f + br, c[1] * f + br, c[2] * f + br * .7];
     }
     var XS = eixo(-3200, 3200, -520, 620, 10), ZS = eixo(-3400, 900, -760, 200, 10), ter = [];
-    var areia = [];
+    var areia = [], rocha = [];
     function corTerra(y, dl) {
       if (dl < -4) return [.72, .95, .92];                   // fundo do lago (areia tingida de verde-água)
       var g = Math.max(0, Math.min(1, (y - 10) / 160));
@@ -199,10 +216,12 @@
       var y00 = altura(x0, z0), y10 = altura(x1, z0), y11 = altura(x1, z1), y01 = altura(x0, z1);
       var c = corTerra((y00 + y10 + y11 + y01) / 4, sdLago((x0 + x1) / 2, (z0 + z1) / 2));
       var dlm = sdLago((x0 + x1) / 2, (z0 + z1) / 2), ehAreia = dlm < -4, esc = ehAreia ? 18 : 36;
+      var incl = Math.max(Math.abs(y00 - y10), Math.abs(y01 - y11), Math.abs(y00 - y01), Math.abs(y10 - y11)) / Math.min(x1 - x0, z1 - z0), ehRocha = !ehAreia && incl > 1.3 && Math.abs((x0 + x1) / 2 - QX) < 130 && (z0 + z1) / 2 < -400 && (z0 + z1) / 2 > -520;
+      if (ehRocha) { c = [1, 1, 1]; esc = 14; }
       var V4 = [[x0, y00, z0], [x1, y10, z0], [x1, y11, z1], [x0, y01, z1]].map(function (v) { return { p: v, u: [v[0] / esc, v[2] / esc], c: luzSuave(v[0], v[2], c) }; });
-      [[0, 1, 2], [0, 2, 3]].forEach(function (t) { t.forEach(function (k) { A.push(ehAreia ? areia : ter, V4[k].p, V4[k].u, V4[k].c); }); });
+      [[0, 1, 2], [0, 2, 3]].forEach(function (t) { t.forEach(function (k) { A.push(ehAreia ? areia : ehRocha ? rocha : ter, ehRocha ? [V4[k].p[0], V4[k].p[1], V4[k].p[2]] : V4[k].p, ehRocha ? [(V4[k].p[0] + V4[k].p[2]) / 14, V4[k].p[1] / 14] : V4[k].u, V4[k].c); }); });
     }
-    A.lotes.push(A.malha(new Float32Array(ter), TX_GRAMA)); A.lotes.push(A.malha(new Float32Array(areia), TX_AREIA));
+    A.lotes.push(A.malha(new Float32Array(ter), TX_GRAMA)); A.lotes.push(A.malha(new Float32Array(areia), TX_AREIA)); A.lotes.push(A.malha(new Float32Array(rocha), TX_ROCHA));
     // faixa de areia na margem: anéis em volta do centro do lago, achados por busca no raio (sdLago = d), de 14 por
     // dentro a 16 por fora; a textura some na parte de fora, misturando com a grama
     var TX_AREIA_BORDA = pixels(128, 64, function (u, v) {
@@ -215,6 +234,7 @@
     for (var di = 0; di < DS.length - 1; di++) for (var k = 0; k < NA; k++) {
       var v0 = (DS[di] + 14) / 30, v1 = (DS[di + 1] + 14) / 30, u0 = k / NA * 40, u1 = (k + 1) / NA * 40;
       var P0 = anelB[di][k], P1 = anelB[di][k + 1], Q1 = anelB[di + 1][k + 1], Q0 = anelB[di + 1][k];
+      if (Math.max(P0[1], P1[1], Q0[1], Q1[1]) > 7) continue;
       // luz própria da faixa (a margem é íngreme e a luz pelo relevo a escurecia); por dentro d'água, tom verde-água
       var tomB = function (d) { return d < 0 ? mix3([.98, .96, .9], [.72, .95, .92], Math.min(1, -d / 10)) : [1, .97, .9]; }, c0 = tomB(DS[di]), c1 = tomB(DS[di + 1]);
       [[P0, [u0, v0], c0], [P1, [u1, v0], c0], [Q1, [u1, v1], c1], [P0, [u0, v0], c0], [Q1, [u1, v1], c1], [Q0, [u0, v1], c1]].forEach(function (q) { A.push(borda, q[0], q[1], q[2]); });
@@ -397,12 +417,12 @@
     }, { a: 'add', tx: TX_AURORA, ue: 1, espelhar: 1 });
 
     // ---------- borboletas azuis voando entre as flores ----------
-    var BOR = []; for (var q1 = 0; q1 < 9; q1++) BOR.push({ x: -250 + r() * 420, z: -200 + r() * 230, ph: r() * 20 });
+    var BOR = []; for (var q1 = 0; q1 < 18; q1++) BOR.push({ x: -250 + r() * 420, z: -200 + r() * 230, ph: r() * 20 });
     A.dinamico(function (t) {
       var a = [];
       BOR.forEach(function (bo) {
         var tt = t * .35 + bo.ph, x = bo.x + Math.sin(tt) * 30 + Math.sin(tt * 2.3) * 8, z = bo.z + Math.cos(tt * .8) * 25, y = altura(x, z) + 6 + Math.sin(t * 2 + bo.ph) * 2;
-        var yaw = Math.atan2(Math.cos(tt) * 30, -Math.sin(tt * .8) * 20), cy = Math.cos(yaw), sy = Math.sin(yaw), ab = Math.sin(t * 14 + bo.ph) * 1.1, s = 4.2;
+        var yaw = Math.atan2(Math.cos(tt) * 30, -Math.sin(tt * .8) * 20), cy = Math.cos(yaw), sy = Math.sin(yaw), ab = Math.sin(t * 14 + bo.ph) * 1.1, s = 5.2;
         [-1, 1].forEach(function (sd) {
           var ex = Math.cos(ab) * sd, ey = Math.abs(Math.sin(ab));
           function P(u, v) { var lx = u * ex * s, ly = u * ey * s, lz = (v - .5) * s * 1.4; return [x + lx * cy + lz * sy, y + ly, z - lx * sy + lz * cy]; }
@@ -567,51 +587,232 @@
       return new Float32Array(a);
     }, { a: 'add', tx: TX_FAISCA, ue: 1, espelhar: 1 });
 
-    // cachoeira: paredão de pedras na margem norte, a queda d'água com a textura rolando para baixo, névoa e um
-    // arco-íris pequeno na base
-    var QX = -60, QZ = -452, QTOP = Math.max(68, altura(QX, QZ - 30) + 8), ped = [], rio = [];
-    var TX_PEDRA = pixels(64, 64, function (u, v) { var f = nA(u * 3, v * 3); return mix3([92, 96, 104], [170, 172, 176], f); }, true, function (x, w, h) { for (var i = 0; i < 160; i++) { x.fillStyle = r() < .5 ? 'rgba(40,42,48,.35)' : 'rgba(230,232,236,.35)'; x.fillRect(r() * w, r() * h, 1 + r() * 2, 1); } x.fillStyle = 'rgba(80,140,50,.5)'; for (var k = 0; k < 30; k++) x.fillRect(r() * w, r() * h * .25, 2, 2); });
-    function pedra(cx, cy, cz, sx, sy, sz) {
-      var n = 7, topo = [cx + (r() - .5) * sx * .3, cy + sy, cz + (r() - .5) * sz * .3], meio = [], base = [];
-      for (var k = 0; k < n; k++) { var an = k / n * Math.PI * 2 + r() * .3; meio.push([cx + Math.cos(an) * sx * (.85 + r() * .3), cy + sy * (.72 + r() * .14), cz + Math.sin(an) * sz * (.85 + r() * .3)]); base.push([cx + Math.cos(an) * sx * .9, cy - 2, cz + Math.sin(an) * sz * .9]); }
-      for (k = 0; k < n; k++) { var k1 = (k + 1) % n; A.triL(ped, meio[k], meio[k1], topo, [0, 0], [1, 0], [.5, 1], [1, 1, 1], .45); A.quadL(ped, base[k], base[k1], meio[k1], meio[k], 0, 1, 0, 1, [.9, .9, .92], .4); }
-    }
-    for (var pp = 0; pp < 9; pp++) { var fx2 = -52 + (pp - 4) * 11, lado = Math.abs(pp - 4); if (lado === 0) continue; pedra(QX + (pp - 4) * 14, -3, QZ - 6 - r() * 6, 13, QTOP + 3 - lado * 5 + r() * 5, 12); }
-    pedra(QX - 44, -3, QZ + 2, 16, 20, 12); pedra(QX + 44, -3, QZ + 3, 15, 17, 12); pedra(QX, -3, QZ - 22, 22, QTOP + 2, 14);
-    A.extras.push(A.malha(new Float32Array(ped), null, { tx: TX_PEDRA }));
-    var nW = fbm(33, 3, 4);
-    var TX_QUEDA = pixels(64, 128, function (u, v) {
-      var f = nW(u * 2, v * 6), lin = Math.pow(Math.abs(Math.sin((u * 9 + f * 1.5) * Math.PI)), 6);
-      var c = mix3([150, 210, 240], [255, 255, 255], Math.min(1, f * .8 + lin * .7)); return [c[0], c[1], c[2], 200 + lin * 55];
-    }, true);
-    (function () {               // folha d'água em curva: sai do alto, cai em arco e alarga embaixo
-      var n = 10, prev = null;
+
+    // ========== cachoeira nova, marcos (biodomo, mirante, ponte) e mais vida ==========
+    // ---------- cachoeira: riacho no platô, borda com espuma, duas camadas de queda (lenta atrás, rápida na frente),
+    // poço de espuma que gira, aros de ondulação, névoa e arco-íris; pedras arredondadas emoldurando ----------
+    var QZ = frentePen(QX), nQ = fbm(81, 3, 4), nQ2 = fbm(87, 3, 8);
+    var TX_QUEDA = pixels(64, 256, function (u, v) {
+      var f = nQ(u * 1.5, v * 2), fio = Math.pow(Math.abs(Math.sin((u * 11 + nQ2(u, v * 3) * 2.2) * Math.PI)), 3), esp = Math.max(0, nQ2(u * 2, v * 4) - .55) * 2.2;
+      var c = mix3([120, 190, 225], [235, 248, 255], Math.min(1, f * .6 + fio * .6 + esp)), borda = Math.min(1, Math.min(u, 1 - u) * 7);
+      return [c[0], c[1], c[2], Math.round(255 * borda * (.55 + fio * .3 + esp * .3))];
+    }, 'x');
+    var TX_ESPUMA = pixels(128, 128, function (u, v) {
+      var dx = u - .5, dy = v - .5, d = Math.sqrt(dx * dx + dy * dy) * 2, an = Math.atan2(dy, dx), f = nQ((an / 6.283 + 1) % 1 * 3, d * 2) ;
+      var a = Math.max(0, 1 - d) * Math.max(0, f - .35) * 1.4; return [225, 242, 252, Math.min(255, Math.round(a * 170))];
+    }, false);
+    var TX_RIACHO = pixels(64, 64, function (u, v) { var f = nQ(u * 2, v * 3), l = Math.pow(Math.max(0, Math.sin((v * 6 + f * 2) * Math.PI)), 8); var c = mix3([60, 140, 190], [200, 235, 250], f * .5 + l * .6); return c; }, true);
+    var agQ = [], riacho = [], pedras = [];
+    function camadaQueda(dz, larg0, larg1, vMax) {   // folha d'água: sai da borda, cai rente ao paredão e abre embaixo
+      var n = 16, prev = null, arr = [];
       for (var k = 0; k <= n; k++) {
-        var f = k / n, y = QTOP - (QTOP + .5) * f, z = QZ + 2 + Math.sin(f * Math.PI * .5) * 10, w = 10 + f * 6;
-        var e1 = [QX - w, y, z], e2 = [QX + w, y, z];
-        if (prev) { A.push(rio, prev[0], [0, prev[2]], [1, 1, 1]); A.push(rio, prev[1], [1, prev[2]], [1, 1, 1]); A.push(rio, e2, [1, f * 3], [1, 1, 1]); A.push(rio, prev[0], [0, prev[2]], [1, 1, 1]); A.push(rio, e2, [1, f * 3], [1, 1, 1]); A.push(rio, e1, [0, f * 3], [1, 1, 1]); }
-        prev = [e1, e2, f * 3];
+        var f = k / n, y = QTOP + .5 - (QTOP + 1.5) * Math.pow(f, 1.15), z = QZ + 2 + dz + Math.sin(f * Math.PI * .5) * 9 + f * f * 4, w = larg0 + (larg1 - larg0) * f;
+        var e1 = [QX - w, y, z], e2 = [QX + w, y, z], c = [1, 1, 1];
+        if (prev) { A.push(arr, prev[0], [0, prev[2]], c); A.push(arr, prev[1], [1, prev[2]], c); A.push(arr, e2, [1, f * vMax], c); A.push(arr, prev[0], [0, prev[2]], c); A.push(arr, e2, [1, f * vMax], c); A.push(arr, e1, [0, f * vMax], c); }
+        prev = [e1, e2, f * vMax];
       }
-      // riacho em cima do paredão
-      [[QX - 9, QZ - 40], [QX + 9, QZ - 40], [QX + 10, QZ + 2], [QX - 9, QZ - 40], [QX + 10, QZ + 2], [QX - 10, QZ + 2]].forEach(function (q) { A.push(rio, [q[0], QTOP + .2, q[1]], [q[0] / 20, q[1] / 20], [.8, .95, 1]); });
+      return new Float32Array(arr);
+    }
+    A.lotes.push(A.malha(camadaQueda(-1.5, 20, 27, 2.5), TX_QUEDA, { a: 'b', queda: .55, uk: [1, 1, 1, .88] }));
+    A.lotes.push(A.malha(camadaQueda(1.2, 16, 24, 3.5), TX_QUEDA, { a: 'b', queda: 1.25, uk: [1, 1, 1, .7] }));
+    // riacho que corre no platô até a borda (a textura escorre na direção da queda)
+    (function () {
+      var n = 12, prev = null;
+      for (var k = 0; k <= n; k++) {
+        var f = k / n, z = QZ - 130 + 130 * f, x = QX + Math.sin(f * 3 + 1) * 14 * (1 - f), w = 9 + f * 6, y = Math.max(altura(x, z), QTOP - 1) + .35;
+        var e1 = [x - w, y, z], e2 = [x + w, y, z], c = [1, 1, 1];
+        if (prev) { A.push(riacho, prev[0], [0, prev[2]], c); A.push(riacho, prev[1], [1, prev[2]], c); A.push(riacho, e2, [1, f * 6], c); A.push(riacho, prev[0], [0, prev[2]], c); A.push(riacho, e2, [1, f * 6], c); A.push(riacho, e1, [0, f * 6], c); }
+        prev = [e1, e2, f * 6];
+      }
     })();
-    A.lotes.push(A.malha(new Float32Array(rio), TX_QUEDA, { a: 'b', queda: .9, uk: [1, 1, 1, .92] }));
-    var TX_NEVOA = A.texCanvas(64, 64, function (x, w, h) { var g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(.5, 'rgba(240,250,255,.3)'); g.addColorStop(1, 'rgba(240,250,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, false);
-    var NEV = []; for (var n2 = 0; n2 < 14; n2++) NEV.push({ ph: r() * 10, dx: (r() - .5) * 26, s: 5 + r() * 7 });
+    A.lotes.push(A.malha(new Float32Array(riacho), TX_RIACHO, { queda: -.35 }));
+    // pedras arredondadas (esfera deformada) na borda, nas laterais da queda e no poço
+    function pedregulho(cx, cy, cz, s, ach) {
+      var N = 9, Mv = 6, sem = A.rnd(Math.round(cx * 13 + cz * 7) & 4095), def = []; for (var q = 0; q < (N + 1) * (Mv + 1); q++) def.push(.82 + sem() * .32);
+      function P(i, j) { var u = (i % N) / N * Math.PI * 2, v = j / Mv * Math.PI - Math.PI / 2, d = def[(i % N) * (Mv + 1) + j], nx = Math.cos(v) * Math.cos(u), ny = Math.sin(v), nz = Math.cos(v) * Math.sin(u); var L = Math.max(0, nx * -.4 + ny * .8 + nz * .4); return { p: [cx + nx * s * d, cy + ny * s * d * (ach || .7), cz + nz * s * d], u: [i / N * 2, j / Mv], c: [.6 + L * .55, .62 + L * .55, .66 + L * .5] }; }
+      for (var i = 0; i < N; i++) for (var j = 0; j < Mv; j++) { var q4 = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (k) { A.push(pedras, q4[k].p, q4[k].u, q4[k].c); }); }
+    }
+    [[-28, QTOP - 2, -3, 10], [28, QTOP - 2, -2, 11], [-42, QTOP - 4, -8, 13], [44, QTOP - 5, -6, 12], [-33, 44, 4, 9], [33, 36, 5, 10], [-31, 20, 7, 9], [32, 14, 8, 10], [-32, 2, 11, 11], [34, 1, 13, 12], [-16, -1, 22, 7], [18, -1, 24, 8], [48, 2, 9, 13], [-50, 3, 7, 14]].forEach(function (p) { pedregulho(QX + p[0], p[1], QZ + p[2], p[3]); });
+    A.extras.push(A.malha(new Float32Array(pedras), null, { tx: TX_ROCHA }));
+    var c1 = copa.length, t1 = tron.length, p1 = pinho.length;
+    [[-70, -28, 'pinheiro', 13], [-95, -45, 'redonda', 14], [-130, -20, 'pinheiro', 12], [60, -30, 'nuvem', 15], [90, -50, 'pinheiro', 13], [120, -22, 'alamo', 12], [-40, -70, 'betula', 11], [35, -75, 'redonda', 13]].forEach(function (a) { arvore(QX + a[0], QZ + a[1], a[3], a[2]); });
+    A.extras.push(A.malha(new Float32Array(copa.slice(c1)), null, { tx: TX_COPA, vento: .25, freq: 1 }));
+    A.extras.push(A.malha(new Float32Array(tron.slice(t1)), null, { tx: TX_CASCA }));
+    A.extras.push(A.malha(new Float32Array(pinho.slice(p1)), null, { tx: TX_AGULHA, vento: .18, freq: 1 }));
+    // poço: disco de espuma girando, aros de ondulação abrindo e respingos
+    var PZ = QZ + 16;
+    A.dinamico(function (t) {
+      var a = [], c = [1, 1, 1];
+      [[t * .6, 24]].forEach(function (g) {
+        var ca = Math.cos(g[0]), sa = Math.sin(g[0]), s = g[1];
+        [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { var x = q[0] * s, z = q[1] * s * .8; A.push(a, [QX + x * ca - z * sa, .35, PZ + x * sa + z * ca], [(q[0] + 1) / 2, (q[1] + 1) / 2], c); });
+      });
+      return new Float32Array(a);
+    }, { a: 'b', tx: TX_ESPUMA, ue: 1 });
+    var TX_ARO = pixels(64, 64, function (u, v) { var d = Math.sqrt((u - .5) * (u - .5) + (v - .5) * (v - .5)) * 2, a = Math.max(0, 1 - Math.abs(d - .85) * 9); return [255, 255, 255, Math.round(a * 200)]; }, false);
+    A.dinamico(function (t) {
+      var a = [];
+      for (var k = 0; k < 4; k++) { var f = ((t * .35 + k / 4) % 1), s = 14 + f * 46, b = (1 - f) * .45, c = [b, b, b]; [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { A.push(a, [QX + q[0] * s, .3, PZ + 4 + q[1] * s * .7], [(q[0] + 1) / 2, (q[1] + 1) / 2], c); }); }
+      return new Float32Array(a);
+    }, { a: 'add', tx: TX_ARO, ue: 1 });
+    var TX_NEVOA = A.texCanvas(64, 64, function (x, w, h) { var g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(.5, 'rgba(240,250,255,.3)'); g.addColorStop(1, 'rgba(240,250,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, false);
+    var NEV = []; for (var n2 = 0; n2 < 22; n2++) NEV.push({ ph: r() * 10, dx: (r() - .5) * 40, s: 7 + r() * 9, v: .18 + r() * .14 });
     A.dinamico(function (t, R, U, e, noite) {
       var a = [];
-      NEV.forEach(function (nv) { var k = ((t * .25 + nv.ph) % 1), x = QX + nv.dx * (.6 + k), y = 1 + k * 20, z = QZ + 13 + k * 8, b = Math.sin(k * Math.PI) * (1 - (noite || 0) * .6); bill(a, [x, y, z], R, U, nv.s * 1.5 * (.6 + k), [b, b, b]); });
+      NEV.forEach(function (nv) { var k = ((t * nv.v + nv.ph) % 1), x = QX + nv.dx * (.5 + k), y = 1 + k * 26, z = PZ + k * 12, b = Math.sin(k * Math.PI) * (1 - (noite || 0) * .5) * .11; bill(a, [x, y, z], R, U, nv.s * (.6 + k * .9), [b, b, b]); });
+      // respingos subindo da borda do poço
+      for (var k2 = 0; k2 < 16; k2++) { var f2 = ((t * .9 + k2 * .37) % 1), an = k2 * 2.4, rr = 8 + f2 * 10, y2 = Math.sin(f2 * Math.PI) * 9, b2 = (1 - f2) * .35; bill(a, [QX + Math.cos(an) * rr, y2 + .5, PZ + Math.sin(an) * rr * .6], R, U, .8, [b2, b2, b2]); }
       return new Float32Array(a);
-    }, { a: 'add', tx: TX_NEVOA, ue: 1 });
+    }, { a: 'add', tx: TX_NEVOA, ue: 1, espelhar: 1 });
     var TX_ARCO2 = A.texCanvas(128, 64, function (x, w, h) {
       ['#ff4040', '#ffa030', '#fff050', '#50e070', '#40a8ff', '#7050ff'].forEach(function (c, i) { x.strokeStyle = c; x.lineWidth = 3; x.beginPath(); x.arc(w / 2, h, h - 6 - i * 3, Math.PI, 0); x.stroke(); });
-      x.globalCompositeOperation = 'destination-out'; var g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.3, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      x.globalCompositeOperation = 'destination-out'; var g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.25, 'rgba(0,0,0,0)'); g.addColorStop(.75, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
     }, false);
     A.dinamico(function (t, R, U, e, noite) {
-      if (noite > .4) return null; var a = [], al = .7 * (1 - (noite || 0) * 2), c = [al, al, al], p = [QX, 2, QZ + 22];
-      [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]].forEach(function (q) { A.push(a, [p[0] + R[0] * q[0] * 30, p[1] + q[1] * 30, p[2] + R[2] * q[0] * 30], [(q[0] + 1) / 2, q[1]], c); });
+      if (noite > .4) return null; var a = [], al = .65 * (1 - (noite || 0) * 2) * (.8 + .2 * Math.sin(t * .5)), c = [al, al, al], p = [QX, 0, PZ + 10];
+      [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]].forEach(function (q) { A.push(a, [p[0] + R[0] * q[0] * 34, p[1] + q[1] * 34, p[2] + R[2] * q[0] * 34], [(q[0] + 1) / 2, q[1]], c); });
       return new Float32Array(a);
     }, { a: 'add', tx: TX_ARCO2, ue: 1 });
+
+    // ---------- biodomo de vidro na colina leste: cúpula geodésica com painéis turquesa e estrutura branca, árvores dentro ----------
+    var DX = -320, DZ = -400, DY = altura(DX, DZ) - 2, DR = 46, vid = [], est = [];
+    (function () {
+      var N = 18, Mv = 7;
+      function P(i, j) { var u = i / N * Math.PI * 2, v = j / Mv * Math.PI / 2; return [DX + Math.cos(u) * Math.cos(v) * DR, DY + Math.sin(v) * DR * .82, DZ + Math.sin(u) * Math.cos(v) * DR]; }
+      for (var i = 0; i < N; i++) for (var j = 0; j < Mv; j++) {
+        var a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1), m = [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4, (a[2] + b[2] + c[2] + d[2]) / 4];
+        var nx = (m[0] - DX) / DR, ny = (m[1] - DY) / DR, nz = (m[2] - DZ) / DR, L = Math.max(0, nx * -.4 + ny * .75 + nz * .5), sp = Math.pow(L, 12) * 1.2;
+        var cv = [.45 + sp + ny * .2, .85 + sp, .95 + sp];
+        [[a, b, m], [b, c, m], [c, d, m], [d, a, m]].forEach(function (tr, k) { var t2 = k % 2 ? .92 : 1; tr.forEach(function (p) { A.push(vid, p, [0, 0], cv.map(function (x) { return x * t2; })); }); });
+        // estrutura: tiras finas ao longo dos meridianos e paralelos
+        [[a, b], [a, d]].forEach(function (ar) {
+          var p0 = ar[0], p1 = ar[1], dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], l = Math.hypot(dx, dy, dz), nn = [(p0[0] - DX) / DR * .6, (p0[1] - DY) / DR * .6, (p0[2] - DZ) / DR * .6];
+          var px = [dy * nn[2] - dz * nn[1], dz * nn[0] - dx * nn[2], dx * nn[1] - dy * nn[0]], pl = Math.hypot(px[0], px[1], px[2]) || 1; px = px.map(function (v) { return v / pl * .5; });
+          A.quadL(est, [p0[0] - px[0], p0[1] - px[1], p0[2] - px[2]], [p1[0] - px[0], p1[1] - px[1], p1[2] - px[2]], [p1[0] + px[0] + nn[0], p1[1] + px[1] + nn[1], p1[2] + px[2] + nn[2]], [p0[0] + px[0] + nn[0], p0[1] + px[1] + nn[1], p0[2] + px[2] + nn[2]], 0, 1, 0, 1, [1, 1, 1], .7);
+        });
+      }
+      // anel de base branco e uma porta
+      for (var k = 0; k < N; k++) { var a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2; A.quadL(est, [DX + Math.cos(a0) * (DR + 1.5), DY, DZ + Math.sin(a0) * (DR + 1.5)], [DX + Math.cos(a1) * (DR + 1.5), DY, DZ + Math.sin(a1) * (DR + 1.5)], [DX + Math.cos(a1) * (DR + 1.5), DY + 4, DZ + Math.sin(a1) * (DR + 1.5)], [DX + Math.cos(a0) * (DR + 1.5), DY + 4, DZ + Math.sin(a0) * (DR + 1.5)], 0, 1, 0, 1, [1, 1, 1], .65); }
+    })();
+    // as malhas de copa/tronco já foram criadas: as árvores de dentro do domo viram lotes próprios
+    var c0 = copa.length, t0 = tron.length, p0 = pinho.length;
+    arvore(DX - 12, DZ + 6, 11, 'nuvem'); arvore(DX + 14, DZ - 8, 9, 'redonda'); arvore(DX + 2, DZ + 18, 8, 'pinheiro');
+    A.extras.push(A.malha(new Float32Array(copa.slice(c0)), null, { tx: TX_COPA, vento: .1, freq: 1 }));
+    A.extras.push(A.malha(new Float32Array(tron.slice(t0)), null, { tx: TX_CASCA }));
+    A.extras.push(A.malha(new Float32Array(pinho.slice(p0)), null, { tx: TX_AGULHA }));
+    A.extras.push(A.malha(new Float32Array(est), null, { tx: TX_TURBINA }));
+    A.lotes.push(A.malha(new Float32Array(vid), null, { a: 'b', uk: [1, 1, 1, .42], ue: .35 }));
+
+    // ---------- mirante branco com cúpula de vidro na margem sul, e ponte em arco cruzando a ponta oeste do lago ----------
+    var MX = 95, MZ = -150, MY = altura(MX, MZ), mir = [], mirV = [];
+    (function () {
+      var n = 10, rr = 13, h = 15;
+      A.caixa(mir, [MX, MY + .6, MZ], rr + 2, .6, rr + 2, 0, [1, 1, 1]);
+      for (var k = 0; k < n; k++) { var a = k / n * Math.PI * 2; A.caixa(mir, [MX + Math.cos(a) * rr, MY + h / 2, MZ + Math.sin(a) * rr], .7, h / 2, .7, 0, [1, 1, 1]); }
+      for (k = 0; k < n; k++) {
+        var a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2;
+        A.quadL(mir, [MX + Math.cos(a0) * (rr + 1), MY + h, MZ + Math.sin(a0) * (rr + 1)], [MX + Math.cos(a1) * (rr + 1), MY + h, MZ + Math.sin(a1) * (rr + 1)], [MX + Math.cos(a1) * (rr + 1), MY + h + 2, MZ + Math.sin(a1) * (rr + 1)], [MX + Math.cos(a0) * (rr + 1), MY + h + 2, MZ + Math.sin(a0) * (rr + 1)], 0, 1, 0, 1, [1, 1, 1], .7);
+        for (var j = 0; j < 4; j++) {
+          var v0 = j / 4 * Math.PI / 2, v1 = (j + 1) / 4 * Math.PI / 2, R0 = rr + 1;
+          function Q(a, v) { return [MX + Math.cos(a) * Math.cos(v) * R0, MY + h + 2 + Math.sin(v) * R0 * .7, MZ + Math.sin(a) * Math.cos(v) * R0]; }
+          var L = .5 + .5 * Math.cos((a0 + a1) / 2 + 2) * (1 - j / 4), sp = j === 2 ? .5 : 0, cv = [.5 + L * .3 + sp, .85 + sp, 1];
+          [Q(a0, v0), Q(a1, v0), Q(a1, v1), Q(a0, v0), Q(a1, v1), Q(a0, v1)].forEach(function (p) { A.push(mirV, p, [0, 0], cv); });
+        }
+      }
+    })();
+    A.extras.push(A.malha(new Float32Array(mir), null, { tx: TX_TURBINA }));
+    A.lotes.push(A.malha(new Float32Array(mirV), null, { a: 'b', uk: [1, 1, 1, .5], ue: .3 }));
+    (function ponte() {                     // arco branco com guarda-corpo, de margem a margem
+      var a1 = 2.75, a2 = 3.55, p1 = [LCX + Math.cos(a1) * raioEm(a1, 4), 0, LCZ + Math.sin(a1) * raioEm(a1, 4)], p2 = [LCX + Math.cos(a2) * raioEm(a2, 4), 0, LCZ + Math.sin(a2) * raioEm(a2, 4)];
+      p1[1] = altura(p1[0], p1[2]); p2[1] = altura(p2[0], p2[2]);
+      var n = 22, dx = p2[0] - p1[0], dz = p2[2] - p1[2], l = Math.hypot(dx, dz), px = -dz / l, pz = dx / l, w = 4, pts = [], pon = [];
+      for (var k = 0; k <= n; k++) { var f = k / n; pts.push([p1[0] + dx * f, p1[1] + (p2[1] - p1[1]) * f + Math.sin(f * Math.PI) * 16 + .8, p1[2] + dz * f]); }
+      for (k = 0; k < n; k++) {
+        var A0 = pts[k], A1 = pts[k + 1];
+        A.quadL(pon, [A0[0] - px * w, A0[1], A0[2] - pz * w], [A1[0] - px * w, A1[1], A1[2] - pz * w], [A1[0] + px * w, A1[1], A1[2] + pz * w], [A0[0] + px * w, A0[1], A0[2] + pz * w], 0, 1, 0, 1, [1, 1, 1], .75);
+        A.quadL(pon, [A0[0] - px * w, A0[1] - 1.4, A0[2] - pz * w], [A1[0] - px * w, A1[1] - 1.4, A1[2] - pz * w], [A1[0] + px * w, A1[1] - 1.4, A1[2] + pz * w], [A0[0] + px * w, A0[1] - 1.4, A0[2] + pz * w], 0, 1, 0, 1, [.85, .88, .92], .6);
+        [-1, 1].forEach(function (sd) {
+          A.quadL(pon, [A0[0] + px * w * sd, A0[1] - 1.4, A0[2] + pz * w * sd], [A1[0] + px * w * sd, A1[1] - 1.4, A1[2] + pz * w * sd], [A1[0] + px * w * sd, A1[1] + 4, A1[2] + pz * w * sd], [A0[0] + px * w * sd, A0[1] + 4, A0[2] + pz * w * sd], 0, 1, 0, 1, [.95, .97, 1], .7);
+        });
+      }
+      A.extras.push(A.malha(new Float32Array(pon), null, { tx: TX_TURBINA }));
+    })();
+
+    // ---------- balões de ar quente coloridos derivando no céu ----------
+    var balao = [];
+    (function () {
+      var perfil = [[0, -12], [5, -10], [10, -5], [12.5, 1], [12, 7], [9.5, 12], [5.5, 15.5], [0, 17]], n = 12;
+      var listras = [[1, .3, .25], [1, .85, .2], [.25, .7, 1], [1, 1, 1]];
+      for (var k = 0; k < n; k++) for (var j = 0; j < perfil.length - 1; j++) {
+        var a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2, r0 = perfil[j][0], y0 = perfil[j][1], r1 = perfil[j + 1][0], y1 = perfil[j + 1][1], c = listras[k % 4];
+        A.quadL(balao, [Math.cos(a0) * r0, y0, Math.sin(a0) * r0], [Math.cos(a1) * r0, y0, Math.sin(a1) * r0], [Math.cos(a1) * r1, y1, Math.sin(a1) * r1], [Math.cos(a0) * r1, y1, Math.sin(a0) * r1], 0, 1, 0, 1, c, .55);
+      }
+      A.caixa(balao, [0, -19, 0], 2.2, 1.6, 2.2, 0, [.6, .42, .25]);
+      [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (q) { A.quadL(balao, [q[0] * 2, -17.5, q[1] * 2], [q[0] * 2.2, -17.5, q[1] * 2.2], [q[0] * 4.6, -11.6, q[1] * 4.6], [q[0] * 4.4, -11.6, q[1] * 4.4], 0, 1, 0, 1, [.3, .25, .2], .5); });
+    })();
+    var balaoL = A.malha(new Float32Array(balao), null);
+    [[-500, 200, -900, 1.6, 0], [180, 260, -1100, 1.9, 2], [520, 170, -700, 1.3, 4], [-200, 300, -1300, 2.2, 1]].forEach(function (b, k) {
+      A.movel(balaoL, function (t) { var x = ((b[0] + t * 3.2 + 1400) % 2800) - 1400; return M(x, b[1] + Math.sin(t * .2 + k) * 8, b[2] + Math.sin(t * .05 + k) * 30, t * .05 + k, 0, Math.sin(t * .3 + k) * .03, b[3]); });
+    });
+
+    // ---------- cisnes deslizando no lago, com rastro em V ----------
+    var cis = [];
+    (function () {
+      var br = [1, 1, 1];
+      [[[0, 0, 3.5], [-1.8, 0, 0], [0, 1.6, -.5]], [[0, 0, 3.5], [0, 1.6, -.5], [1.8, 0, 0]], [[0, 0, -3.2], [0, 1.9, -.6], [-1.8, 0, 0]], [[0, 0, -3.2], [1.8, 0, 0], [0, 1.9, -.6]], [[-1.8, 0, 0], [0, 0, -3.2], [0, 0, 3.5]], [[0, 2.2, -3.6], [-1.2, 1.2, -2], [1.2, 1.2, -2]]].forEach(function (tr) { A.triL(cis, tr[0], tr[1], tr[2], [0, 0], [0, 0], [0, 0], br, .6); });
+      var pesc = [[0, 1, 2.4], [0, 2.8, 3.1], [0, 4.8, 2.6], [0, 6, 3.4]];   // pescoço em S
+      for (var k = 0; k < pesc.length - 1; k++) { var a = pesc[k], b = pesc[k + 1]; A.quadL(cis, [a[0] - .35, a[1], a[2]], [b[0] - .3, b[1], b[2]], [b[0] + .3, b[1], b[2]], [a[0] + .35, a[1], a[2]], 0, 1, 0, 1, br, .6); A.quadL(cis, [a[0], a[1], a[2] - .35], [b[0], b[1], b[2] - .3], [b[0], b[1], b[2] + .3], [a[0], a[1], a[2] + .35], 0, 1, 0, 1, br, .6); }
+      A.triL(cis, [-.25, 6.1, 3.4], [.25, 6.1, 3.4], [0, 5.8, 4.7], [0, 0], [0, 0], [0, 0], [1, .55, .1], .6);   // bico
+    })();
+    var cisL = A.malha(new Float32Array(cis), null), CIS = [[-110, -260, 40, .07], [10, -300, 55, -.05], [-60, -330, 30, .09]];
+    CIS.forEach(function (c, k) { A.movel(cisL, function (t) { var an = t * c[3] + k * 2, x = c[0] + Math.cos(an) * c[2], z = c[1] + Math.sin(an) * c[2] * .55; return M(x, .1 + Math.sin(t * 1.5 + k) * .1, z, Math.atan2(-Math.sin(an) * c[3], Math.cos(an) * c[3] * .55) + (c[3] < 0 ? Math.PI : 0), 0, 0, 1.3); }); });
+    A.dinamico(function (t) {
+      var a = [];
+      CIS.forEach(function (c, k) {
+        for (var q = 1; q <= 5; q++) {
+          var an = (t - q * .9) * c[3] + k * 2, x = c[0] + Math.cos(an) * c[2], z = c[1] + Math.sin(an) * c[2] * .55, s = 2 + q * 1.6, b = (1 - q / 6) * .5, col = [b, b, b];
+          [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (p) { A.push(a, [x + p[0] * s, .25, z + p[1] * s], [(p[0] + 1) / 2, (p[1] + 1) / 2], col); });
+        }
+      });
+      return new Float32Array(a);
+    }, { a: 'add', tx: TX_ARO, ue: 1 });
+
+    // ---------- revoada de pombas brancas cruzando o céu em V ----------
+    A.dinamico(function (t, R, U, e, noite) {
+      if (noite > .5) return null; var a = [], ciclo = 38, k = (t % ciclo) / ciclo;
+      if (k > .7) return null; var x0 = -700 + k / .7 * 1400, y0 = 150 + Math.sin(k * 6) * 10, z0 = -520;
+      for (var i = 0; i < 9; i++) {
+        var lin = Math.ceil(i / 2), lado = i % 2 ? 1 : -1, x = x0 - lin * 9, y = y0 + (i ? lado * lin * .6 : 0), z = z0 + (i ? lado * lin * 7 : 0), bat = Math.sin(t * 9 + i) * .8;
+        var w1 = Math.sin(bat) * 2.2, cw = [1, 1, 1], cg = [.82, .86, .92];
+        [[[x + 2, y, z], [x - 2, y, z], [x, y + .4, z]], [[x, y, z], [x - .6, y + w1 * .6, z - 3], [x + .8, y + w1 * .6, z - 3.4]], [[x, y, z], [x + .8, y + w1 * .6, z + 3.4], [x - .6, y + w1 * .6, z + 3]], [[x - .6, y + w1 * .6, z - 3], [x + .8, y + w1 * .6, z - 3.4], [x, y + w1 * 1.2, z - 6]], [[x + .8, y + w1 * .6, z + 3.4], [x - .6, y + w1 * .6, z + 3], [x, y + w1 * 1.2, z + 6]]].forEach(function (tr, q) { tr.forEach(function (p) { A.push(a, p, [0, 0], q > 2 ? cg : cw); }); });
+      }
+      return new Float32Array(a);
+    });
+
+    // ---------- sementes de dente-de-leão flutuando e libélulas sobre a água ----------
+    var TX_SEMENTE = A.texCanvas(32, 32, function (x, w, h) { x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = .8; for (var k = 0; k < 14; k++) { var a = k / 14 * Math.PI * 2; x.beginPath(); x.moveTo(16, 16); x.lineTo(16 + Math.cos(a) * 12, 16 + Math.sin(a) * 12); x.stroke(); } x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 16, 2, 0, 7); x.fill(); var g = x.createRadialGradient(16, 16, 0, 16, 16, 15); g.addColorStop(0, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }, false);
+    var SEM = []; for (var s1 = 0; s1 < 26; s1++) SEM.push({ x: (r() - .5) * 2, y: r(), z: r(), ph: r() * 9, v: .012 + r() * .015 });
+    A.dinamico(function (t, R, U, e) {
+      var a = [], fw = [-U[2] * R[1] + U[1] * R[2], -U[0] * R[2] + U[2] * R[0], -U[1] * R[0] + U[0] * R[1]];
+      SEM.forEach(function (sm) {
+        var d = 10 + sm.z * 60, k = (t * sm.v + sm.ph) % 1, lat = (k * 2 - 1) * d * .8 + sm.x * 6, alt = (sm.y - .3) * d * .5 + Math.sin(t * .7 + sm.ph) * 2 + k * 6;
+        var p = [e[0] - fw[0] * d + R[0] * lat + U[0] * alt, e[1] - fw[1] * d + R[1] * lat + U[1] * alt, e[2] - fw[2] * d + R[2] * lat + U[2] * alt], b = Math.sin(k * Math.PI);
+        bill(a, p, R, U, .7 + sm.z * .5, [b, b, b]);
+      });
+      return new Float32Array(a);
+    }, { a: 'add', tx: TX_SEMENTE, ue: 1 });
+    var LIB = []; for (var l1 = 0; l1 < 6; l1++) LIB.push({ an: r() * 6.3, ph: r() * 20 });
+    A.dinamico(function (t) {
+      var a = [];
+      LIB.forEach(function (lb) {
+        var tt = t * .5 + lb.ph, salto = Math.floor(tt), fr = tt - salto, rr = A.rnd(salto * 7 + lb.ph * 100 | 0), an0 = lb.an + rr() * 1.2, an1 = an0 + (rr() - .5) * .8;
+        var an = an0 + (an1 - an0) * Math.min(1, fr * 4), dist = raioEm(an, -6), x = LCX + Math.cos(an) * dist, z = LCZ + Math.sin(an) * dist, y = 3 + Math.sin(t * 3 + lb.ph) * .6;
+        var bat = Math.sin(t * 40 + lb.ph) * .4, cb = [.2, .85, .8], ca = [.85, .95, 1];
+        [[[x - 2, y, z], [x + 2, y, z], [x, y + .3, z]]].forEach(function (tr) { tr.forEach(function (p) { A.push(a, p, [0, 0], cb); }); });
+        [-1, 1].forEach(function (sd) { [[-.3, .5], [.6, -.4]].forEach(function (o) { var ex = x + o[0], ey = y + bat * sd, ez = z + sd * 2.6; [[x + o[0] - .6, y, z], [x + o[0] + .6, y, z], [ex, ey, ez]].forEach(function (p) { A.push(a, p, [0, 0], ca); }); }); });
+      });
+      return new Float32Array(a);
+    });
 
     // folhas e pétalas atravessando a tela com o vento, girando
     var TX_VOO = A.texCanvas(64, 32, function (x, w, h) {
