@@ -16,11 +16,36 @@
     espelho.days.forEach(function (dy) { if (ate && dy.d > ate) return; var df = espIcarusDiff(dy); if (df > 0) { r.min += df; r.n++; } });
     return r;
   }
-  // saldo do campo = saldo cru do Ícarus + o que ele deixou de contar; reaplica quando o espelho muda (ex.: o RH corrigiu)
+  // abono (seu ou da empresa) num dia que já está no saldo, mas que o RH ainda não lançou no Ícarus: o espelho do dia
+  // não tem marca de abono e ainda conta faltante. Devolve quanto o saldo vai subir quando lançarem (0 = lançado ou sem dados)
+  function abonoNaoLancado(ds, minutos) {
+    if (!espelho || !espelho.days) return 0;
+    var dy = null; espelho.days.forEach(function (x) { if (x.d === ds) dy = x; });
+    if (!dy || dy.ab || dy.falta || !(dy.f > 0)) return 0;
+    var feito = (dy.w || 0) + minutos;   // trabalhado + abono: dentro da tolerância o dia vale a jornada inteira
+    return feito >= REGRA.tolMin ? dy.f : Math.min(minutos, dy.f);
+  }
+  // abonos (seus parciais e os da empresa) do período atual, até o dia do saldo, que o RH ainda não lançou: [{ d, ab, min }]
+  function abonosNaoLancados(ate) {
+    var out = [], ini = toStr(getCurrentPeriod().inicio), dias = {};
+    abonos.forEach(function (a) { if (a && a.tipo === 'parcial') dias[a.date] = a.minutos; });
+    Object.keys(ABONOS_EMPRESA).forEach(function (d) { dias[d] = ABONOS_EMPRESA[d].minutos; });
+    Object.keys(dias).sort().forEach(function (d) {
+      if (d < ini || (ate && d > ate)) return;
+      var nl = abonoNaoLancado(d, dias[d]); if (nl) out.push({ d: d, ab: dias[d], min: nl });
+    });
+    return out;
+  }
+  // correção do saldo do Ícarus: o que ele deixou de contar + abonos que o RH ainda não lançou
+  function saldoCorrecao() {
+    var f = icarusFalta(saldoIcarusDate), nl = abonosNaoLancados(saldoIcarusDate);
+    return { falta: f, nl: nl, min: f.min + nl.reduce(function (t, a) { return t + a.min; }, 0) };
+  }
+  // saldo do campo = saldo cru do Ícarus + a correção; reaplica quando o espelho muda (ex.: o RH lançou o abono)
   function saldoCertoAplica() {
     var el = $('saldoIcarus');
     if (saldoIcarusOrig == null || !el || document.activeElement === el) return;
-    var v = fmtSaldo(saldoIcarusOrig + icarusFalta(saldoIcarusDate).min);
+    var v = fmtSaldo(saldoIcarusOrig + saldoCorrecao().min);
     if (el.value !== v) { el.value = v; if (window.renderProjection) setTimeout(renderProjection, 0); }
   }
   // inconsistências: Ícarus calculou diferente das batidas, almoço curto, batidas ímpares, jornada sem intervalo/excessiva, interjornada curta, falta
@@ -39,6 +64,10 @@
       var dIc = espIcarusDiff(dy);
       if (dIc) add(dy, '&Iacute;carus contou <b>' + fmtDur((dy.w || 0) + (dy.e || 0)) + '</b>, mas as batidas somam <b>' + fmtDur(trab) + '</b> &mdash; ' +
         (dIc > 0 ? '<b>' + fmtDur(dIc) + '</b> a menos no saldo; pe&ccedil;a ajuste ao RH' : '<b>' + fmtDur(-dIc) + '</b> a mais no saldo'), true);
+      var abE = regraDia(dy.d).abono ? regraDia(dy.d).abono.minutos : 0;
+      abonos.forEach(function (a) { if (a.tipo === 'parcial' && a.date === dy.d) abE = abE || a.minutos; });
+      var abNL = closed && abE ? abonoNaoLancado(dy.d, abE) : 0;
+      if (abNL) add(dy, 'Abono de <b>' + fmtDur(abE) + '</b> ainda n&atilde;o lan&ccedil;ado pelo RH &mdash; o &Iacute;carus conta <b>' + fmtDur(dy.f) + '</b> faltando; quando lan&ccedil;arem, o saldo sobe <b>+' + fmtDur(abNL) + '</b>' + (abNL > abE ? ' (a toler&acirc;ncia completa o dia)' : ''));
       var rdE = regraDia(dy.d), maxDia = REGRA.maxDia; // jornada + 2h extras (CLT art. 59): 10h
       if (rdE.abono && closed && trab > rdE.maxDia + 10) add(dy, rdE.abono.nome + ': <b>' + fmtDur(trab) + '</b> trabalhadas, mas o dia n&atilde;o tem hora extra (o que passa de ' + fmtDur(rdE.maxDia) + ' s&oacute; reduz o abono)');
       else if (trab > maxDia) add(dy, 'Jornada de <b>' + fmtDur(trab) + '</b> (acima de ' + fmtDur(maxDia) + ')');

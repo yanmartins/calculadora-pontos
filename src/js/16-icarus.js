@@ -229,7 +229,7 @@
     }
     if (prevRec) {
       saldoIcarusOrig = prevRec.saldoBanco; saldoIcarusDate = prevDay;
-      $('saldoIcarus').value = fmtSaldo(saldoIcarusOrig + icarusFalta(prevDay).min);   // já com o que o Ícarus deixou de contar
+      $('saldoIcarus').value = fmtSaldo(saldoIcarusOrig + saldoCorrecao().min);   // já com o que o Ícarus deixou de contar e abonos não lançados
       applied.push('saldo de ' + fmtDateBr(prevDay));
     }
     if (!applied.length) {
