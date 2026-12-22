@@ -53,7 +53,7 @@
     // grama: manchas claras e escuras, folhas desenhadas uma a uma, trevos e florzinhas raras
     var nG = fbm(3, 4, 4), nG2 = fbm(9, 3, 16);
     var TX_GRAMA = pixels(256, 256, function (u, v) {
-      var f = nG(u, v), g = nG2(u, v), c = mix3([46, 120, 30], [128, 200, 62], Math.min(1, Math.max(0, f * 1.4 - .2)));
+      var f = nG(u, v), g = nG2(u, v), c = mix3([44, 116, 38], [122, 190, 74], Math.min(1, Math.max(0, f * 1.4 - .2)));
       c = mix3(c, [70, 150, 40], g * .35); return c;
     }, true, function (x, w, h) {
       for (var i = 0; i < 2600; i++) {
@@ -117,7 +117,7 @@
     var TX_FLOR = A.texCanvas(128, 128, function (x, w, h) {
       x.clearRect(0, 0, w, h);
       for (var k = 0; k < 16; k++) { var bx = 8 + r() * 112, by = h, tx = bx + (r() - .5) * 30, ty = h - 40 - r() * 60; x.strokeStyle = '#2f8a2a'; x.lineWidth = 3; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx, (by + ty) / 2, tx, ty); x.stroke(); x.fillStyle = '#3da735'; x.beginPath(); x.ellipse((bx + tx) / 2 + 5, (by + ty) / 2 + 10, 7, 3, -.6, 0, 7); x.fill(); }
-      var cores = [['#ffffff', '#dbe8ff'], ['#ffe94d', '#ffb21a'], ['#ff8ad0', '#e0409a'], ['#9ad8ff', '#3d8fe0'], ['#ffffff', '#ffd0e8']];
+      var cores = [['#ffffff', '#dbe8ff'], ['#ffe94d', '#ffb21a'], ['#ffffff', '#cfe6ff'], ['#9ad8ff', '#3d8fe0'], ['#ffffff', '#fff3c4']];
       for (var q = 0; q < 14; q++) {
         var fx = 12 + r() * 104, fy = 10 + r() * 66, c = cores[q % cores.length], n = 5 + (q % 3), s = 5 + r() * 3;
         for (var p = 0; p < n; p++) { var a = p / n * Math.PI * 2; x.save(); x.translate(fx + Math.cos(a) * s * .8, fy + Math.sin(a) * s * .8); x.rotate(a); var g = x.createRadialGradient(-s * .4, 0, 0, 0, 0, s); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, s * .75, s * .42, 0, 0, 7); x.fill(); x.restore(); }
@@ -463,8 +463,8 @@
 
     // ---------- árvores redondas e brilhantes ----------
     var tron = [], copa = [];
-    // só árvores brasileiras: jequitibá (mais comum), pau-brasil, embaúba, jerivá, quaresmeira e os ipês amarelo e rosa
-    var TIPOS = ['jequitiba', 'jequitiba', 'paubrasil', 'embauba', 'jeriva', 'quaresmeira', 'ipeAmarelo', 'ipeRoxo'];
+    // só árvores brasileiras: jequitibá (mais comum), pau-brasil, embaúba, jerivá e ipê-branco (o amarelo só em pontos escolhidos: a paleta é verde, azul e branco)
+    var TIPOS = ['jequitiba', 'jequitiba', 'paubrasil', 'embauba', 'jeriva', 'jequitiba', 'ipeBranco', 'embauba'];
     function tronco(cx, y, cz, rr, h, cor, inclX, inclZ) {
       var n = 6; inclX = inclX || 0; inclZ = inclZ || 0;
       for (var k = 0; k < n; k++) { var a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; A.quadL(tron, [cx + Math.cos(a0) * rr, y, cz + Math.sin(a0) * rr], [cx + Math.cos(a1) * rr, y, cz + Math.sin(a1) * rr], [cx + inclX + Math.cos(a1) * rr * .7, y + h, cz + inclZ + Math.sin(a1) * rr * .7], [cx + inclX + Math.cos(a0) * rr * .7, y + h, cz + inclZ + Math.sin(a0) * rr * .7], 0, 1, 0, 2, cor || [1, 1, 1], .5); }
@@ -491,8 +491,8 @@
       var y = altura(cx, cz) - 1, sombraR = s;
       tipo = tipo || TIPOS[Math.floor(r() * TIPOS.length)];
       var k, a, bx, bz;
-      if (tipo === 'ipeAmarelo' || tipo === 'ipeRoxo') {   // ipê em flor: galhos abertos e a copa toda de flores, poucas folhas
-        var corI = tipo === 'ipeAmarelo' ? [1.38, 1.08, .16] : [1.22, .58, 1.02], g0 = r() * 6.3;
+      if (tipo === 'ipeAmarelo' || tipo === 'ipeBranco') {   // ipê em flor: galhos abertos e a copa toda de flores, poucas folhas
+        var corI = tipo === 'ipeAmarelo' ? [1.38, 1.08, .16] : [1.62, 1.6, 1.46], g0 = r() * 6.3;
         tronco(cx, y, cz, s * .11, s * 1.2);
         for (k = 0; k < 4; k++) {
           a = g0 + k / 4 * Math.PI * 2 + (r() - .5) * .5; bx = Math.cos(a) * s * .55; bz = Math.sin(a) * s * .55;
@@ -659,7 +659,7 @@
       { costas: [1, .72, .05], flanco: [1, .9, .3], barriga: [1, .98, .82], nad: [1, .82, .25], ponta: [1, .97, .7] },
       { costas: [.02, .12, .75], flanco: [.05, .42, 1.15], barriga: [.35, .8, 1.2], nad: [1.15, .85, .05], ponta: [1.2, 1.05, .3] },       // cirurgião-azul
       { costas: [1.1, .3, .02], flanco: [1.25, .48, .04], barriga: [1.2, .7, .25], nad: [1.2, .45, .05], ponta: [.15, .1, .12], faixa: 1 },   // palhaço
-      { costas: [.75, .08, .85], flanco: [1.15, .22, .8], barriga: [1.2, .75, .3], nad: [.1, .95, 1], ponta: [.6, 1.1, 1.1] }                // magenta e turquesa
+      { costas: [.15, .5, .8], flanco: [.75, 1, 1.1], barriga: [1.15, 1.18, 1.18], nad: [.4, .8, 1.05], ponta: [.95, 1.12, 1.18] }         // prata e azul-claro
     ];
     function peixeB(pl) {
       var m = bicho(), K = [[3.1, 0, 0, .02], [2.8, .38, .45, .02], [2.3, .62, .78, .04], [1.6, .74, .98, .05], [.8, .76, 1.05, .05], [0, .7, 1, .04], [-.8, .55, .82, .03], [-1.5, .36, .55, .02], [-2.1, .2, .32, .02], [-2.5, .12, .2, .02]];
@@ -742,7 +742,7 @@
       for (var i = 0; i < b.length; i += 8) {
         var dx = e[0] - b[i], dy = e[1] - b[i + 1], dz = e[2] - b[i + 2], l = .35 / (Math.hypot(dx, dy, dz) || 1), m = (b[i + 5] + b[i + 6] + b[i + 7]) / 3;
         b[i] += dx * l; b[i + 1] += dy * l; b[i + 2] += dz * l;
-        for (var c = 5; c < 8; c++) b[i + c] = Math.max(0, m + (b[i + c] - m) * 1.6) * .27;   // mais saturado
+        for (var c = 5; c < 8; c++) b[i + c] = Math.max(0, m + (b[i + c] - m) * 1.25) * .25;   // mais saturado
       }
       return b;
     }
@@ -1176,7 +1176,7 @@
     }
     A.extras.push(A.malha(new Float32Array(pedras), null, { tx: TX_ROCHA }));
     var c1 = copa.length, t1 = tron.length;
-    [[-70, -28, 'jeriva', 13], [-95, -45, 'jequitiba', 14], [-130, -20, 'ipeRoxo', 12], [60, -30, 'ipeAmarelo', 15], [90, -50, 'jeriva', 13], [120, -22, 'embauba', 12], [-40, -70, 'paubrasil', 11], [35, -75, 'jequitiba', 13]].forEach(function (a) { arvore(QX + a[0], QZ + a[1], a[3], a[2]); });
+    [[-70, -28, 'jeriva', 13], [-95, -45, 'jequitiba', 14], [-130, -20, 'ipeBranco', 12], [60, -30, 'jequitiba', 15], [90, -50, 'jeriva', 13], [120, -22, 'embauba', 12], [-40, -70, 'paubrasil', 11], [35, -75, 'jequitiba', 13]].forEach(function (a) { arvore(QX + a[0], QZ + a[1], a[3], a[2]); });
     A.extras.push(A.malha(new Float32Array(copa.slice(c1)), null, { tx: TX_COPA, vento: .25, freq: 1 }));
     A.extras.push(A.malha(new Float32Array(tron.slice(t1)), null, { tx: TX_CASCA }));
     // poço: aros de ondulação abrindo e respingos (a água revolta vem depois, junto da névoa)
@@ -1298,25 +1298,26 @@
     })();
 
     // ---------- balões de ar quente coloridos derivando no céu ----------
-    var balao = [];
-    (function () {
+    function balaoM(cor) {
+      var balao = [];
       var perfil = [[0, -12], [5, -10], [10, -5], [12.5, 1], [12, 7], [9.5, 12], [5.5, 15.5], [0, 17]], n = 12;
-      var listras = [[1, .3, .25], [1, .85, .2], [.25, .7, 1], [1, 1, 1]];
+      var listras = [cor, [1.02, 1.04, 1.05], cor, [1.02, 1.04, 1.05]];
       perfil[0] = [2.6, -12.4]; perfil = suave(perfil, 16); var ng = n * 3;
       var PB = function (k, j) {
         var a = k / ng * Math.PI * 2, p = perfil[j], p0 = perfil[Math.max(0, j - 1)], p1 = perfil[Math.min(15, j + 1)], est = 1 + .035 * Math.sin((k % 3) / 3 * Math.PI) * Math.min(1, p[0] / 6), dy = p1[1] - p0[1], dr = p1[0] - p0[0], l = Math.hypot(dy, dr) || 1;
         var nn = [Math.cos(a) * dy / l, -dr / l, Math.sin(a) * dy / l], d = Math.max(0, nn[0] * SOLA[0] + nn[1] * SOLA[1] + nn[2] * SOLA[2]);
-        return { p: [Math.cos(a) * Math.max(0, p[0]) * est, p[1], Math.sin(a) * Math.max(0, p[0]) * est], f: .6 + .5 * d + Math.pow(d, 16) * .25 };
+        return { p: [Math.cos(a) * Math.max(0, p[0]) * est, p[1], Math.sin(a) * Math.max(0, p[0]) * est], f: .66 + .3 * d + .1 * nn[1] + .22 * Math.pow(Math.max(0, nn[0] * -.4 + nn[1] * .55 + nn[2] * .73), 5) };
       };
       for (var k = 0; k < ng; k++) for (var j = 0; j < 15; j++) { var c = listras[Math.floor(k / 3) % 4], q = [PB(k, j), PB(k + 1, j), PB(k + 1, j + 1), PB(k, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (i) { var v = q[i]; A.push(balao, v.p, [0, 0], [c[0] * v.f, c[1] * v.f, c[2] * v.f]); }); }
       A.caixa(balao, [0, -19, 0], 2.2, 1.6, 2.2, 0, [.6, .42, .25]);
       [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (q) { A.quadL(balao, [q[0] * 2, -17.5, q[1] * 2], [q[0] * 2.2, -17.5, q[1] * 2.2], [q[0] * 4.6, -11.6, q[1] * 4.6], [q[0] * 4.4, -11.6, q[1] * 4.4], 0, 1, 0, 1, [.3, .25, .2], .5); });
-    })();
-    var balaoL = A.malha(new Float32Array(balao), null);
-    var BALOES = [[-500, 200, -900, 1.6, 0], [180, 260, -1100, 1.9, 2], [520, 170, -700, 1.3, 4], [-200, 300, -1300, 2.2, 1]];
+      return A.malha(new Float32Array(balao), null);
+    }
+    var BAL_AZUL = balaoM([.22, .6, .98]), BAL_VERDE = balaoM([.45, .82, .3]);
+    var BALOES = [[-500, 200, -900, 1.6, 0], [180, 260, -1100, 1.9, 2], [520, 170, -700, 1.3, 4]];
     function balaoPos(b, k, t) { return [((b[0] + t * 3.2 + 1400) % 2800) - 1400, b[1] + Math.sin(t * .2 + k) * 8, b[2] + Math.sin(t * .05 + k) * 30]; }
     BALOES.forEach(function (b, k) {
-      A.movel(balaoL, function (t) { var q = balaoPos(b, k, t); return M(q[0], q[1], q[2], t * .05 + k, 0, Math.sin(t * .3 + k) * .03, b[3]); });
+      A.movel(k === 1 ? BAL_VERDE : BAL_AZUL, function (t) { var q = balaoPos(b, k, t); return M(q[0], q[1], q[2], Math.sin(t * .07 + k) * .3, 0, Math.sin(t * .3 + k) * .03, b[3]); });
     });
 
     // ---------- cisnes deslizando no lago, com rastro em V ----------
@@ -1549,7 +1550,7 @@
     for (var lq = 0; lq < 1500; lq++) {
       var mc = MANCHAS[lq % MANCHAS.length], ra = Math.sqrt(r()) * mc[2], aa = r() * 6.3, lx = mc[0] + Math.cos(aa) * ra * 1.4, lz = mc[1] + Math.sin(aa) * ra * .8, ly = altura(lx, lz);
       if (ly < 26 || sdAgua(lx, lz) < 60 || (Math.abs(lx - QX) < 180 && lz > -560)) continue;
-      var hl = 24 + r() * 24, pin = r() < .22, gl = r() * 3, tl = .78 + r() * .3, cl = pin ? (r() < .6 ? [1.25 * tl, 1 * tl, .2] : [1.12 * tl, .6 * tl, .98 * tl]) : [tl * .92, tl, tl * .9];   // pin: ipê florido
+      var hl = 24 + r() * 24, pin = r() < .08, gl = r() * 3, tl = .78 + r() * .3, cl = pin ? (r() < .25 ? [1.2 * tl, 1 * tl, .3] : [1.6 * tl, 1.58 * tl, 1.42 * tl]) : [tl * .92, tl, tl * .9];   // pin: ipê florido
       for (var k4 = 0; k4 < 2; k4++) { var an4 = gl + k4 * Math.PI / 2; cartao(longe, [lx, ly - 2 + hl / 2, lz], [Math.cos(an4) * hl * .38, 0, Math.sin(an4) * hl * .38], [0, hl / 2, 0], cl, pin ? .5 : 0, pin ? 1 : .5); }
     }
     A.extras.push(A.malha(new Float32Array(folhas), null, { tx: TX_RAMO, vento: .22, freq: 1.1 }));
@@ -1569,7 +1570,7 @@
       g.addColorStop(0, 'rgba(255,255,255,.03)'); g.addColorStop(.6, 'rgba(190,235,255,.12)'); g.addColorStop(.84, 'rgba(120,205,255,.34)'); g.addColorStop(.93, 'rgba(225,250,255,.85)'); g.addColorStop(.98, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = g; x.beginPath(); x.arc(128, 128, 124, 0, 7); x.fill();
       x.lineCap = 'round'; x.lineWidth = 7;                    // película: arcos de cor na borda
-      [['rgba(255,130,215,.5)', .2, 1.1], ['rgba(130,255,190,.55)', 1.2, 2.2], ['rgba(255,235,120,.5)', 2.4, 3.1], ['rgba(150,150,255,.45)', 5.2, 6]].forEach(function (q) { x.strokeStyle = q[0]; x.beginPath(); x.arc(128, 128, 112, q[1], q[2]); x.stroke(); });
+      [['rgba(255,190,230,.28)', .2, 1.1], ['rgba(170,255,225,.4)', 1.2, 2.2], ['rgba(255,245,190,.28)', 2.4, 3.1], ['rgba(170,205,255,.45)', 5.2, 6]].forEach(function (q) { x.strokeStyle = q[0]; x.beginPath(); x.arc(128, 128, 112, q[1], q[2]); x.stroke(); });
       x.save(); x.beginPath(); x.arc(128, 128, 106, 0, 7); x.clip();   // reflexo largo do céu em cima e luz por dentro embaixo
       g = x.createLinearGradient(0, 24, 0, 116); g.addColorStop(0, 'rgba(255,255,255,.72)'); g.addColorStop(1, 'rgba(255,255,255,.04)');
       x.fillStyle = g; x.beginPath(); x.ellipse(122, 66, 74, 44, -.12, 0, 7); x.fill();
@@ -1666,7 +1667,7 @@
     }, { a: 'b', tx: TX_GOTA, ue: .5 });
 
     // ---------- flores grandes de pétala lustrosa: tulipas e margaridas em canteiros ----------
-    var flg = [], rl = A.rnd(321), PETC = [[[1.15, .15, .45], [1.3, .62, .8]], [[1.25, .62, .02], [1.35, 1.1, .2]], [[.95, .05, .1], [1.3, .35, .25]], [[.5, .2, 1], [.95, .7, 1.3]], [[1.1, 1.1, 1.05], [1.3, 1.25, 1.3]], [[.05, .55, 1.1], [.5, 1, 1.35]]];
+    var flg = [], rl = A.rnd(321), PETC = [[[1.05, 1.08, 1.02], [1.25, 1.25, 1.25]], [[1.1, 1.12, 1.1], [1.25, 1.25, 1.22]], [[.3, .68, 1.1], [.85, 1.1, 1.3]], [[1.05, 1.08, 1.1], [1.2, 1.25, 1.3]], [[1.15, .85, .2], [1.3, 1.15, .55]], [[.45, .78, 1.12], [1, 1.18, 1.3]]];
     function malhaP(nu, nv, fn, cor) {                       // superfície: normal pelas diferenças, dos dois lados
       var g = [], i, j; for (i = 0; i <= nu; i++) { g.push([]); for (j = 0; j <= nv; j++) g[i].push(fn(i / nu, j / nv)); }
       var V = function (i, j) { var a = g[Math.min(nu, i + 1)][j], b = g[Math.max(0, i - 1)][j], c = g[i][Math.min(nv, j + 1)], d = g[i][Math.max(0, j - 1)], n = n3(cr3([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [c[0] - d[0], c[1] - d[1], c[2] - d[2]])); A.push(flg, g[i][j], [0, 0], luzB(n, cor(i / nu, j / nv), 1)); };
@@ -1699,18 +1700,7 @@
     }
     A.extras.push(A.malha(new Float32Array(flg), null, { vento: .16, freq: 1.2 }));
 
-    // ---------- verniz: brilho dos balões (sempre virado para quem olha) e vidro de verdade nas cúpulas ----------
-    var TX_VERNIZ = A.texCanvas(128, 128, function (x) {
-      x.save(); x.beginPath(); x.arc(64, 64, 60, 0, 7); x.clip();
-      var g = x.createLinearGradient(20, 8, 60, 74); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(44, 38, 30, 22, -.75, 0, 7); x.fill();
-      g = x.createRadialGradient(56, 54, 40, 64, 64, 62); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.5)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); x.restore();
-      x.fillStyle = '#fff'; x.beginPath(); x.ellipse(36, 32, 8, 5, -.75, 0, 7); x.fill();
-    }, false);
-    A.dinamico(function (t, R, U, e, noite) {
-      var a = [], k = 1 - (noite || 0) * .6;
-      BALOES.forEach(function (b, i) { var m = balaoPos(b, i, t), c = [m[0], m[1] + 3 * b[3], m[2]], d = [e[0] - c[0], e[1] - c[1], e[2] - c[2]], l = Math.hypot(d[0], d[1], d[2]), q = 13.2 * b[3] / l; bill(a, [c[0] + d[0] * q, c[1] + d[1] * q, c[2] + d[2] * q], R, U, 12.6 * b[3] * (1 - q), [k, k, k]); });
-      return new Float32Array(a);
-    }, { a: 'b', tx: TX_VERNIZ, ue: 1 });
+    // ---------- vidro de verdade nas cúpulas ----------
     var TX_PANO = A.texCanvas(64, 64, function (x) {             // reflexo de vidraça: duas faixas na diagonal
       var g = x.createLinearGradient(0, 0, 64, 64); [[0, .1], [.24, .16], [.26, .75], [.44, .5], [.46, .12], [.54, .12], [.56, .55], [.62, .45], [.64, .08], [1, .05]].forEach(function (q) { g.addColorStop(q[0], 'rgba(255,255,255,' + q[1] + ')'); }); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     }, true);

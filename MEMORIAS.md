@@ -111,6 +111,8 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
   bolhas, aurora, turbinas eólicas, árvores brasileiras (sem pinheiros), rio, cachoeira, domo, mirante, ponte, cidade
   de vidro no horizonte, globo de vidro, cristais, flores e folhas com orvalho. Texturas pintadas pixel a pixel com
   ruído fractal ladrilhável. A câmera desvia do relevo e da água.
+  Paleta do Aero 3D: verde, azul-céu e branco mandam; cor quente só em pequenos pontos. Brilho sai da própria
+  superfície do objeto, nunca de um disco ou bolha colado por cima.
 - Carregamento dos temas 3D: `praiaPrepara` pede os shaders (compilam em segundo plano) e `praiaCena` monta o mapa
   depois que o app já apareceu. Não consultar o WebGL depois de enviar o mapa (trava a página). Com um tema 3D ativo, o
   cenário do Aero clássico não abre WebGL nem pinta o gramado. Erros da cena saem no console como `[praia]`.
