@@ -70,6 +70,6 @@
       var lx = Math.hypot(d[0], d[2]), a = [-d[2] / lx, 0, d[0] / lx], b = [-d[1] * a[2], d[2] * a[0] * -1 + d[0] * a[2], d[1] * a[0]], z = 4.5 + br * 11, f = (.35 + r() * .35 + br * .5) * sua(0, .16, d[1]), co = CORES_E[Math.floor(r() * 4)].map(function (q) { return q * f; });
       [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { A.push(turmas[e % 2], [0, 1, 2].map(function (k) { return d[k] * 3800 + (a[k] * q[0] + b[k] * q[1]) * z; }), [(q[0] + 1) / 2, (q[1] + 1) / 2], co); }); e++;
     }
-    function camada(arr, tx, k, m) { return { l: A.malha(new Float32Array(arr), null, { ceu: 1, a: 'add', ue: 1 }), tx: tx, k: k, m: m }; }
-    return [camada(ab, txFaixa, function () { return 1; }), camada(turmas[0], txPonto, function (t) { return .82 + .18 * Math.sin(t * 1.3); }), camada(turmas[1], txPonto, function (t) { return .82 - .18 * Math.sin(t * 1.7); }), camada(ag, txDisco, function () { return 1; }, giro)];
+    function camada(arr, tx, k, m, cor) { return { l: A.malha(new Float32Array(arr), null, { ceu: 1, a: 'add', ue: 1, cor: cor }), tx: tx, k: k, m: m }; }
+    return [camada(ab, txFaixa, function () { return 1; }, null, { alvo: 1, f: .8, fixo: 1 }), camada(turmas[0], txPonto, function (t) { return .82 + .18 * Math.sin(t * 1.3); }), camada(turmas[1], txPonto, function (t) { return .82 - .18 * Math.sin(t * 1.7); }), camada(ag, txDisco, function () { return 1; }, giro, { f: .85, fixo: 1 })];
   }

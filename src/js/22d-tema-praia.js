@@ -128,19 +128,27 @@
       cena.saldo(m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0);
     }, 1500);
     // modo e cor do tema dentro do cenário: claro = dia (o sol segue o relógio entre 7h30 e 16h30), escuro = noite
-    // (segue o relógio à noite; de dia fica às 22h). A cor do tema vira a cor da luz, da névoa e do céu
-    var CORES = { teal: [.55, 1, .95], red: [1, .5, .45], orange: [1, .72, .45], yellow: [1, .95, .55], green: [.62, 1, .55], blue: [.55, .72, 1],
-      purple: [.82, .58, 1], pink: [1, .6, .82] };
+    // (segue o relógio à noite; de dia fica às 22h). A cor do tema pinta os objetos do mapa (a: principal, b: a que
+    // acompanha), um tanto da água e a luz. O verde-água é o padrão: as cores em que os cenários foram desenhados
+    var CORES = {   // [a, b, cor da água, quanto a água muda, cor da luz]
+      red: [[1, .15, .13], [1, .56, .2], [1, .45, .4], .22, [1, .6, .54]], orange: [[1, .48, .07], [1, .82, .24], [1, .68, .4], .2, [1, .76, .52]],
+      yellow: [[1, .83, .1], [1, .56, .14], [1, .92, .5], .22, [1, .94, .62]], green: [[.2, .78, .22], [.74, .9, .2], [.25, .85, .5], .6, [.72, 1, .68]],
+      blue: [[.13, .42, 1], [.22, .8, 1], [.12, .42, 1], .6, [.66, .8, 1]], purple: [[.6, .22, .98], [1, .42, .82], [.5, .36, 1], .55, [.84, .7, 1]],
+      pink: [[1, .32, .63], [.74, .38, 1], [1, .55, .8], .4, [1, .72, .86]], black: [[.13, .13, .16], [.45, .46, .51], [.2, .25, .32], .6, [.8, .8, .9]],
+      gray: [[.55, .57, .61], [.86, .88, .91], [.62, .7, .76], .6, [.88, .9, .95]], white: [[1, 1, 1], [.78, .89, 1], [.8, .95, 1], .4, [1, 1, 1]]
+    };
     function aplicaModoCor() {
       if (!cena) return;
       var m = html.getAttribute('data-modo');
       cena.mapaHora(m === 'escuro' ? function (h) { return (h >= 19.8 || h <= 4.8) ? h : 22; } : function (h) { return Math.min(16.5, Math.max(7.5, h)); });
       var a = html.getAttribute('data-accent') || 'teal';
-      if (a === 'rainbow') cena.tom(null, .35, true);
-      else if (a === 'black') cena.tom([.8, .8, .9], .5, false, .72);       // luz mais baixa, clima de tempestade
-      else if (a === 'gray') cena.tom([.88, .9, .95], .6, false, .92);      // dia nublado
-      else if (a === 'white') cena.tom([1, 1, 1], .2, false, 1.08);         // luz mais clara e limpa
-      else cena.tom(CORES[a] || null, a === 'teal' ? .12 : .32);
+      var c = CORES[a];
+      cena.tinta(c ? { a: c[0], b: c[1], agua: c[2], fAgua: c[3] } : a === 'rainbow' ? { a: [1, .4, .6], b: [.4, .7, 1], agua: [1, 1, 1], fAgua: 0, ciclo: true } : null);
+      if (a === 'rainbow') cena.tom(null, .1, true);
+      else if (a === 'black') cena.tom(c[4], .5, false, .72);       // luz mais baixa, clima de tempestade
+      else if (a === 'gray') cena.tom(c[4], .6, false, .92);        // dia nublado
+      else if (a === 'white') cena.tom(c[4], .2, false, 1.08);      // luz mais clara e limpa
+      else if (c) cena.tom(c[4], .3, false, 0, c[0]); else cena.tom(null);
     }
     new MutationObserver(aplicaModoCor).observe(html, { attributes: true, attributeFilter: ['data-modo', 'data-accent'] });
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-cena'] });

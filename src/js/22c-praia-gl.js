@@ -19,8 +19,16 @@
       'q.x+=sin(ph)*a;q.z+=cos(ph*1.3)*a*.6;q.y+=sin(ph*1.7)*a*.35;}vec4 o=m*vec4(q,1.);gl_Position=o;vt=t+uo;vc=c;vd=o.w;vy=p.y;vw=p;}';
     // ul: luz do horário (multiplica); ue: 1 = luz própria (janelas acesas, céu, brilhos); uk: cor/alfa extra
     // uy: passada do espelho (descarta o que está abaixo da água); ur: lago com o reflexo da passada espelhada (s2)
-    var fs = 'precision mediump float;uniform sampler2D s,s2;uniform float ut,ua,ue,uy,ur;uniform vec3 nc,ul,ucam,usol;uniform vec2 nf,ures;uniform vec4 uk;varying vec2 vt;varying vec3 vc,vw;varying float vd,vy;' +
-      'void main(){if(uy>.5&&vy<-.3)discard;vec4 k=ut>.5?texture2D(s,vt):vec4(1.);k*=uk;k.rgb*=vc*mix(ul,vec3(1.),ue);if(k.a<ua)discard;' +
+    // tinta: troca a cor do próprio material pela cor do tema, antes da luz. A sombra e a textura ficam (o valor mais alto
+    // do pixel é mantido) e o que é cinza, creme ou branco só muda se piso > 0. uc = cor + força (0 desliga); ud = segunda
+    // cor, usada no que não era vermelho nem laranja (azul, verde, amarelo), + modo (0 as duas, 1 só a primeira, 2 só a segunda, 3 ou mais: colorido,
+    // o matiz muda com o lugar); uh = direção do matiz que troca (x, y), abertura e piso; ui 1 = troca tudo menos ele; ug = ganho de luz
+    var tinta = 'uniform vec4 uc,ud,uh;uniform float ui,ug;vec3 tinge(vec3 a){float M=max(a.r,max(a.g,a.b)),s=(M-min(a.r,min(a.g,a.b)))/max(M,.001);vec2 h=vec2(a.r-.5*(a.g+a.b),.866*(a.g-a.b));h/=max(length(h),.0001);' +
+      'float j=smoothstep(uh.z,uh.z+(1.-uh.z)*.7,dot(h,uh.xy)+step(uh.z,-1.5)*9.)*smoothstep(.1,.22,s);j=mix(j,1.-j,ui);' +
+      'vec3 c=ud.w>2.5?clamp(.5+.62*cos(6.283*(vw.x*.0052+vw.z*.0037+ud.w+vec3(0.,.33,.67))),0.,1.):mix(uc.rgb,ud.rgb,ud.w>1.5?1.:ud.w>.5?0.:(1.-smoothstep(.7,.88,h.x))*step(.12,s));' +
+      'return mix(a,M*ug*mix(vec3(1.),c,max(min(1.,s*1.3),uh.w)),j*uc.w);}';
+    var fs = 'precision mediump float;uniform sampler2D s,s2;uniform float ut,ua,ue,uy,ur;uniform vec3 nc,ul,ucam,usol;uniform vec2 nf,ures;uniform vec4 uk;varying vec2 vt;varying vec3 vc,vw;varying float vd,vy;' + tinta +
+      'void main(){if(uy>.5&&vy<-.3)discard;vec4 k=ut>.5?texture2D(s,vt):vec4(1.);k*=uk;if(k.a<ua)discard;k.rgb*=vc;if(uc.w>0.)k.rgb=tinge(k.rgb);k.rgb*=mix(ul,vec3(1.),ue);' +
       // lago: reflexo com Fresnel (mais espelho olhando rente, mais transparente de cima) e brilho do sol na superfície
       'if(ur>.5){vec2 rp=vec2(sin(vt.y*37.+vt.x*9.),cos(vt.x*31.+vt.y*5.));vec3 V=normalize(ucam-vw);rp*=smoothstep(5.,22.,7000.*max(V.y,0.)/max(vd,1.));vec2 sc=gl_FragCoord.xy/ures+rp*.004;' +
       'float fr=.18+.8*pow(1.-max(V.y,0.),3.);k.rgb=mix(k.rgb,texture2D(s2,sc).rgb*ul,fr);k.a=max(k.a,.55+fr*.45);' +
@@ -89,11 +97,11 @@
     // gel translúcido (losangos das horas no Aero 3D), por pixel: desenhado em duas camadas, o fundo por dentro e depois a
     // frente. Borda mais densa (Fresnel), luz que atravessa e acende o lado de baixo, reflexo do céu cortado e brilho vivo
     if (op.orbe) o.pG = pede('attribute vec3 p,n;uniform mat4 m,mm;varying vec3 N,W,O;void main(){N=mat3(mm)*n;W=(mm*vec4(p,1.)).xyz;O=p;gl_Position=m*vec4(p,1.);}',
-      'precision mediump float;uniform vec3 olho,luz,sol;uniform float dentro;varying vec3 N,W,O;void main(){vec3 n=normalize(N),v=normalize(olho-W);float y=O.y/6.4;' +
-      'if(dentro>.5){float q=max(dot(-n,-sol),0.);vec3 c=mix(vec3(.86,.34,.02),vec3(1.,.72,.16),.5-.5*y)+vec3(1.,.8,.35)*pow(q,3.)*.45;gl_FragColor=vec4(c*luz,.5);return;}' +
+      'precision mediump float;uniform vec3 olho,luz,sol;uniform vec4 gc;uniform float dentro;varying vec3 N,W,O;vec3 cor(vec3 c){float M=max(c.r,max(c.g,c.b)),s=(M-min(c.r,min(c.g,c.b)))/max(M,.001);return mix(c,M*mix(vec3(1.),gc.rgb,s),gc.w);}void main(){vec3 n=normalize(N),v=normalize(olho-W);float y=O.y/6.4;' +
+      'if(dentro>.5){float q=max(dot(-n,-sol),0.);vec3 c=mix(vec3(.86,.34,.02),vec3(1.,.72,.16),.5-.5*y)+vec3(1.,.8,.35)*pow(q,3.)*.45;gl_FragColor=vec4(cor(c)*luz,.5);return;}' +
       'float nv=max(dot(n,v),0.),fr=pow(1.-nv,2.2);vec3 r=reflect(-v,n);' +
       'vec3 c=mix(vec3(1.,.5,.0),vec3(1.,.84,.2),smoothstep(.45,-.9,y));c=mix(c,vec3(.8,.3,.01),fr*.55);' +
-      'c+=vec3(1.,.85,.4)*pow(max(dot(n,-sol),0.),2.)*.4;' +
+      'c+=vec3(1.,.85,.4)*pow(max(dot(n,-sol),0.),2.)*.4;c=cor(c);' +
       'float ceu=smoothstep(.2,.26,r.y)*(.2+.4*smoothstep(.2,1.,r.y)),sp=smoothstep(.93,.975,dot(r,sol)),aro=smoothstep(.62,.95,1.-nv)*.5;' +
       'float a=.4+.42*fr;vec3 k=c*luz*a;float b=min(1.,ceu*.42+sp+aro*.5);k=mix(k,vec3(1.,1.,.97)*(.45+.55*luz),b);a=mix(a,1.,b);gl_FragColor=vec4(k,a);}');
     // pele molhada e brilhante (peixes do Aero 3D), por pixel: cor viva com luz suave, borda com o azul do céu, faixa de
@@ -144,7 +152,7 @@
     var gl = prep.gl, pr = prep.pr, pB = prep.pB, pC = prep.pC;
     prep.confere(); gl.useProgram(pr);
     var L = {}; ['p', 't', 'c'].forEach(function (k) { L[k] = gl.getAttribLocation(pr, k); });
-    ['m', 'uo', 'uw', 's', 's2', 'ut', 'ua', 'ue', 'uy', 'ur', 'nc', 'ul', 'ucam', 'usol', 'nf', 'ures', 'uk'].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
+    ['m', 'uo', 'uw', 's', 's2', 'ut', 'ua', 'ue', 'uy', 'ur', 'nc', 'ul', 'ucam', 'usol', 'nf', 'ures', 'uk', 'uc', 'ud', 'uh', 'ui', 'ug'].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
     gl.uniform1i(L.s2, 1);
     var lB = null, lC = null;
     if (pB) {
@@ -429,7 +437,7 @@
         var h0 = q / 4 * Math.PI * 2, h1 = (q + 1) / 4 * Math.PI * 2;
         quadL(haste, [x + Math.cos(h0) * rh, y, z + Math.sin(h0) * rh], [x + Math.cos(h1) * rh, y, z + Math.sin(h1) * rh], [x + Math.cos(h1) * rh, y + alt, z + Math.sin(h1) * rh], [x + Math.cos(h0) * rh, y + alt, z + Math.sin(h0) * rh], 0, 1, 0, 1, [.75, .75, .78], .5);
       }
-      extras.push(malha(new Float32Array(a), null, { tx: TX_TECIDO }));
+      extras.push(malha(new Float32Array(a), null, { tx: TX_TECIDO, cor: {} }));
       extras.push(malha(new Float32Array(haste), null, { tx: TX_TECIDO }));
       sombra(x, y, z, raio * 1.1);
     }
@@ -625,11 +633,14 @@
     var tint = [1, 1, 1];
     var horaFixa = op.hora, F = null, horaTex = -99, ceuTx = null, mapaHora = null, tom = null;
     function hsv(h) { var k = function (n) { var x = (n + h * 6) % 6; return 1 - Math.max(0, Math.min(1, Math.min(x, 4 - x))); }; return [k(5), k(3), k(1)]; }
-    // céu tingido de leve pela cor do tema (só a textura; os astros ficam com a cor deles)
+    // céu na cor do tema, como num entardecer: forte no horizonte e nas nuvens, quase nada no alto. O brilho não muda
+    var CEU_Q = [.12, .24, .5, .34];
+    function corCeu(noite) { return tom.ceu ? lerp(tom.cor, tom.ceu, .15 + .6 * noite) : tom.cor; }   // à noite, mais viva
+    function tingeLuz(c, cor, q, brilho) { var M = Math.max(c[0], c[1], c[2]); return c.map(function (v, i) { return Math.min(1, (v * (1 - q) + q * M * (.2 + .8 * cor[i])) * (brilho || 1)); }); }
     function tingeFase(F0) {
       if (!tom || tom.ciclo) return F0;
       var o = {}; for (var k in F0) o[k] = F0[k];
-      ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c) { o[c] = F0[c].map(function (v, i) { return Math.min(1, v * (1 - tom.k * .6 + tom.k * .6 * tom.cor[i]) * (tom.brilho || 1)); }); });
+var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] = tingeLuz(F0[c], corCeu(F0.noite), Q[n], tom.brilho); });
       return o;
     }
     var ceuL = malha(ceu(4000), null, { ceu: 1 }), galaxia = null;
@@ -642,7 +653,7 @@
       gl.disable(gl.BLEND);
     }
     var extras = [], moveis = [], dinamicos = [], cardumes = [], bichos = [], palT = [], palF = [], luzes = [], fachos = [];
-    var anelL = op.orbe ? malha(op.orbe(), null) : malha(anel(3.8, .85), null), anelPos = op.anel || [cam.c[0] * .2 + cam.e[0] * .8, cam.e[1] - 2, cam.c[2] * .2 + cam.e[2] * .8];
+    var anelL = op.orbe ? malha(op.orbe(), null, { cor: { alvo: 1 } }) : malha(anel(3.8, .85), null), anelPos = op.anel || [cam.c[0] * .2 + cam.e[0] * .8, cam.e[1] - 2, cam.c[2] * .2 + cam.e[2] * .8];
     (op.palmeiras || []).forEach(palmeira);
     (op.guardasois || []).forEach(guardaSol);
     (op.cadeiras || []).forEach(espreguicadeira);
@@ -703,7 +714,7 @@
     }
     var gel = op.orbe ? (function () {
       var pG = prep.pG, l = {}, b = gl.createBuffer(), v = losango();
-      ['m', 'mm', 'olho', 'luz', 'sol', 'dentro'].forEach(function (n) { l[n] = gl.getUniformLocation(pG, n); }); l.p = gl.getAttribLocation(pG, 'p'); l.n = gl.getAttribLocation(pG, 'n');
+      ['m', 'mm', 'olho', 'luz', 'sol', 'dentro', 'gc'].forEach(function (n) { l[n] = gl.getUniformLocation(pG, n); }); l.p = gl.getAttribLocation(pG, 'p'); l.n = gl.getAttribLocation(pG, 'n');
       gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
       // lista = [{ M, d }]: do mais longe para o mais perto. A frente grava profundidade, para o desfoque do longe não borrar o gel
       return function (lista, PV, e, luz, sol) {
@@ -712,6 +723,7 @@
         gl.uniform3fv(l.olho, e); gl.uniform3fv(l.luz, luz.map(function (c) { return .35 + .65 * Math.min(1.1, c); })); gl.uniform3fv(l.sol, sol);
         gl.enable(gl.CULL_FACE);
         lista.sort(function (x, y) { return y.d - x.d; }).forEach(function (o) {
+          var gc = tintas ? tintas.ciclo ? hsv((o.M[12] * .0052 + o.M[14] * .0037 + 20) % 1) : tintas.a : BRANCO; gl.uniform4f(l.gc, gc[0], gc[1], gc[2], tintas ? 1 : 0);
           gl.uniformMatrix4fv(l.m, false, mul(PV, o.M)); gl.uniformMatrix4fv(l.mm, false, o.M);
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(l.dentro, 1); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, 0, v.length / 6);
           gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(l.dentro, 0); gl.cullFace(gl.BACK); gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, 0, v.length / 6); gl.depthMask(false);
@@ -776,6 +788,16 @@
 
     // ---- desenho ----
     var BRANCO = [1, 1, 1, 1];
+    // o que troca de cor em cada malha (l.cor): { de: quais matizes, f: força, piso: quanto o branco também pinta, alvo: 1
+    // ou 2 (só a primeira ou a segunda cor), agua: força própria da água, ganho: clareia, fixo: fica de fora do colorido }. tintas: as cores do tema (nada = cores originais)
+    var tintas = null, tintaU = new Map(), tintaN = 0, MATIZ = { tudo: [0, 0, -2, 0], coral: [.996, -.087, .82, 0], rosado: [.906, -.423, .55, 0], anil: [-.985, -.17, .6, 0], menosVerde: [-.34, .94, .7, 1] };
+    function poeTinta(u, c) {
+      var ch = tintas && c && !(c.fixo && tintas.ciclo) ? c : null, ja = tintaU.get(u); if (ja && ja.c === ch && ja.n === tintaN) return;
+      tintaU.set(u, { c: ch, n: tintaN });
+      if (!ch) { gl.uniform4fv(u.uc, [1, 1, 1, 0]); return; }
+      var m = MATIZ[ch.de || 'tudo'], a = ch.agua ? tintas.agua : tintas.a, f = ch.agua ? tintas.fAgua * ch.agua : (ch.f == null ? 1 : ch.f);
+      gl.uniform4fv(u.uc, [a[0], a[1], a[2], f]); gl.uniform4fv(u.ud, tintas.b.concat(tintas.ciclo && !ch.agua ? 3 + (ch.fase || 0) : ch.agua ? 1 : ch.alvo || 0)); gl.uniform4fv(u.uh, [m[0], m[1], m[2], ch.piso || 0]); gl.uniform1f(u.ui, m[3]); gl.uniform1f(u.ug, ch.ganho || 1);
+    }
     // peixes: o corpo é dobrado no shader ao longo de uma espinha de 9 pontos calculada aqui fora. o = { l: malha, Q, D, T:
     // pontos, lados e direções da espinha (27 números cada), L: comprimento, ph: fase do nado, M: matriz ou nada }
     var peleU = null, peleQ = null;   // peleQ: o que muda por quadro (olho, luz, névoa)
@@ -801,7 +823,7 @@
       tx = tx || l.tx || l.tex; gl.uniform1f(L.ut, tx ? 1 : 0); if (tx) gl.bindTexture(gl.TEXTURE_2D, tx);
       gl.uniform2fv(L.uo, uo || [0, 0]);
       gl.uniform3fv(L.uw, [t, l.vento || 0, l.freq || 1.6]);
-      gl.uniform4fv(L.uk, cor || l.uk || BRANCO);
+      gl.uniform4fv(L.uk, cor || l.uk || BRANCO); poeTinta(L, l.cor);
       gl.uniform1f(L.ua, l.a === 'b' || l.a === 'add' ? .01 : .5);
       gl.uniform1f(L.ue, l.ue || 0);
       var refl = l.refl && pos && pos.tx.r; gl.uniform1f(L.ur, refl ? 1 : 0);
@@ -822,12 +844,12 @@
     function desenhaVivos(l, lista, PV, modo) {
       if (!lista.length) return;
       var p = prep.pA, q = peleQ; gl.useProgram(p);
-      if (!vivaU) { vivaU = {}; ['m', 'B', 'dob', 'olhoA', 'sA', 'bA', 'modo', 'bs', 's', 's2', 'ut', 'ua', 'ue', 'uy', 'ur', 'nc', 'ul', 'nf', 'uk'].forEach(function (n) { vivaU[n] = gl.getUniformLocation(p, n); }); ['p', 't', 'c', 'n', 'x'].forEach(function (n) { vivaU['a' + n] = gl.getAttribLocation(p, n); }); }
+      if (!vivaU) { vivaU = {}; ['m', 'B', 'dob', 'olhoA', 'sA', 'bA', 'modo', 'bs', 's', 's2', 'ut', 'ua', 'ue', 'uy', 'ur', 'nc', 'ul', 'nf', 'uk', 'uc', 'ud', 'uh', 'ui', 'ug'].forEach(function (n) { vivaU[n] = gl.getUniformLocation(p, n); }); ['p', 't', 'c', 'n', 'x'].forEach(function (n) { vivaU['a' + n] = gl.getAttribLocation(p, n); }); }
       var u = vivaU; gl.bindBuffer(gl.ARRAY_BUFFER, l.buf);
       [['ap', 3, 0], ['at', 2, 12], ['ac', 3, 20], ['an', 3, 32], ['ax', 4, 44]].forEach(function (a) { gl.enableVertexAttribArray(u[a[0]]); gl.vertexAttribPointer(u[a[0]], a[1], gl.FLOAT, false, 60, a[2]); });
       gl.uniformMatrix4fv(u.m, false, PV); gl.uniform3fv(u.olhoA, q.e); gl.uniform3fv(u.sA, l.sol); gl.uniform3fv(u.bA, l.meio); gl.uniform1f(u.modo, modo || 0); gl.uniform1f(u.bs, l.bs == null ? .5 : l.bs);
       gl.uniform1i(u.s, 0); gl.uniform1i(u.s2, 1); gl.uniform1f(u.ut, l.tx ? 1 : 0); if (l.tx) gl.bindTexture(gl.TEXTURE_2D, l.tx);
-      gl.uniform1f(u.ua, modo ? .01 : .5); gl.uniform1f(u.ue, 0); gl.uniform1f(u.uy, 0); gl.uniform1f(u.ur, 0); gl.uniform3fv(u.nc, q.nc); gl.uniform3fv(u.ul, q.ul); gl.uniform2fv(u.nf, q.nf); gl.uniform4fv(u.uk, BRANCO);
+      gl.uniform1f(u.ua, modo ? .01 : .5); gl.uniform1f(u.ue, 0); gl.uniform1f(u.uy, 0); gl.uniform1f(u.ur, 0); gl.uniform3fv(u.nc, q.nc); gl.uniform3fv(u.ul, q.ul); gl.uniform2fv(u.nf, q.nf); gl.uniform4fv(u.uk, BRANCO); poeTinta(u, l.cor);
       lista.forEach(function (o) { gl.uniform4fv(u.B, o.B); gl.uniform4fv(u.dob, o.dob || SEM_DOB); gl.drawArrays(gl.TRIANGLES, 0, l.n); });
       gl.useProgram(pr);
     }
@@ -858,7 +880,7 @@
       if (tom) {   // cor do tema como luz: tinge a iluminação e a névoa (no "colorido", o tom gira devagar)
         var tt = tom.ciclo ? hsv((t / 600) % 1) : tom.cor;
         luzCena = F.luz.map(function (v, i) { return v * (1 - tom.k + tom.k * tt[i]) * (tom.brilho || 1); });
-        nevoa = nevoa.map(function (v, i) { return v * (1 - tom.k * .7 + tom.k * .7 * tt[i]) * (tom.brilho || 1); });
+        nevoa = tingeLuz(nevoa, tom.ciclo ? tt : corCeu(noite), tom.ciclo ? .15 : CEU_Q[2], tom.brilho);
       }
       gl.useProgram(pr); gl.uniform3fv(L.ul, luzCena);
       var P, V, e, c, emVoo = 0;
@@ -936,8 +958,8 @@
       });
       var acesa = noite > .5;
       extras.forEach(function (l) {
-        var tx = acesa && l.txNoite ? l.txNoite : null, ue0 = l.ue; if (tx || (acesa && l.neon)) l.ue = 1;
-        desenha(l, PV, t, null, null, tx); l.ue = ue0;
+        var tx = acesa && l.txNoite ? l.txNoite : null, ue0 = l.ue, cor0 = l.cor; if (tx && l.corNoite) l.cor = l.corNoite; if (tx || (acesa && l.neon)) l.ue = 1;
+        desenha(l, PV, t, null, null, tx); l.ue = ue0; l.cor = cor0;
       });
       // luz dos materiais brilhantes (gel e peixes): sempre do alto, à esquerda de quem olha, para o brilho nunca sumir
       var luzOlho = (function () { var v = [R[0] * -.45 + U[0] * .75 - (c[0] - e[0]) * .002, R[1] * -.45 + U[1] * .75 + .1, R[2] * -.45 + U[2] * .75 - (c[2] - e[2]) * .002], l = Math.hypot(v[0], v[1], v[2]); return v.map(function (x) { return x / l; }); })();
@@ -1177,6 +1199,8 @@
       mouse: function (x, y) { mouse[0] = Math.max(-1, Math.min(1, x)); mouse[1] = Math.max(-1, Math.min(1, y)); },
       hora: function (h) { horaFixa = h; F = null; },
       mapaHora: function (fn) { mapaHora = fn; F = null; },
-      tom: function (cor, k, ciclo, brilho) { tom = cor || ciclo ? { cor: cor || [1, 1, 1], k: k == null ? .3 : k, ciclo: !!ciclo, brilho: brilho } : null; F = null; }
+      // cores do tema nos objetos: { a, b: cores, agua, fAgua: cor e força da água, ciclo: colorido }; nada = originais
+      tinta: function (o) { tintas = o || null; tintaN++; F = null; },
+      tom: function (cor, k, ciclo, brilho, ceu) { tom = cor || ciclo ? { cor: cor || [1, 1, 1], k: k == null ? .3 : k, ciclo: !!ciclo, brilho: brilho, ceu: ceu } : null; F = null; }
     };
   }

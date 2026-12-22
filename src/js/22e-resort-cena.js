@@ -142,7 +142,7 @@
       var P = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(function (q) { return { p: [q[0], 0, q[1]], u: [q[0] / 60, q[1] / 60], c: corAgua(q[0], q[1]) }; });
       [[0, 1, 2], [0, 2, 3]].forEach(function (t) { t.forEach(function (k) { A.push(agua, P[k].p, P[k].u, P[k].c); }); });
     }
-    A.lotes.unshift(A.malha(new Float32Array(agua), TX_AGUA, { agua: 1 }));
+    A.lotes.unshift(A.malha(new Float32Array(agua), TX_AGUA, { agua: 1, cor: { agua: 1 } }));
 
     // ---------- hotel: três blocos em leque, andares recuados em degraus com terraço de telha ----------
     var pr = { fach: [], terreo: [], reboco: [], telha: [] };
@@ -184,10 +184,10 @@
         A.triL(pr.telha, [cx + Math.cos(a1) * rr * 1.08, yt, cz + Math.sin(a1) * rr * 1.08], [cx + Math.cos(a0) * rr * 1.08, yt, cz + Math.sin(a0) * rr * 1.08], ap, [0, 0], [1, 0], [.5, 2], [1, 1, 1], .55);
       }
     })(200, -318, 22, 126);
-    A.extras.push(A.malha(new Float32Array(pr.fach), null, { tx: TX_FACHADA, txNoite: TX_FACHADA_NOITE }));
-    A.extras.push(A.malha(new Float32Array(pr.terreo), null, { tx: TX_TERREO, txNoite: TX_TERREO_NOITE }));
-    A.extras.push(A.malha(new Float32Array(pr.reboco), null, { tx: TX_REBOCO }));
-    A.extras.push(A.malha(new Float32Array(pr.telha), null, { tx: TX_TELHA }));
+    A.extras.push(A.malha(new Float32Array(pr.fach), null, { tx: TX_FACHADA, txNoite: TX_FACHADA_NOITE, cor: { de: 'coral', alvo: 1 }, corNoite: { de: 'rosado', alvo: 1 } }));
+    A.extras.push(A.malha(new Float32Array(pr.terreo), null, { tx: TX_TERREO, txNoite: TX_TERREO_NOITE, cor: { de: 'anil', alvo: 1 } }));
+    A.extras.push(A.malha(new Float32Array(pr.reboco), null, { tx: TX_REBOCO, cor: { de: 'coral', alvo: 1 } }));
+    A.extras.push(A.malha(new Float32Array(pr.telha), null, { tx: TX_TELHA, cor: { alvo: 1 } }));
 
     // ---------- cabana de palha, píer e pedras ----------
     var mad = [], pal = [], ped = [];
@@ -281,11 +281,11 @@
     A.caixa(azul, [PX1 + 1.5, yD + .2, (PZ0 + PZ1) / 2], 1.5, .6, (PZ1 - PZ0) / 2, 0, [1, 1, 1]);
     var pw = [];   // água da piscina: mais clara que o mar, com o mesmo reflexo rolando
     [[PX0, PZ0], [PX1, PZ0], [PX1, PZ1], [PX0, PZ0], [PX1, PZ1], [PX0, PZ1]].forEach(function (q) { A.push(pw, [q[0], yD - .3, q[1]], [q[0] / 30, q[1] / 30], cor([.6, 1, 1.05])); });
-    A.lotes.push(A.malha(new Float32Array(pw), TX_AGUA, { agua: 1 }));
+    A.lotes.push(A.malha(new Float32Array(pw), TX_AGUA, { agua: 1, cor: { agua: 1 } }));
     A.caixa(piso, [PX1 - 6, yD + 1.8, (PZ0 + PZ1) / 2], 12, .35, 2.2, 0, [1, 1, 1]);   // trampolim
     A.caixa(piso, [PX1 + 4, yD + .9, (PZ0 + PZ1) / 2], 1.5, .9, 2.2, 0, [.8, .8, .8]);
     A.extras.push(A.malha(new Float32Array(piso), null, { tx: TX_PISO }));
-    A.extras.push(A.malha(new Float32Array(azul), null, { tx: TX_AZULEJO }));
+    A.extras.push(A.malha(new Float32Array(azul), null, { tx: TX_AZULEJO, cor: { alvo: 1 } }));
     [[30, -262], [195, -262], [30, -305], [195, -305]].forEach(function (p) { A.espreguicadeira([p[0], yD, p[1], p[0] < 100 ? Math.PI / 2 : -Math.PI / 2]); });
 
     // ---------- letreiro no topo do bloco central (aceso à noite) ----------
@@ -299,7 +299,7 @@
     }, false);
     var let_ = [], ly = 5 + 7 * 14 + 3, lz = -355 - 6 * 9 - 1;
     A.quadL(let_, [40, ly, lz], [180, ly, lz], [180, ly + 34, lz], [40, ly + 34, lz], 0, 1, 0, 1, [1, 1, 1], 1);
-    A.extras.push(A.malha(new Float32Array(let_), null, { tx: TX_LETREIRO, neon: 1 }));
+    A.extras.push(A.malha(new Float32Array(let_), null, { tx: TX_LETREIRO, neon: 1, cor: { alvo: 1 } }));
     var post = []; [52, 168].forEach(function (x0) { A.caixa(post, [x0, ly + 6, lz - 1], .6, 6, .6, 0, [.7, .7, .75]); });
 
     // ---------- quadra de vôlei, caiaques e farol ----------
@@ -322,7 +322,7 @@
         A.quadL(a, P(s0[0], s0[2], -s0[1] * .9), P(s1[0], s1[2], -s1[1] * .9), P(s1[0], s1[2], s1[1] * .9), P(s0[0], s0[2], s0[1] * .9), 0, 1, 0, 1, c.map(function (v) { return v * .92; }), .6);
       }
       A.caixa(a, P(0, 1.45, 0), 2.2, .2, 1.2, 0, [.15, .15, .18]);   // abertura do assento
-      A.extras.push(A.malha(new Float32Array(a), null, { tx: TX_REBOCO })); A.sombra(cx, y - .5, cz, 9);
+      A.extras.push(A.malha(new Float32Array(a), null, { tx: TX_REBOCO, cor: {} })); A.sombra(cx, y - .5, cz, 9);
     }
     caiaque(-205, -196, .35, [1, .82, .1]); caiaque(-188, -204, .5, [.95, .25, .2]); caiaque(262, -196, -.25, [.2, .7, .95]);
     (function farol(cx, cz) {
@@ -341,7 +341,7 @@
         var b0 = k2 / n * Math.PI * 2, b1 = (k2 + 1) / n * Math.PI * 2;
         A.triL(tor, [cx + Math.cos(b0) * 5.5, yt + 10, cz + Math.sin(b0) * 5.5], [cx + Math.cos(b1) * 5.5, yt + 10, cz + Math.sin(b1) * 5.5], [cx, yt + 17, cz], [0, 0], [1, 0], [.5, 1], [.85, .15, .12], .5);
       }
-      A.extras.push(A.malha(new Float32Array(tor), null, { tx: TX_REBOCO }));
+      A.extras.push(A.malha(new Float32Array(tor), null, { tx: TX_REBOCO, cor: { alvo: 1 } }));
       A.luz([cx, yt + 5.5, cz], [1, .95, .7], 16); A.farol([cx, yt + 5.5, cz], 520);
     })(668, -228);
     A.extras.push(A.malha(new Float32Array(post), null, { tx: TX_REBOCO }));
@@ -378,7 +378,7 @@
     }
     for (var c2 = 0; c2 < 70; c2++) { var gx = -260 + r() * 940, gz = -380 - r() * 90; if (altura(gx, gz) > 6) cruz(cap, gx, gz, 2.5 + r() * 2); }
     A.extras.push(A.malha(new Float32Array(arb), null, { tx: TX_FOLHAGEM }));
-    A.extras.push(A.malha(new Float32Array(flo), null, { tx: TX_FLOR, vento: .25, freq: 1.2 }));
+    A.extras.push(A.malha(new Float32Array(flo), null, { tx: TX_FLOR, cor: { de: 'menosVerde' }, vento: .25, freq: 1.2 }));
     A.extras.push(A.malha(new Float32Array(cap), null, { tx: TX_CAPIM, vento: .35, freq: 1.5 }));
     for (var yp = 0; yp < 6; yp++) { var px3 = -200 + r() * 800, pz3 = -205 - r() * 20 - orla(px3) * .5; if (altura(px3, pz3) > 1) A.palmeira([px3, altura(px3, pz3), pz3, 26 + r() * 10, .05, r() * 6]); }
 
@@ -419,7 +419,7 @@
         A.triL(ban, p0, p1, pm, [0, 0], [0, 0], [1, 1], cores[k % cores.length], .8);
       }
     })(-140, -68, -252, altura(-140, -252) + 13);
-    A.extras.push(A.malha(new Float32Array(ban), null, { vento: -1.4, freq: 4.2 }));
+    A.extras.push(A.malha(new Float32Array(ban), null, { cor: {}, vento: -1.4, freq: 4.2 }));
     A.extras.push(A.malha(new Float32Array(mastro), null, { tx: TX_REBOCO }));
 
     // ---------- boias e veleiro balançando no mar ----------
@@ -429,7 +429,7 @@
         var a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2, ra = 2.2 - f * .5, rb = 2.2 - (f + 1) * .5, c = f % 2 ? [1, 1, 1] : [.95, .2, .15];
         A.quadL(a, [Math.cos(a0) * ra, f * 1.6 - 1, Math.sin(a0) * ra], [Math.cos(a1) * ra, f * 1.6 - 1, Math.sin(a1) * ra], [Math.cos(a1) * rb, (f + 1) * 1.6 - 1, Math.sin(a1) * rb], [Math.cos(a0) * rb, (f + 1) * 1.6 - 1, Math.sin(a0) * rb], 0, 1, 0, 1, c, .5);
       }
-      var l = A.malha(new Float32Array(a), null), ph = r() * 6;
+      var l = A.malha(new Float32Array(a), null, { cor: { alvo: 1 } }), ph = r() * 6;
       A.movel(l, function (t) { return M(cx, Math.sin(t * 1.3 + ph) * .35, cz, t * .1, Math.sin(t * .9 + ph) * .12, Math.cos(t * 1.1 + ph) * .1); });
     }
     boia(-125, -112); boia(60, -122); boia(-300, -60);
@@ -445,7 +445,7 @@
       A.caixa(a, [0, 18, 0], .4, 15, .4, 0, [.9, .9, .9]);
       A.triL(a, [.5, 5, 0], [.5, 32, 0], [13, 5.5, 0], [0, 0], [0, 1], [1, 0], c, .7);      // vela grande
       A.triL(a, [-.5, 6, 0], [-.5, 29, 0], [-10, 5.5, 0], [0, 0], [0, 1], [1, 0], cs, .7);  // vela de proa
-      var l = A.malha(new Float32Array(a), null);
+      var l = A.malha(new Float32Array(a), null, { cor: {} });
       A.movel(l, function (t) { return M(cx + Math.sin(t * .015) * 60, Math.sin(t * 1.1) * .6, cz + Math.cos(t * .012) * 20, .6 + Math.sin(t * .015) * .2, Math.sin(t * .7) * .04, Math.sin(t * .9) * .09, 1.3); });
     })(-520, -330);
 

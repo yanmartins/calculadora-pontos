@@ -436,8 +436,8 @@
         }
       });
     })();
-    A.lotes.push(A.malha(new Float32Array(lago), TX_AGUA, { a: 'b', agua: 1, refl: 1, uk: [1, 1, 1, .62] }));
-    A.lotes.push(A.malha(new Float32Array(rioAg), TX_RIO, { a: 'add', queda: -.28 }));
+    A.lotes.push(A.malha(new Float32Array(lago), TX_AGUA, { a: 'b', agua: 1, refl: 1, uk: [1, 1, 1, .62], cor: { agua: 1 } }));
+    A.lotes.push(A.malha(new Float32Array(rioAg), TX_RIO, { a: 'add', queda: -.28, cor: { agua: 1 } }));
 
     // ========== riqueza de detalhes: plantas com folhas recortadas (cartões com alfa), como no resort ==========
     // Cada planta é feita de "cartões": quadros pequenos com uma textura de folhas recortada (o shader descarta o
@@ -590,8 +590,13 @@
       });
     }
     var PLANTADAS = [];   // [x, z, raio da copa]
+    // com uma cor de tema escolhida, parte das árvores e moitas fica florida nessa cor: elas vão para malhas próprias (na cor
+    // original são verdes como as outras). A escolha vem do lugar, sem gastar o sorteio do mapa
+    var folhasF = [], copaF = [], longeF = [];
+    function floresce(x, z, parte) { var h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h) < parte; }
+    function leva(de, ini, para) { for (var i = ini; i < de.length; i++) para.push(de[i]); de.length = ini; }
     function arvore(cx, cz, s, tipo) {
-      var cala = noBraco(cx, cz, 9), nA = [tron.length, copa.length, folhas.length, floradas.length];
+      var cala = noBraco(cx, cz, 9), nA = [tron.length, copa.length, folhas.length, floradas.length, longe.length];
       if (!cala) PLANTADAS.push([cx, cz, s * 1.2]);
       var y = altura(cx, cz) - 1, sombraR = s;
       tipo = tipo || TIPOS[Math.floor(r() * TIPOS.length)];
@@ -637,6 +642,7 @@
         var ipe = /^ipe/.test(tipo), hc = s * (tipo === 'jequitiba' ? 3.3 : 2.9), tc = tipo === 'ipeAmarelo' ? [1.3, 1.08, .28] : ipe ? [1.26, 1.24, 1.16] : [.9, .96, .86];
         for (k = 0; k < 2; k++) { a = cx + k * Math.PI / 2; cartao(longe, [cx, y - 1 + hc / 2, cz], [Math.cos(a) * hc * .5, 0, Math.sin(a) * hc * .5], [0, hc / 2, 0], tc, ipe ? .5 : 0, ipe ? 1 : .5); }
       }
+      if (!/^ipe|jeriva/.test(tipo) && floresce(cx, cz, .36)) { leva(copa, nA[1], copaF); leva(folhas, nA[2], folhasF); leva(longe, nA[4], longeF); }
       A.sombra(cx, y + 1, cz, sombraR);
     }
     for (var t1 = 0; t1 < 34; t1++) {
@@ -651,7 +657,7 @@
     var flo = [];
     function cruz(a, cx, cz, s) { var y = altura(cx, cz), g = r() * 3; if (noBraco(cx, cz, 1)) return; [g, g + Math.PI / 2].forEach(function (an) { var dx = Math.cos(an) * s, dz = Math.sin(an) * s; A.quadL(a, [cx - dx, y, cz - dz], [cx + dx, y, cz + dz], [cx + dx, y + s * 1.6, cz + dz], [cx - dx, y + s * 1.6, cz - dz], 0, 1, 0, 1, [1, 1, 1], .85); }); }
     for (var f1 = 0; f1 < 160; f1++) { var fx = -320 + r() * 560, fz = -240 + r() * 300; if (sdAgua(fx, fz) > 12) cruz(flo, fx, fz, 2 + r() * 1.6); }
-    A.extras.push(A.malha(new Float32Array(flo), null, { miudo: 1, tx: TX_FLOR, vento: .3, freq: 1.3 }));
+    A.extras.push(A.malha(new Float32Array(flo), null, { miudo: 1, tx: TX_FLOR, cor: { de: 'menosVerde', piso: .7 }, vento: .3, freq: 1.3 }));
 
     // ---------- turbinas eólicas na crista, pás girando ----------
     // peça torneada: perfil [[altura, raio]] girado em n lados com luz lisa; leva(x, y, z) põe o eixo y no mundo
@@ -909,7 +915,7 @@
         }
       });
       return new Float32Array(a);
-    }, { a: 'add', tx: TX_AURORA, ue: 1, espelhar: 1 });
+    }, { a: 'add', tx: TX_AURORA, ue: 1, espelhar: 1, cor: { fixo: 1 } });
 
     // ---------- borboletas glossy, no desenho das borboletas do Frutiger Aero clássico (23b) ----------
     // Mesmas asas (contorno das asas de cá do desenho, sem a inclinação de 21°), mesmas cinco paletas, degradê do corpo
@@ -1157,7 +1163,7 @@
         }
       });
       return new Float32Array(a);
-    }, { a: 'add', tx: TX_AURORA, ue: 1 });
+    }, { a: 'add', tx: TX_AURORA, ue: 1, cor: {} });
 
     // ========== noite do Aero, água com brilho, cachoeira e folhas ao vento ==========
     // vaga-lumes: pontinhos verde-amarelados piscando perto do chão, só à noite
@@ -1170,7 +1176,7 @@
         bill(a, [x, y, z], R, U, .9 + pis * .5, c);
       });
       return new Float32Array(a);
-    }, { a: 'add', tx: TX_FAISCA, ue: 1, espelhar: 1 });
+    }, { a: 'add', tx: TX_FAISCA, ue: 1, espelhar: 1, cor: { alvo: 1 } });
 
 
     // ========== cachoeira nova, marcos (biodomo, ponte) e mais vida ==========
@@ -1256,7 +1262,7 @@
         prev = [e1, e2, f * 6];
       }
     })();
-    A.lotes.push(A.malha(new Float32Array(riacho), TX_RIACHO, { queda: -.35 }));
+    A.lotes.push(A.malha(new Float32Array(riacho), TX_RIACHO, { queda: -.35, cor: { agua: 1 } }));
     // pedras arredondadas (esfera deformada) na borda, nas laterais da queda e no poço
     function tomP(tom, ny, L) { var c = [.6 + L * .55, .62 + L * .55, .66 + L * .5]; if (!tom) return c; var m = Math.min(1, Math.max(0, ny - .4) * tom[3]); return [c[0] * tom[0] * (1 - m) + .5 * m, c[1] * tom[1] * (1 - m) + .92 * m, c[2] * tom[2] * (1 - m) + .36 * m]; }
     function pedregulho(cx, cy, cz, s, ach, tom) {
@@ -1382,7 +1388,7 @@
     A.extras.push(A.malha(new Float32Array(copa.slice(c0)), null, { tx: TX_COPA, vento: .1, freq: 1 }));
     A.extras.push(A.malha(new Float32Array(tron.slice(t0)), null, { tx: TX_CASCA }));
     A.extras.push(A.malha(new Float32Array(est), null, { tx: TX_TURBINA }));
-    A.lotes.push(A.malha(new Float32Array(vid), null, { a: 'b', uk: [1, 1, 1, .42], ue: .35 }));
+    A.lotes.push(A.malha(new Float32Array(vid), null, { a: 'b', uk: [1, 1, 1, .42], ue: .35, cor: { alvo: 1, piso: .3 } }));
 
     // ---------- ponte em arco cruzando a ponta oeste do lago ----------
     (function ponte() {                     // arco branco com guarda-corpo, de margem a margem
@@ -1408,7 +1414,7 @@
     })();
 
     // ---------- balões de ar quente coloridos derivando no céu ----------
-    function balaoM(cor) {
+    function balaoM(cor, alvo) {
       var balao = [];
       var perfil = [[0, -12], [5, -10], [10, -5], [12.5, 1], [12, 7], [9.5, 12], [5.5, 15.5], [0, 17]], n = 12;
       var listras = [cor, [1.02, 1.04, 1.05], cor, [1.02, 1.04, 1.05]];
@@ -1421,9 +1427,9 @@
       for (var k = 0; k < ng; k++) for (var j = 0; j < 15; j++) { var c = listras[Math.floor(k / 3) % 4], q = [PB(k, j), PB(k + 1, j), PB(k + 1, j + 1), PB(k, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (i) { var v = q[i]; A.push(balao, v.p, [0, 0], [c[0] * v.f, c[1] * v.f, c[2] * v.f]); }); }
       A.caixa(balao, [0, -19, 0], 2.2, 1.6, 2.2, 0, [.6, .42, .25]);
       [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (q) { A.quadL(balao, [q[0] * 2, -17.5, q[1] * 2], [q[0] * 2.2, -17.5, q[1] * 2.2], [q[0] * 4.6, -11.6, q[1] * 4.6], [q[0] * 4.4, -11.6, q[1] * 4.4], 0, 1, 0, 1, [.3, .25, .2], .5); });
-      return A.malha(new Float32Array(balao), null);
+      return A.malha(new Float32Array(balao), null, { cor: { alvo: alvo, fase: alvo * .3 } });
     }
-    var BAL_AZUL = balaoM([.22, .6, .98]), BAL_VERDE = balaoM([.45, .82, .3]);
+    var BAL_AZUL = balaoM([.22, .6, .98], 1), BAL_VERDE = balaoM([.45, .82, .3], 2);
     var BALOES = [[-500, 200, -900, 1.6, 0], [180, 260, -1100, 1.9, 2], [520, 170, -700, 1.3, 4]];
     function balaoPos(b, k, t) { return [((b[0] + t * 3.2 + 1400) % 2800) - 1400, b[1] + Math.sin(t * .2 + k) * 8, b[2] + Math.sin(t * .05 + k) * 30]; }
     BALOES.forEach(function (b, k) {
@@ -1540,7 +1546,7 @@
     sorteia(170, -480, 480, -680, 60, 160, function (x, z) { if (!chaoLivre(x, z, 8)) return; for (var q = 0; q < 7 + r() * 6; q++) { var fx = x + (r() - .5) * 18, fz = z + (r() - .5) * 18; if (chaoLivre(fx, fz)) cruz(flo2, fx, fz, 1.4 + r() * 1.4); } });
     // arbustos: miolo escuro e muitos cachos de folhas, em grupinhos nas encostas e na volta das árvores
     var cB = copa.length, tB = tron.length;   // arbustos e bosques ganham malhas próprias
-    function arbusto(x, z, s) { var y = altura(x, z) + s * .3, n = [copa.length, folhas.length]; bola(x, y, z, s * 1.15, s * .75, s * 1.05, [.3 + r() * .08, .58, .15]); if (noBraco(x, z, 3)) { copa.length = n[0]; folhas.length = n[1]; } }
+    function arbusto(x, z, s) { var y = altura(x, z) + s * .3, n = [copa.length, folhas.length]; bola(x, y, z, s * 1.15, s * .75, s * 1.05, [.3 + r() * .08, .58, .15]); if (noBraco(x, z, 3)) { copa.length = n[0]; folhas.length = n[1]; } else if (floresce(x, z, .3)) { leva(copa, n[0], copaF); leva(folhas, n[1], folhasF); } }
     sorteia(260, -520, 520, -760, 80, 170, function (x, z) { if (chaoLivre(x, z, 10)) { var n = 1 + (r() * 3 | 0); for (var q = 0; q < n; q++) arbusto(x + (r() - .5) * 10, z + (r() - .5) * 10, 2.4 + r() * 3.2); } });
     // samambaias: frondes arqueadas saindo do centro
     function samambaia(x, z, s) {
@@ -1605,17 +1611,21 @@
     FUNDO.sort(function (a, b) { return b.pin - a.pin; }).forEach(function (q) {
       var raio = q.h * .42; if (PLANTADAS.some(function (o) { return Math.hypot(o[0] - q.x, o[1] - q.z) < (o[2] + raio) * (q.pin || o[3] ? 1 : .72); })) return;
       PLANTADAS.push([q.x, q.z, raio, q.pin]);
-      for (var k4 = 0; k4 < 2; k4++) { var an4 = q.g + k4 * Math.PI / 2; cartao(longe, [q.x, q.y - 2 + q.h / 2, q.z], [Math.cos(an4) * q.h * .5, 0, Math.sin(an4) * q.h * .5], [0, q.h / 2, 0], q.c, q.pin ? .5 : 0, q.pin ? 1 : .5); }
+      for (var k4 = 0; k4 < 2; k4++) { var an4 = q.g + k4 * Math.PI / 2; cartao(!q.pin && floresce(q.x, q.z, .3) ? longeF : longe, [q.x, q.y - 2 + q.h / 2, q.z], [Math.cos(an4) * q.h * .5, 0, Math.sin(an4) * q.h * .5], [0, q.h / 2, 0], q.c, q.pin ? .5 : 0, q.pin ? 1 : .5); }
     });
     A.extras.push(A.malha(rareia(folhas, 200, 380), null, { tx: TX_RAMO, vento: .22, freq: 1.1 }));
-    A.extras.push(A.malha(rareia(floradas, 200, 380), null, { tx: TX_FLORADA, vento: .22, freq: 1.1 }));
+    A.extras.push(A.malha(rareia(floradas, 200, 380), null, { tx: TX_FLORADA, cor: { de: 'menosVerde', piso: .85 }, vento: .22, freq: 1.1 }));
     A.extras.push(A.malha(new Float32Array(copa.slice(cB)), null, { tx: TX_COPA, vento: .25, freq: 1 }));
     A.extras.push(A.malha(new Float32Array(tron.slice(tB)), null, { tx: TX_CASCA }));
     A.extras.push(A.malha(new Float32Array(tufos), null, { miudo: 1, tx: TX_TUFO, vento: .32, freq: 1.6 }));
-    A.extras.push(A.malha(new Float32Array(flo2), null, { miudo: 1, tx: TX_FLOR, vento: .3, freq: 1.3 }));
+    A.extras.push(A.malha(new Float32Array(flo2), null, { miudo: 1, tx: TX_FLOR, cor: { de: 'menosVerde', piso: .7 }, vento: .3, freq: 1.3 }));
     A.extras.push(A.malha(new Float32Array(samamb), null, { miudo: 1, tx: TX_SAMAMBAIA, vento: .2, freq: 1.2 }));
     A.extras.push(A.malha(new Float32Array(juncos), null, { tx: TX_JUNCO, vento: .4, freq: 1.4 }));
-    A.extras.push(A.malha(new Float32Array(longe), null, { tx: TX_LONGE, vento: .1, freq: .8 }));
+    A.extras.push(A.malha(new Float32Array(longe), null, { tx: TX_LONGE, cor: { de: 'menosVerde', piso: .85 }, vento: .1, freq: .8 }));
+    // as que florescem na cor do tema (ver floresce)
+    A.extras.push(A.malha(rareia(folhasF, 200, 380), null, { tx: TX_RAMO, cor: { piso: .6, f: .94, alvo: 1, ganho: 1.55 }, vento: .22, freq: 1.1 }));
+    A.extras.push(A.malha(new Float32Array(copaF), null, { tx: TX_COPA, cor: { piso: .6, f: .94, alvo: 1, ganho: 1.55 }, vento: .25, freq: 1 }));
+    A.extras.push(A.malha(new Float32Array(longeF), null, { tx: TX_LONGE, cor: { piso: .6, f: .94, alvo: 1, ganho: 1.55 }, vento: .1, freq: .8 }));
     // ---------- bolhas glossy que nascem no mapa: brotam da água e da grama, crescem, se soltam e sobem até o céu. Os pontos
     // de onde saem ficam mais para os lados de cada enquadramento, deixando o meio livre; as com peixe saem do lago ----------
     var TX_BOLHAG = A.texCanvas(256, 256, function (x) {
@@ -1689,7 +1699,7 @@
       for (var cq = 0; cq < 12 && sdAgua(70 + Math.sin(ca) * cd, -30 - Math.cos(ca) * cd) < 62; cq++) ca += .02;   // fora do rio
       predio(70 + Math.sin(ca) * cd, -30 - Math.cos(ca) * cd, baixo ? 50 + rc() * 40 : 95 + meio * 170 + rc() * 70, baixo ? 34 + rc() * 14 : 20 + rc() * 12, baixo ? 0 : [1, 0, 2, 3][(ci * 5 + (ci >> 1)) % 4]);
     }
-    A.extras.push(A.malha(new Float32Array(cid), null, { tx: predioTex(false), txNoite: predioTex(true) }));
+    A.extras.push(A.malha(new Float32Array(cid), null, { tx: predioTex(false), txNoite: predioTex(true), cor: { de: 'anil', alvo: 1, f: .85 } }));
 
     // ---------- folhas largas nos cantos da frente, com gotas grandes de orvalho escorrendo ----------
     var fol = [], GOTAS = [], rf = A.rnd(909), FLV = [];         // FLV: onde as vistas em terra veem a grama da frente
@@ -1770,7 +1780,7 @@
     }
     [[35, 1], [62, -1], [112, 1], [135, -1], [190, 1], [215, -1], [290, -1]].forEach(function (q) { var s = BR_S0 + q[0], p = bracoEm(s), o = q[1] * (bracoLarg(s) + 9); canteiro(p.x - p.dz * o, p.z + p.dx * o, 7, 6.5, 6); });   // beira do braço
     if (VISTA_DOMO) canteiros(FLV[FLV.length - 1]);
-    A.extras.push(A.malha(new Float32Array(flg), null, { miudo: 1, vento: .16, freq: 1.2 }));
+    A.extras.push(A.malha(new Float32Array(flg), null, { miudo: 1, cor: { de: 'menosVerde', piso: .75 }, vento: .16, freq: 1.2 }));
 
     // ---------- vidro de verdade nas cúpulas ----------
     var TX_PANO = A.texCanvas(64, 64, function (x) {             // reflexo de vidraça: duas faixas na diagonal
