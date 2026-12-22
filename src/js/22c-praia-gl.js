@@ -569,7 +569,7 @@
     // a câmera não atravessa o relevo: o voo entre abas sobe em arco o bastante para passar por cima dos morros,
     // e em todo quadro o olho fica pelo menos FOLGA acima do chão (balanço e mouse incluídos)
     var FOLGA = 4;
-    function chao(x, z) { return mundo && mundo.altura ? mundo.altura(x, z) : -1e9; }
+    function chao(x, z) { return mundo && mundo.altura ? (mundo.piso || mundo.altura)(x, z) : -1e9; }
     var AGUA = op.nivelAgua != null ? op.nivelAgua + 1.5 - FOLGA : -1e9;   // sobre um lago o chão é o fundo: a câmera também não mergulha
     // o chão "em volta" do olho: embaixo, à frente (para onde olha) e dos lados; numa encosta, o morro logo à frente
     // é o que entraria na tela, não o ponto exatamente embaixo

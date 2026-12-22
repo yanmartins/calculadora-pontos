@@ -25,7 +25,7 @@
         ceuNoite: ['#020c22', '#05304e', '#0b5e6e', '#25587a', [.03, .11, .16], [.3, .44, .58]],   // noite azul-petróleo do Aero
         tomadas: {
           hoje: { e: [70, 24, -30], c: [-150, 10, -380] },          // encosta: o lago, a cachoeira, o domo e a ponte
-          banco: { e: [-10, 5, -150], c: [-80, -9, -330] },        // rente ao lago, peixes e bolhas
+          banco: { e: [-450, 46, -400], c: [-230, -4, -356] },     // atrás do biodomo: ele, o rio, a ponte e o lago
           calendario: { e: [330, 22, -200], c: [-200, 70, -700] }, // do alto do morro, o vale e a aurora
           espelho: { e: [-40, 18, -250], c: [-60, 40, -470] }      // de frente para a cachoeira
         },

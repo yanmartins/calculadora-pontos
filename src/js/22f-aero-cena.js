@@ -538,7 +538,8 @@
         var dir = norm([nn[0] + (r() - .5) * .9, nn[1] + (r() - .5) * .9, nn[2] + (r() - .5) * .9]), ref = Math.abs(dir[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
         var t1 = norm(cruzV(dir, ref)), t2 = cruzV(dir, t1), ang = r() * 6.3, ca = Math.cos(ang), sa = Math.sin(ang), s = tam * (.56 + r() * .26);
         var e1 = [(t1[0] * ca + t2[0] * sa) * s, (t1[1] * ca + t2[1] * sa) * s, (t1[2] * ca + t2[2] * sa) * s], e2 = [(-t1[0] * sa + t2[0] * ca) * s, (-t1[1] * sa + t2[1] * ca) * s, (-t1[2] * sa + t2[2] * ca) * s];
-        var L = Math.max(0, nn[0] * SOLA[0] + nn[1] * SOLA[1] + nn[2] * SOLA[2]), f = (.5 + .6 * L + .18 * (.5 + .5 * nn[1])) * (.75 + .3 * (fundo - .8) / .24) * tom;
+        var L = Math.max(0, nn[0] * SOLA[0] + nn[1] * SOLA[1] + nn[2] * SOLA[2]); if (rx < 7.5) L = .4 + .6 * L;   // arbusto: visto de cima, o lado sem sol muito escuro parecia um buraco
+        var f = (.5 + .6 * L + .18 * (.5 + .5 * nn[1])) * (.75 + .3 * (fundo - .8) / .24) * tom;
         cartao(folhas, c, e1, e2, [(1.02 + verde[0]) * f, (1 + verde[1] * .35) * f, (.95 + verde[2]) * f]);
       }
     }
@@ -555,6 +556,9 @@
       for (var k = 0; k < n; k++) { var a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; A.quadL(tron, [cx + Math.cos(a0) * rr, y, cz + Math.sin(a0) * rr], [cx + Math.cos(a1) * rr, y, cz + Math.sin(a1) * rr], [cx + inclX + Math.cos(a1) * rr * .7, y + h, cz + inclZ + Math.sin(a1) * rr * .7], [cx + inclX + Math.cos(a0) * rr * .7, y + h, cz + inclZ + Math.sin(a0) * rr * .7], 0, 1, 0, 2, cor || [1, 1, 1], .5); }
     }
     // distância ao enquadramento mais próximo: o que fica longe de todos é montado com menos polígonos
+    // o mapa foi sorteado com o Banco rente ao lago; os sorteios continuam olhando para lá (MAPA), senão a mudança da câmera
+    // para o domo trocaria tudo de lugar. O que a vista nova precisa a mais vem num sorteio próprio
+    var MAPA = Object.assign({}, (A.op && A.op.tomadas) || {}), VISTA_DOMO = MAPA.banco; if (VISTA_DOMO) MAPA.banco = { e: [-10, 5, -150], c: [-80, -9, -330] };
     var LUGARES_V = Object.keys((A.op && A.op.tomadas) || {}).map(function (k) { return A.op.tomadas[k].e; });
     function longeDe(x, z) { var d = 1e9; LUGARES_V.forEach(function (e) { d = Math.min(d, Math.hypot(x - e[0], z - e[2])); }); return LUGARES_V.length ? d : 0; }
     // cartões (6 vértices cada): longe fica um a cada 2 (ou a cada 3), maior, para a copa continuar cheia
@@ -569,15 +573,15 @@
     }
     function bola(cx, cy, cz, rx0, ry0, rz0, verde) {   // miolo facetado (mais escuro) coberto de cachos de folhas
       folhagem(cx, cy, cz, rx0, ry0, rz0, verde, 0, 20);
-      var rx = rx0 * .7, ry = ry0 * .66, rz = rz0 * .7;   // um pouco maior, porque com poucos gomos a silhueta encolhe
+      var moita = rx0 < 7.5, rx = rx0 * (moita ? .84 : .7), ry = ry0 * (moita ? .88 : .66), rz = rz0 * (moita ? .84 : .7), kl = moita ? 1.3 : 1;   // um pouco maior, porque com poucos gomos a silhueta encolhe
       var perto = longeDe(cx, cz) < 220 && rx0 > 7, N = perto ? 6 : 5, Mv = perto ? 4 : 3, tom = .55 + r() * .1;
       function P(ii, jj) { var u = ii / N * Math.PI * 2, v = jj / Mv * Math.PI - Math.PI / 2, nx = Math.cos(v) * Math.cos(u), ny = Math.sin(v), nz = Math.cos(v) * Math.sin(u); return { p: [cx + nx * rx, cy + ny * ry, cz + nz * rz], l: Math.max(0, nx * -.4 + ny * .8 + nz * .4) * .7 }; }
       for (var ii = 0; ii < N; ii++) for (var jj = 0; jj < Mv; jj++) {
         var q = [P(ii, jj), P(ii + 1, jj), P(ii + 1, jj + 1), P(ii, jj + 1)];
-        [[0, 1, 2], [0, 2, 3]].forEach(function (t, m) { if (m ? jj === Mv - 1 : !jj) return; t.forEach(function (k) { var L = q[k].l; A.push(copa, q[k].p, [k % 2, k > 1 ? 1 : 0], [(.62 + verde[0] + tom * .2) * (.4 + L * .4), (.62 + verde[1] * .5 + tom * .2) * (.4 + L * .4), (.62 + verde[2] + tom * .1) * (.4 + L * .4)]); }); });
+        [[0, 1, 2], [0, 2, 3]].forEach(function (t, m) { if (m ? jj === Mv - 1 : !jj) return; t.forEach(function (k) { var L = q[k].l; var lz = (.4 + L * .4) * kl; A.push(copa, q[k].p, [k % 2, k > 1 ? 1 : 0], [(.62 + verde[0] + tom * .2) * lz, (.62 + verde[1] * .5 + tom * .2) * lz, (.62 + verde[2] + tom * .1) * lz]); }); });
       }
     }
-    var VISTAS = Object.keys((A.op && A.op.tomadas) || {}).map(function (k) { return A.op.tomadas[k]; });
+    var VISTAS = Object.keys(MAPA).map(function (k) { return MAPA[k]; });
     function vistaLivre(x, z) {
       if (Math.hypot(x + 320, z + 400) < 72 || Math.hypot(x - 95, z + 150) < 38) return false;   // longe do domo e da clareira do antigo mirante
       return VISTAS.every(function (tm) {
@@ -1066,7 +1070,9 @@
       assaB(m, gol);
     })();
     var golL = A.malha(new Float32Array(gol), null);
-    function saltoG(t) { var ci = Math.floor(t / 7), fr = t - ci * 7; if (fr > 1.8) return null; var rr = A.rnd(ci * 13 + 3); for (var tn = 0; tn < 12; tn++) { var x0 = -150 + rr() * 140, z0 = -330 + rr() * 80, hd = rr() * 6.28; if (sdLago(x0, z0) < -18 && sdLago(x0 + Math.cos(hd) * 45, z0 + Math.sin(hd) * 45) < -18) return { s: fr / 1.8, x0: x0, z0: z0, hd: hd }; } return null; }
+    // o salto não passa colado em nenhuma câmera (no Espelho, a cauda tapava um canto da tela)
+    function longeDasCameras(x0, z0, hd) { for (var f = 0; f <= 1; f += .25) if (longeDe(x0 + Math.cos(hd) * 45 * f, z0 + Math.sin(hd) * 45 * f) < 38) return false; return true; }
+    function saltoG(t) { var ci = Math.floor(t / 7), fr = t - ci * 7; if (fr > 1.8) return null; var rr = A.rnd(ci * 13 + 3); for (var tn = 0; tn < 12; tn++) { var x0 = -150 + rr() * 140, z0 = -330 + rr() * 80, hd = rr() * 6.28; if (sdLago(x0, z0) < -18 && sdLago(x0 + Math.cos(hd) * 45, z0 + Math.sin(hd) * 45) < -18 && longeDasCameras(x0, z0, hd)) return { s: fr / 1.8, x0: x0, z0: z0, hd: hd }; } return null; }
     A.movel(golL, function (t) {
       var j = saltoG(t); if (!j) return null;
       var d = 45, h = 16, s = j.s, x = j.x0 + Math.cos(j.hd) * d * s, z = j.z0 + Math.sin(j.hd) * d * s;
@@ -1085,8 +1091,8 @@
 
     // 9. grama em macro na frente de cada enquadramento
     var mac = [];
-    Object.keys((A.op && A.op.tomadas) || {}).forEach(function (nome) {
-      var tm = A.op.tomadas[nome], e0 = tm.e, c0 = tm.c, d = [c0[0] - e0[0], c0[2] - e0[2]], l = Math.hypot(d[0], d[1]); d = [d[0] / l, d[1] / l]; var rt = [-d[1], d[0]];
+    Object.keys(MAPA).forEach(function (nome) {
+      var tm = MAPA[nome], e0 = tm.e, c0 = tm.c, d = [c0[0] - e0[0], c0[2] - e0[2]], l = Math.hypot(d[0], d[1]); d = [d[0] / l, d[1] / l]; var rt = [-d[1], d[0]];
       if (sdLago(e0[0], e0[2]) < 10) return;
       for (var k = 0; k < 30; k++) {
         var hc = Math.max(4, e0[1]), fr = hc * 1.6 + 6 + r() * hc * 1.2, lt = (r() - .5) * fr * 1.9, bx = e0[0] + d[0] * fr + rt[0] * lt, bz = e0[2] + d[1] * fr + rt[1] * lt;
@@ -1367,8 +1373,10 @@
       [P(DR + 4, -4.6, 2.6), P(DR + 4, 4.6, 2.6), P(DR + 4, 4.6, 14), P(DR + 4, -4.6, 2.6), P(DR + 4, 4.6, 14), P(DR + 4, -4.6, 14)].forEach(function (p, k) { A.push(vid, p, [0, 0], [.4, .72, .82]); });
       [-.12, .12].forEach(function (l) { cx(DR + 3.8, DR + 4.3, l * 4 - .15, l * 4 + .15, 2.6, 14); });
     })();
-    // árvores de dentro: longe das câmeras, já saem como cartões (na malha 'longe')
+    var c0 = copa.length, t0 = tron.length;   // as malhas de copa e tronco já foram criadas: as árvores de dentro viram lotes próprios
     arvore(DX - 12, DZ + 6, 11, 'ipeAmarelo'); arvore(DX + 14, DZ - 8, 9, 'jequitiba'); arvore(DX + 2, DZ + 18, 8, 'jeriva');
+    A.extras.push(A.malha(new Float32Array(copa.slice(c0)), null, { tx: TX_COPA, vento: .1, freq: 1 }));
+    A.extras.push(A.malha(new Float32Array(tron.slice(t0)), null, { tx: TX_CASCA }));
     A.extras.push(A.malha(new Float32Array(est), null, { tx: TX_TURBINA }));
     A.lotes.push(A.malha(new Float32Array(vid), null, { a: 'b', uk: [1, 1, 1, .42], ue: .35 }));
 
@@ -1505,7 +1513,7 @@
       return new Float32Array(a);
     }, { tx: TX_VOO });
     // ---------- riqueza de detalhes no chão: tufos, flores, arbustos, samambaias, juncos, pedras ----------
-    var OLHOS = Object.keys((A.op && A.op.tomadas) || {}).map(function (k) { return A.op.tomadas[k].e; });
+    var OLHOS = Object.keys(MAPA).map(function (k) { return MAPA[k].e; });
     function pertoOlho(x, z) { var d = 1e9; OLHOS.forEach(function (e) { d = Math.min(d, Math.hypot(x - e[0], z - e[2])); }); return d; }
     function chaoLivre(x, z, folga) {   // grama de verdade: fora do lago, do paredão da cachoeira e não colado na câmera
       if (sdAgua(x, z) < (folga || 4)) return false;
@@ -1554,6 +1562,18 @@
         if (sdLago(x, z) < 3) continue;
         if (t < .45) { var h = 4 + r() * 5, y = Math.max(bracoNivel(s) - .3, altura(x, z) - .2), g = r() * 3; for (var k = 0; k < 2; k++) cartao(juncos, [x, y + h / 2, z], [Math.cos(g + k * 1.57) * h * .22, 0, Math.sin(g + k * 1.57) * h * .22], [0, h / 2, 0], [.95, 1, .92]); }
         else if (t < .85) tufo(x, z, 2 + r() * 2); else samambaia(x, z, 4 + r() * 3);
+      }
+      r = mapa;
+    })();
+    // em volta do domo: capim, flores silvestres e samambaias, também à parte
+    if (VISTA_DOMO) (function () {
+      var mapa = r, e = VISTA_DOMO.e; r = A.rnd(888);
+      for (var i = 0; i < 1500; i++) {
+        var a = r() * 6.3, d = 14 + 190 * Math.pow(r(), .8), x = e[0] + Math.cos(a) * d, z = e[2] + Math.sin(a) * d, q = r();
+        if (Math.cos(a) < -.2 || Math.hypot(x - DX, z - DZ) < 56 || !chaoLivre(x, z, 8)) continue;
+        if (q < .9) tufo(x, z, 1.5 + r() * 2.2);
+        else if (q < .97) for (var k = 0; k < 7; k++) { var fx = x + (r() - .5) * 16, fz = z + (r() - .5) * 16; if (chaoLivre(fx, fz)) cruz(flo2, fx, fz, 1.4 + r() * 1.4); }
+        else samambaia(x, z, 4 + r() * 3);
       }
       r = mapa;
     })();
@@ -1608,7 +1628,7 @@
       x.fillStyle = '#fff'; x.beginPath(); x.ellipse(76, 66, 17, 9, -.75, 0, 7); x.fill(); x.beginPath(); x.arc(184, 190, 6, 0, 7); x.fill();
     }, false);
     var rg = A.rnd(4711), qB = (window.aeroQtd || {}).bolhas, kB = [.5, 1, 1.4, 1.8][qB >= 0 && qB <= 3 ? qB : 1], SOBEM = [];
-    VISTAS.forEach(function (tm) {
+    VISTAS.concat(VISTA_DOMO || []).forEach(function (tm) {
       var dx = tm.c[0] - tm.e[0], dz = tm.c[2] - tm.e[2], l = Math.hypot(dx, dz), n = Math.round(15 * kB), nPx = Math.round(3 * kB), olho = Math.max(0, chaoM(tm.e[0], tm.e[2])) + tm.e[1]; dx /= l; dz /= l;
       for (var k = 0; k < n; k++) {
         var px = k < nPx, d, lat, x, z, tenta = 0;
@@ -1669,9 +1689,9 @@
 
     // ---------- folhas largas nos cantos da frente, com gotas grandes de orvalho escorrendo ----------
     var fol = [], GOTAS = [], rf = A.rnd(909), FLV = [];         // FLV: onde as vistas em terra veem a grama da frente
-    Object.keys((A.op && A.op.tomadas) || {}).forEach(function (nome) {
-      var tm = A.op.tomadas[nome], d = [tm.c[0] - tm.e[0], tm.c[2] - tm.e[2]], l = Math.hypot(d[0], d[1]); if (sdLago(tm.e[0], tm.e[2]) < 10) return;
-      d = [d[0] / l, d[1] / l]; var hc = Math.max(4, tm.e[1]), esc = hc / 7, P = function (fr, lt) { return [tm.e[0] + d[0] * fr - d[1] * lt, tm.e[2] + d[1] * fr + d[0] * lt]; };
+    VISTAS.concat(VISTA_DOMO || []).forEach(function (tm) {
+      var d = [tm.c[0] - tm.e[0], tm.c[2] - tm.e[2]], l = Math.hypot(d[0], d[1]); if (sdLago(tm.e[0], tm.e[2]) < 10) return;
+      d = [d[0] / l, d[1] / l]; var hc = Math.max(4, Math.min(24, tm.e[1])), esc = hc / 7, P = function (fr, lt) { return [tm.e[0] + d[0] * fr - d[1] * lt, tm.e[2] + d[1] * fr + d[0] * lt]; };
       FLV.push({ P: P, hc: hc });
       var q0 = null, lado = 1;
       for (var k = 0; k < 28; k++) {
@@ -1738,12 +1758,14 @@
       var ti = rl() < .55 ? 0 : 1, c1 = Math.floor(rl() * 6), c2 = Math.floor(rl() * 6);
       for (var i = 0; i < n; i++) { var a = i * 2.4 + rl(), d = raio * Math.sqrt((i + .4) / n), fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; if (sdAgua(fx, fz) < 4 || Math.hypot(fx + 320, fz + 400) < 62 || Math.hypot(fx - 95, fz + 150) < 21) continue; flor(fx, fz, H * (.75 + rl() * .5), ti, PETC[rl() < .7 ? c1 : c2]); }
     }
-    FLV.forEach(function (v) { [[-1.02, 2.1], [-.7, 3.1], [.72, 2.7], [1.02, 3.6], [-.3, 4.6], [.4, 5]].forEach(function (q) { var fr = v.hc * q[1], c = v.P(fr, q[0] * fr * .82); canteiro(c[0], c[1], 7, Math.min(7.5, v.hc * .27), v.hc * .36); }); });
+    function canteiros(v) { [[-1.02, 2.1], [-.7, 3.1], [.72, 2.7], [1.02, 3.6], [-.3, 4.6], [.4, 5]].forEach(function (q) { var fr = v.hc * q[1], c = v.P(fr, q[0] * fr * .82); canteiro(c[0], c[1], 7, Math.min(7.5, v.hc * .27), v.hc * .36); }); }
+    FLV.slice(0, VISTA_DOMO ? -1 : undefined).forEach(canteiros);
     for (var nc = 0, tc2 = 0; nc < 14 && tc2 < 300; tc2++) {     // em volta do lago
       var af = rl() * Math.PI * 2, rfl = raioEm(af, 14 + rl() * 26), cx9 = LCX + Math.cos(af) * rfl, cz9 = LCZ + Math.sin(af) * rfl;
       if (Math.abs(cx9 - QX) < 190 && cz9 < LCZ || sdAgua(cx9, cz9) < 9) continue; nc++; canteiro(cx9, cz9, 6, 5.5, 7);
     }
     [[35, 1], [62, -1], [112, 1], [135, -1], [190, 1], [215, -1], [290, -1]].forEach(function (q) { var s = BR_S0 + q[0], p = bracoEm(s), o = q[1] * (bracoLarg(s) + 9); canteiro(p.x - p.dz * o, p.z + p.dx * o, 7, 6.5, 6); });   // beira do braço
+    if (VISTA_DOMO) canteiros(FLV[FLV.length - 1]);
     A.extras.push(A.malha(new Float32Array(flg), null, { miudo: 1, vento: .16, freq: 1.2 }));
 
     // ---------- vidro de verdade nas cúpulas ----------
@@ -1760,5 +1782,7 @@
     }
     cupula(DX, DY, DZ, DR, .82, 18, 7);
     A.lotes.push(A.malha(new Float32Array(bri), null, { a: 'add', tx: TX_PANO, ue: .3 }));
-    return { altura: altura, sdTerra: function (x, z) { return -sdLago(x, z); } };
+    // chão para a câmera: o domo conta como morro, para o voo entre as abas passar por cima dele
+    function piso(x, z) { var d = Math.hypot(x - DX, z - DZ), R = DR + 10; return d < R ? Math.max(altura(x, z), DY + Math.sqrt(R * R - d * d) * .82) : altura(x, z); }
+    return { altura: altura, piso: piso, sdTerra: function (x, z) { return -sdLago(x, z); } };
   }
