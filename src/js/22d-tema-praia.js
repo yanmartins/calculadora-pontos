@@ -35,7 +35,7 @@
     };
     var cv = null, cena = null, raf = 0, ult = 0, tipo = null, prep = null, vez = 0, ultAba = 'hoje', opc = null, refaz = false;
     // opções do cenário; no resort a imagem de TV antiga pode ser desligada em Preferências
-    function opcoes(t) { var o = Object.assign({}, CENAS[t]); if (!pref('tvAntiga')) delete o.retro; return o; }
+    function opcoes(t) { var o = Object.assign({}, CENAS[t]); if (o.retro && !pref('tvAntiga')) { delete o.retro; o.voo = true; } return o; }
     function ativo() { return !!CENAS[html.getAttribute('data-cena')]; }
     function tamanho() {
       if (!cv) return;

@@ -30,20 +30,21 @@
     function sh(tp, src) { var s = gl.createShader(tp); gl.shaderSource(s, src); gl.compileShader(s); return s; }
     function pede(v, f) { var p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); pedidos.push({ p: p, s: [a, b] }); return p; }
     var o = { gl: gl, pr: pede(vs, fs) };
-    if (op.pos && gl.getExtension('WEBGL_depth_texture')) {
+    if ((op.pos || op.voo) && gl.getExtension('WEBGL_depth_texture')) {   // op.voo: só durante o voo da câmera
       var vq = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-      var fB = 'precision mediump float;uniform sampler2D s;uniform vec2 d;varying vec2 v;void main(){vec4 c=texture2D(s,v)*.227;' +
-        'c+=(texture2D(s,v+d*1.38)+texture2D(s,v-d*1.38))*.316;c+=(texture2D(s,v+d*3.23)+texture2D(s,v-d*3.23))*.07;gl_FragColor=c;}';
+      var fB = 'precision mediump float;uniform sampler2D s;uniform vec2 d;uniform vec4 e;varying vec2 v;vec4 T(vec2 u){return texture2D(s,min(u,e.zw));}void main(){vec2 u=v*e.xy;vec4 c=T(u)*.227;' +
+        'c+=(T(u+d*1.38)+T(u-d*1.38))*.316;c+=(T(u+d*3.23)+T(u-d*3.23))*.07;gl_FragColor=c;}';
       // FXAA simplificado: a cena no framebuffer não tem o antisserrilhado do navegador, então suaviza as bordas aqui
-      var fC = 'precision mediump float;uniform sampler2D s,z,b;uniform vec4 k;uniform vec2 nf,px;varying vec2 v;' +
+      var fC = 'precision mediump float;uniform sampler2D s,z,b;uniform vec4 k,e;uniform vec2 nf,px;uniform float voo;varying vec2 v;vec2 u;' +
         'float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}' +
-        'vec3 fxaa(){vec3 cM=texture2D(s,v).rgb,cNW=texture2D(s,v+vec2(-1.,-1.)*px).rgb,cNE=texture2D(s,v+vec2(1.,-1.)*px).rgb,cSW=texture2D(s,v+vec2(-1.,1.)*px).rgb,cSE=texture2D(s,v+vec2(1.,1.)*px).rgb;' +
+        'vec4 T(vec2 q){return texture2D(s,min(q,e.zw));}vec3 fxaa(){vec3 cM=T(u).rgb,cNW=T(u+vec2(-1.,-1.)*px).rgb,cNE=T(u+vec2(1.,-1.)*px).rgb,cSW=T(u+vec2(-1.,1.)*px).rgb,cSE=T(u+vec2(1.,1.)*px).rgb;' +
         'float lM=lu(cM),lNW=lu(cNW),lNE=lu(cNE),lSW=lu(cSW),lSE=lu(cSE),mn=min(lM,min(min(lNW,lNE),min(lSW,lSE))),mx=max(lM,max(max(lNW,lNE),max(lSW,lSE)));' +
         'if(mx-mn<max(.04,mx*.12))return cM;vec2 d=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));float r=max((lNW+lNE+lSW+lSE)*.03,.008);' +
-        'd=clamp(d/(min(abs(d.x),abs(d.y))+r),-8.,8.)*px;vec3 a=.5*(texture2D(s,v-d*.17).rgb+texture2D(s,v+d*.17).rgb),b2=a*.5+.25*(texture2D(s,v-d*.5).rgb+texture2D(s,v+d*.5).rgb);' +
+        'd=clamp(d/(min(abs(d.x),abs(d.y))+r),-8.,8.)*px;vec3 a=.5*(T(u-d*.17).rgb+T(u+d*.17).rgb),b2=a*.5+.25*(T(u-d*.5).rgb+T(u+d*.5).rgb);' +
         'float lb=lu(b2);return(lb<mn||lb>mx)?a:b2;}' +
-        'void main(){vec3 c=fxaa(),bl=texture2D(b,v).rgb;' +
-        'float d=texture2D(z,v).r*2.-1.,li=2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));c=mix(c,bl,smoothstep(k.x,k.y,li)*k.z);' +
+        'void main(){u=v*e.xy;vec3 c=fxaa(),bl=texture2D(b,v).rgb;' +
+        'float d=texture2D(z,min(u,e.zw)).r*2.-1.,li=2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));c=mix(c,bl,smoothstep(k.x,k.y,li)*k.z);' +
+        'float bd=smoothstep(.2,.62,length((v-.5)*vec2(1.05,.8)))*voo;c=mix(c,bl,bd)*(1.-bd*.22*step(.001,k.z));' +   // em voo: bordas desfocadas e (só no Aero 3D) um pouco mais escuras, centro nítido
         'c+=max(bl-vec3(.72),0.)*k.w;gl_FragColor=vec4(c,1.);}';
       o.pB = pede(vq, fB); o.pC = pede(vq, fC);
     }
@@ -66,23 +67,24 @@
         'l/=n;m/=k;vec3 g=vec3(.299,.587,.114);float Y=dot(l,g);return max(mix(l,m+Y-dot(m,g),.55),0.);}' +
         'void main(){float x=gl_FragCoord.x/larg,p=x*2.-1.;gl_FragColor=vec4(sqrt(linha(floor(gl_FragCoord.y),x*r.x,.16+.3*p*p)),1.);}');
       // segunda parte, em tamanho cheio: vidro curvo, feixe, halo e fósforo
-      o.pT = pede(vT, prec + 'uniform sampler2D s,b;uniform vec2 r,tela;uniform float t;' +
+      o.pT = pede(vT, prec + 'uniform sampler2D s,b;uniform vec2 r,tela;uniform float t,voo;' +
         'float ac(vec2 a){vec3 q=fract(vec3(a.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}' +
         'vec3 linha(float y,float x){vec3 c=texture2D(s,vec2(x,(y+.5)/r.y)).rgb;return c*c;}' +
         'vec3 feixe(vec3 c,float d){vec3 g=mix(vec3(.32),vec3(.55),sqrt(clamp(c,0.,1.)));return c*exp(-d*d/(g*g));}' +
-        'void main(){vec2 p=gl_FragCoord.xy/tela*2.-1.,c0=p;p*=1.+p.yx*p.yx*vec2(.014,.022);' +
+        'void main(){vec2 p=gl_FragCoord.xy/tela*2.-1.,c0=p;p*=(1.+p.yx*p.yx*vec2(.014,.022))/vec2(1.014,1.022);' +   // vidro curvo; a divisão encaixa os cantos na tela, sem borda preta
         'vec2 u=p*.5+.5;float yl=u.y*r.y-.5,y0=floor(yl),f=yl-y0;' +
         'vec3 c=feixe(linha(y0,u.x),f)+feixe(linha(y0+1.,u.x),1.-f);' +
         // halo da luz se espalhando no vidro
         'vec3 h=texture2D(b,u).rgb;c+=h*.06+max(h-.5,0.)*.34;' +
+        // em voo: bordas desfocadas (a máscara do fósforo vem depois, então continua sendo uma TV)
+        'float bd=smoothstep(.2,.62,length(c0*vec2(.525,.4)))*voo;c=mix(c,h*.85,bd*.9);' +
         // fósforo: trios vermelho/verde/azul, cada trio meio passo acima do vizinho; aparece mais no claro
         'vec2 F=floor(gl_FragCoord.xy);float m=mod(F.x,3.),tr=mod(floor(F.x/3.),2.),Y=clamp(dot(c,vec3(.33)),0.,1.),fo=mix(.2,.42,Y);' +
         'vec3 M=1.-fo*(1.-vec3(m<.5?1.:0.,m>.5&&m<1.5?1.:0.,m>1.5?1.:0.));if(mod(F.y+tr*3.,6.)<1.)M*=1.-fo*.4;c*=M*1.45;' +
         'c+=(ac(F+mod(floor(t*30.),61.)*17.)-.5)*.012;' +
-        // vidro: cantos mais escuros, reflexo leve no alto e a borda arredondada do tubo
-        'c*=1.-dot(c0,c0)*.13;c=sqrt(max(c,0.));c+=.05*smoothstep(.55,0.,length((c0-vec2(-.55,.78))*vec2(.75,1.7)));' +
-        'vec2 px=2./tela;float R=.05*min(tela.x,tela.y);vec2 a=abs(p)*tela*.5-(tela*.5-R);float bo=length(max(a,0.))+min(max(a.x,a.y),0.)-R;' +
-        'c*=1.-smoothstep(-1.5,.5,bo);gl_FragColor=vec4(c,1.);}');
+        // vidro: reflexo leve no alto
+        'c=sqrt(max(c,0.));c+=.05*smoothstep(.55,0.,length((c0-vec2(-.55,.78))*vec2(.75,1.7)));' +
+        'gl_FragColor=vec4(c,1.);}');
     }
     // gel translúcido (losangos das horas no Aero 3D), por pixel: desenhado em duas camadas, o fundo por dentro e depois a
     // frente. Borda mais densa (Fresnel), luz que atravessa e acende o lado de baixo, reflexo do céu cortado e brilho vivo
@@ -146,8 +148,8 @@
     gl.uniform1i(L.s2, 1);
     var lB = null, lC = null;
     if (pB) {
-      lB = { p: gl.getAttribLocation(pB, 'p'), s: gl.getUniformLocation(pB, 's'), d: gl.getUniformLocation(pB, 'd') };
-      lC = { p: gl.getAttribLocation(pC, 'p'), s: gl.getUniformLocation(pC, 's'), z: gl.getUniformLocation(pC, 'z'), b: gl.getUniformLocation(pC, 'b'), k: gl.getUniformLocation(pC, 'k'), nf: gl.getUniformLocation(pC, 'nf'), px: gl.getUniformLocation(pC, 'px') };
+      lB = { p: gl.getAttribLocation(pB, 'p'), s: gl.getUniformLocation(pB, 's'), d: gl.getUniformLocation(pB, 'd'), e: gl.getUniformLocation(pB, 'e') };
+      lC = { p: gl.getAttribLocation(pC, 'p'), s: gl.getUniformLocation(pC, 's'), z: gl.getUniformLocation(pC, 'z'), b: gl.getUniformLocation(pC, 'b'), k: gl.getUniformLocation(pC, 'k'), nf: gl.getUniformLocation(pC, 'nf'), px: gl.getUniformLocation(pC, 'px'), e: gl.getUniformLocation(pC, 'e'), voo: gl.getUniformLocation(pC, 'voo') };
     }
     gl.enable(gl.DEPTH_TEST); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
@@ -565,7 +567,7 @@
 
     // ---- câmera: enquadramento por aba, transição suave, balanço e parallax do mouse ----
     var cam = op.cam || { e: [150, 40, 350], c: [600, 30, 100] };
-    var aneisAte = op.aneisAte, tomadas = op.tomadas || {}, camDe = { e: cam.e.slice(), c: cam.c.slice() }, camPara = camDe, camT0 = -1e9, camAgora = camDe, camArco = 0;
+    var aneisAte = op.aneisAte, tomadas = op.tomadas || {}, camDe = { e: cam.e.slice(), c: cam.c.slice() }, camPara = camDe, camT0 = -1e9, camAgora = camDe, camArco = 0, camDur = 2.2, camForca = 0, escala = 1;
     // a câmera não atravessa o relevo: o voo entre abas sobe em arco o bastante para passar por cima dos morros,
     // e em todo quadro o olho fica pelo menos FOLGA acima do chão (balanço e mouse incluídos)
     var FOLGA = 4;
@@ -610,6 +612,10 @@
       tomadaAtual = nome; camPara = assenta(t);
       camDe = seco ? camPara : { e: camAgora.e.slice(), c: camAgora.c.slice() };
       camT0 = seco ? -1e9 : performance.now() / 1000; camArco = seco ? 0 : arcoVoo(camDe.e, camPara.e);
+      if (!seco) {   // voo que gira muito dura mais, para não dar tontura; a força do desfoque vem do tamanho do voo
+        var g = olhar(camPara)[0] - olhar(camDe)[0], gr = Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) * 180 / Math.PI, dist = Math.hypot(camPara.e[0] - camDe.e[0], camPara.e[2] - camDe.e[2]);
+        camDur = Math.max(2.2, Math.min(3.4, 1.5 * gr / 50, 2.2 + dist / 300)); camForca = Math.min(1, Math.max(gr / 40, dist / 150));
+      }
     }
     var hdir = (function () { var d = [cam.c[0] - cam.e[0], cam.c[2] - cam.e[2]], l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; })();
     // sol e lua um pouco à esquerda do enquadramento principal, para o brilho de lente e o reflexo aparecerem
@@ -791,7 +797,7 @@
       gl.uniform1f(L.ua, l.a === 'b' || l.a === 'add' ? .01 : .5);
       gl.uniform1f(L.ue, l.ue || 0);
       var refl = l.refl && pos && pos.tx.r; gl.uniform1f(L.ur, refl ? 1 : 0);
-      if (refl) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pos.tx.r); gl.activeTexture(gl.TEXTURE0); gl.uniform2fv(L.ures, [cv.width, cv.height]); }
+      if (refl) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pos.tx.r); gl.activeTexture(gl.TEXTURE0); gl.uniform2fv(L.ures, [pos.uw, pos.uh]); }
       if (!l.bl) { gl.drawArrays(gl.TRIANGLES, 0, l.n); return; }
       var pl = planos(m), bl = l.bl, ini = -1, fim = 0;
       if (l.refl) { gl.drawArrays(gl.TRIANGLES, 0, l.n); return; }
@@ -847,10 +853,11 @@
         nevoa = nevoa.map(function (v, i) { return v * (1 - tom.k * .7 + tom.k * .7 * tt[i]) * (tom.brilho || 1); });
       }
       gl.useProgram(pr); gl.uniform3fv(L.ul, luzCena);
-      var P, V, e, c;
+      var P, V, e, c, emVoo = 0;
       if (op.topo) { var bb = op.topo; P = ortho(bb[2], bb[2] * H / W, 1, 5000); V = look([bb[0], 3000, bb[1]], [bb[0], 0, bb[1] + .001]); e = [bb[0], 3000, bb[1]]; c = [bb[0], 0, bb[1]]; }
       else {
-        var f = sstep(0, 1, (agora - camT0) / 2.2);
+        var fl = Math.max(0, Math.min(1, (agora - camT0) / camDur)), f = sstep(0, 1, fl);
+        emVoo = pos || retro ? 4 * fl * (1 - fl) * camForca : 0;   // 0 parado, 1 no meio do voo (a velocidade)
         camAgora = entre(camDe, camPara, f);
         if (camArco && f < 1) { var sa = Math.sin(Math.PI * f) * camArco; camAgora.e[1] += sa; camAgora.c[1] += sa * .5; }
         mouseS[0] += (mouse[0] - mouseS[0]) * .04; mouseS[1] += (mouse[1] - mouseS[1]) * .04;
@@ -865,10 +872,14 @@
       var NF = op.topo ? [1e5, 2e5] : [op.nevoa || 900, 4200];
       gl.uniform3fv(L.nc, nevoa); gl.uniform3fv(L.ucam, e);
       recorte = null; vista = op.pos ? planos(PV) : null;
-      if (pos) {
-        pos.ajusta(W, H);
-        // com a câmera parada o reflexo é refeito quadro sim, quadro não (a água ondula por cima dele em todos)
-        var parada = agora - camT0 > 2.3 && Math.abs(mouse[0] - mouseS[0]) + Math.abs(mouse[1] - mouseS[1]) < .02, vale = parada && pos.temReflexo && nQuadro++ % 2;
+      // em voo desenha menor (até 70% de cada lado); o desfoque esconde. Na TV antiga a cena já é pequena
+      escala = retro ? 1 : 1 - .3 * emVoo;
+      var EW = Math.round(W * escala), EH = Math.round(H * escala);
+      var usaPos = pos && (op.pos || emVoo > 0);   // no Resort sem a TV, só durante o voo
+      if (usaPos) {
+        pos.ajusta(W, H); pos.usa(EW, EH);
+        // com a câmera parada ou no meio do voo (desfocado), o reflexo é refeito quadro sim, quadro não (a água ondula por cima dele em todos)
+        var parada = emVoo > .35 || agora - camT0 > camDur + .1 && Math.abs(mouse[0] - mouseS[0]) + Math.abs(mouse[1] - mouseS[1]) < .02, vale = parada && pos.temReflexo && nQuadro++ % 2;
         var lagoT = op.espelho && !op.topo && !vale ? telaLago(PV) : null; if (!vale) pos.temReflexo = !!lagoT;
         if (lagoT) pos.espelho(function (rw, rh) {   // a cena refletida no plano da água (y 0), sem o que fica embaixo dela
           var S = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), Vm = mul(V, S), Vsm = V.slice(); Vsm[12] = Vsm[13] = Vsm[14] = 0; Vsm = mul(Vsm, S);
@@ -888,7 +899,7 @@
         });
         pos.alvo();
       }
-      gl.viewport(0, 0, W, H); gl.clearColor(nevoa[0], nevoa[1], nevoa[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.viewport(0, 0, EW, EH); gl.clearColor(nevoa[0], nevoa[1], nevoa[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       // céu e astros acompanham a câmera, sem profundidade
       gl.depthMask(false); gl.uniform2fv(L.nf, [1e5, 2e5]);
@@ -990,7 +1001,7 @@
         faiscas.forEach(function (fz) { var k = agora - fz.t0; al2 = Math.min(al2, 1 - k); var fp = fz.p || [anelPos[0], ay, anelPos[2]], fr2 = fz.v * k * 1.4, fc = Math.cos(fz.a) * fr2, fs2 = Math.sin(fz.a) * fr2; sprite([fp[0] + R[0] * fc + U[0] * fs2, fp[1] + R[1] * fc + U[1] * fs2, fp[2] + R[2] * fc + U[2] * fs2], R, U, 1.6 * fz.s * (1 - k * .6)); });
         desenhaSprites(PV, TX_DISCO, [1, .9, .4, 1], 'add');
       }
-      if (pos) { pos.compoe([2, 6000], op.dof || [200, 900, .55], (op.bloom == null ? 1.4 : op.bloom) * (1 - noite * .5)); gl.useProgram(pr); gl.viewport(0, 0, W, H); }
+      if (usaPos) { pos.compoe([2, 6000], op.pos ? op.dof || [200, 900, .55] : [1, 2, 0], op.pos ? (op.bloom == null ? 1.4 : op.bloom) * (1 - noite * .5) : 0, emVoo); gl.useProgram(pr); gl.viewport(0, 0, W, H); }
       // raios de sol em leque e bokeh flutuando (em tela, por cima da composição)
       if (op.raios && temSol && noite < .6 && !op.topo) telaRaios(PVs, ad, t, noite, baixo, W, H);
       // brilho de lente: em tela, numa linha do sol ao centro, quando o sol aparece no quadro
@@ -1012,7 +1023,7 @@
         }
       }
       gl.depthMask(true);
-      if (retro && !op.topo) retro.mostra(t);
+      if (retro && !op.topo) retro.mostra(t, emVoo);
     }
     // ---- imagem de TV antiga (op.retro = linhas da imagem): a cena é desenhada pequena e sem antisserrilhado; dela sai
     // uma cópia desfocada (halo) e as duas passam pelo shader da TV, em tamanho cheio. A linha tem pelo menos 3 pontos
@@ -1021,7 +1032,7 @@
       var pT = prep.pT, pH = prep.pH, pL = prep.pL, l = {}, lh = {}, ll = {}, o = { w: 0, h: 0 }, W = 0, H = 0, hw = 0, hh = 0, quad = gl.createBuffer(), rb = gl.createRenderbuffer();
       function alvo() { return { t: gl.createTexture(), f: gl.createFramebuffer() }; }
       var C = alvo(), A = alvo(), B = alvo(), D = alvo();
-      ['s', 'b', 'r', 'tela', 't'].forEach(function (n) { l[n] = gl.getUniformLocation(pT, n); }); l.p = gl.getAttribLocation(pT, 'p');
+      ['s', 'b', 'r', 'tela', 't', 'voo'].forEach(function (n) { l[n] = gl.getUniformLocation(pT, n); }); l.p = gl.getAttribLocation(pT, 'p');
       ['s', 'r', 't', 'larg'].forEach(function (n) { ll[n] = gl.getUniformLocation(pL, n); }); ll.p = gl.getAttribLocation(pL, 'p');
       ['s', 'd', 'tela', 'corte'].forEach(function (n) { lh[n] = gl.getUniformLocation(pH, n); }); lh.p = gl.getAttribLocation(pH, 'p');
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -1042,7 +1053,7 @@
       o.aspecto = function () { return W / H; };
       o.alvo = function () { gl.bindFramebuffer(gl.FRAMEBUFFER, C.f); };
       function passa(loc) { gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-      o.mostra = function (t) {
+      o.mostra = function (t, voo) {
         gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disableVertexAttribArray(L.t); gl.disableVertexAttribArray(L.c);
         gl.useProgram(pH); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(lh.s, 0); gl.uniform2f(lh.tela, hw, hh); gl.viewport(0, 0, hw, hh);
         gl.bindFramebuffer(gl.FRAMEBUFFER, A.f); gl.bindTexture(gl.TEXTURE_2D, C.t); gl.uniform2f(lh.d, 1.3 / hw, 0); gl.uniform1f(lh.corte, 1); passa(lh.p);
@@ -1051,7 +1062,7 @@
         gl.uniform1i(ll.s, 0); gl.uniform2f(ll.r, o.w, o.h); gl.uniform1f(ll.t, t % 60); gl.uniform1f(ll.larg, W); passa(ll.p);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(pT);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, D.t);
-        gl.uniform1i(l.s, 0); gl.uniform1i(l.b, 1); gl.uniform2f(l.r, o.w, o.h); gl.uniform2f(l.tela, W, H); gl.uniform1f(l.t, t % 60); passa(l.p);
+        gl.uniform1i(l.s, 0); gl.uniform1i(l.b, 1); gl.uniform2f(l.r, o.w, o.h); gl.uniform2f(l.tela, W, H); gl.uniform1f(l.t, t % 60); gl.uniform1f(l.voo, voo || 0); passa(l.p);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.enable(gl.DEPTH_TEST);
       };
       return o;
@@ -1060,7 +1071,7 @@
     // da tela alimenta o glow (só o que é claro) e a profundidade de campo (o longe vai para o desfocado). Com
     // op.espelho, uma passada espelhada em 40% da resolução vira o reflexo do lago. Sem a extensão de textura de
     // profundidade, nada disso liga e a cena sai direto na tela ----
-    var pos = op.pos ? (function () {
+    var pos = op.pos || op.voo ? (function () {
       if (!pB) return null;
       var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
       function tex(w, h, prof) {
@@ -1093,14 +1104,16 @@
         if (op.espelho) { o.tx.r = tex(rw, rh); F.r = fb(o.tx.r, null, rw, rh); }
         o.q = [qw, qh]; o.r = [rw, rh]; o.temReflexo = false;
       };
+      // pedaço do quadro usado agora: em voo ele encolhe sem recriar as texturas (e: escala, e o limite para não ler fora)
+      o.usa = function (w, h) { o.uw = w; o.uh = h; o.e = [w / o.W, h / o.H, (w - .5) / o.W, (h - .5) / o.H]; };
       o.espelho = function (desenhaEspelho) { gl.bindFramebuffer(gl.FRAMEBUFFER, F.r); gl.viewport(0, 0, o.r[0], o.r[1]); desenhaEspelho(o.r[0], o.r[1]); };
       o.alvo = function () { gl.bindFramebuffer(gl.FRAMEBUFFER, F.c); };
       function passa(p, loc) { gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 6); }
-      o.compoe = function (nf, dof, bloom) {
+      o.compoe = function (nf, dof, bloom, voo) {
         gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
         gl.disableVertexAttribArray(L.t); gl.disableVertexAttribArray(L.c);
         gl.useProgram(pB); gl.uniform1i(lB.s, 0);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, F.a); gl.viewport(0, 0, o.q[0], o.q[1]); gl.bindTexture(gl.TEXTURE_2D, o.tx.c); gl.uniform2fv(lB.d, [2 / o.W, 0]); passa(pB, lB.p);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, F.a); gl.viewport(0, 0, o.q[0], o.q[1]); gl.bindTexture(gl.TEXTURE_2D, o.tx.c); gl.uniform2fv(lB.d, [2 / o.W, 0]); gl.uniform4fv(lB.e, o.e); passa(pB, lB.p); gl.uniform4fv(lB.e, BRANCO);
         gl.bindFramebuffer(gl.FRAMEBUFFER, F.b); gl.bindTexture(gl.TEXTURE_2D, o.tx.a); gl.uniform2fv(lB.d, [0, 1 / o.q[1]]); passa(pB, lB.p);
         gl.bindFramebuffer(gl.FRAMEBUFFER, F.a); gl.bindTexture(gl.TEXTURE_2D, o.tx.b); gl.uniform2fv(lB.d, [1.6 / o.q[0], 0]); passa(pB, lB.p);
         gl.bindFramebuffer(gl.FRAMEBUFFER, F.b); gl.bindTexture(gl.TEXTURE_2D, o.tx.a); gl.uniform2fv(lB.d, [0, 1.6 / o.q[1]]); passa(pB, lB.p);
@@ -1109,7 +1122,7 @@
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tx.c);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.tx.z);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, o.tx.b);
-        gl.uniform4fv(lC.k, [dof[0], dof[1], dof[2], bloom]); gl.uniform2fv(lC.nf, nf); gl.uniform2fv(lC.px, [1 / o.W, 1 / o.H]);
+        gl.uniform4fv(lC.k, [dof[0], dof[1], dof[2], bloom]); gl.uniform2fv(lC.nf, nf); gl.uniform2fv(lC.px, [1 / o.W, 1 / o.H]); gl.uniform4fv(lC.e, o.e); gl.uniform1f(lC.voo, voo || 0);
         passa(pC, lC.p);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
         gl.enable(gl.DEPTH_TEST);
