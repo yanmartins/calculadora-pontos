@@ -293,9 +293,39 @@
       }
       x.putImageData(im, 0, 0); return n;
     }
+    // folhas e flores recortadas: as versões reduzidas são feitas aqui, e não pela placa. A cor das folhas se espalha pelo
+    // transparente (senão a borda puxa para o preto) e o recorte de cada tamanho mantém a mesma área cheia do original
+    // (senão folhas e troncos finos somem de longe)
+    function texRecorte(c, w, h) {
+      var d = c.getContext('2d').getImageData(0, 0, w, h).data, tx = gl.createTexture(), niv = 0, n = w * h, i, k, R = 0, G = 0, B = 0, S = 0, cheio = 0;
+      for (i = 0; i < n * 4; i += 4) { var a = d[i + 3]; R += d[i] * a; G += d[i + 1] * a; B += d[i + 2] * a; S += a; if (a > 127) cheio++; }
+      S = S || 1; cheio /= n;
+      var f = new Float32Array(n * 4);   // cor já multiplicada pelo alfa: a média não puxa para o preto
+      for (i = 0; i < n * 4; i += 4) { f[i + 3] = d[i + 3] / 255; for (k = 0; k < 3; k++) f[i + k] = d[i + k] * f[i + 3]; }
+      gl.bindTexture(gl.TEXTURE_2D, tx); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      for (;;) {
+        var g = 1, u = new Uint8ClampedArray(w * h * 4), ord, corte;
+        if (niv) { ord = []; for (i = 3; i < f.length; i += 4) ord.push(f[i]); ord.sort(function (x, y) { return y - x; }); corte = ord[Math.min(ord.length - 1, Math.round(cheio * ord.length))]; g = Math.min(4, .5 / Math.max(.02, corte)); }
+        for (i = 0; i < f.length; i += 4) {
+          var al = f[i + 3]; u[i + 3] = Math.min(255, al * g * 255);
+          if (al > .004) for (k = 0; k < 3; k++) u[i + k] = f[i + k] / al; else { u[i] = R / S; u[i + 1] = G / S; u[i + 2] = B / S; }
+        }
+        gl.texImage2D(gl.TEXTURE_2D, niv, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new ImageData(u, w, h));
+        if (w === 1 && h === 1) break;
+        var w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), m = new Float32Array(w2 * h2 * 4), px = w > 1 ? 1 : 0, py = h > 1 ? 1 : 0;
+        for (var y = 0; y < h2; y++) for (var x = 0; x < w2; x++) for (k = 0; k < 4; k++) {
+          var x0 = x << px, y0 = y << py; m[(y * w2 + x) * 4 + k] = (f[(y0 * w + x0) * 4 + k] + f[(y0 * w + x0 + px) * 4 + k] + f[((y0 + py) * w + x0) * 4 + k] + f[((y0 + py) * w + x0 + px) * 4 + k]) / 4;
+        }
+        f = m; w = w2; h = h2; niv++;
+      }
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      return tx;
+    }
     function texCanvas(w, h, pinta, repete) {
       var c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d', { willReadFrequently: true }), w, h);
       if (op.retro && repete) c = epoca(c);
+      if (repete === 'recorte') return texRecorte(c, w, h);
       var tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
       var wr = repete ? gl.REPEAT : gl.CLAMP_TO_EDGE;   // repete 'x': ladrilha só na horizontal
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repete === 'x' ? gl.CLAMP_TO_EDGE : wr);
@@ -311,16 +341,16 @@
     // folha do coqueiro: nervura central e folíolos em diagonal, fundo transparente (recorte por alfa)
     var TX_FOLHA = texCanvas(64, 128, function (x, w, h) {
       x.clearRect(0, 0, w, h); var r = rnd(11);
-      for (var y = 4; y < h; y += 3) {
+      for (var y = 4; y < h; y += op.pos ? 7 : 3) {
         var f = y / h, larg = w * .5 * Math.sin(Math.PI * Math.min(1, f * 1.1 + .04)) * (.85 + r() * .15);
         [-1, 1].forEach(function (s) {
-          var g = 120 + r() * 60 | 0; x.strokeStyle = 'rgb(' + (30 + r() * 30 | 0) + ',' + g + ',' + (30 + r() * 20 | 0) + ')'; x.lineWidth = 2.2;
+          var g = 120 + r() * 60 | 0; x.strokeStyle = 'rgb(' + (30 + r() * 30 | 0) + ',' + g + ',' + (30 + r() * 20 | 0) + ')'; x.lineWidth = op.pos ? 5.6 : 2.2;
           x.beginPath(); x.moveTo(w / 2, y); x.lineTo(w / 2 + s * larg, y + 9 + f * 6); x.stroke();
           x.strokeStyle = 'rgba(190,240,120,.45)'; x.lineWidth = .8; x.beginPath(); x.moveTo(w / 2, y - .6); x.lineTo(w / 2 + s * larg * .9, y + 8 + f * 6); x.stroke();
         });
       }
       x.fillStyle = '#7e8a3a'; x.fillRect(w / 2 - 1.5, 0, 3, h);
-    }, false);
+    }, op.pos ? 'recorte' : false);
     // tecido do guarda-sol e plástico da espreguiçadeira: claros, a cor vem do vértice
     var TX_TECIDO = texCanvas(32, 32, function (x, w, h) {
       var r = rnd(5); x.fillStyle = '#f4f4f4'; x.fillRect(0, 0, w, h);
@@ -350,12 +380,12 @@
         }
         topo = c1;
       }
-      var nf = 11;
+      var nf = op.pos ? 15 : 11;   // no Aero 3D, folhas mais finas e em maior número
       for (var j = 0; j < nf; j++) {          // folhas: tira em V (nervura alta, bordas caindo), arqueada para baixo
         var ang = j / nf * Math.PI * 2 + r() * .4, jovem = j % 4 === 3, len = alt * (jovem ? .3 : .48 + r() * .1), queda = jovem ? .05 : .5 + r() * .3, sobe = jovem ? .9 : .35;
-        var dx = Math.cos(ang), dz = Math.sin(ang), px = -dz, pz = dx, st = 6, prev = null, larg = alt * .11;
+        var dx = Math.cos(ang), dz = Math.sin(ang), px = -dz, pz = dx, st = 6, prev = null, larg = alt * (op.pos ? .075 : .11);
         for (var s = 0; s <= st; s++) {
-          var f = s / st, w = larg * Math.sin(Math.PI * Math.min(1, f * 1.1 + .04)) + .3;
+          var f = s / st, w = larg * Math.sin(Math.PI * Math.min(1, f * (op.pos ? .95 : 1.1) + .04)) + (op.pos ? .05 : .3);
           var c = [topo[0] + dx * len * f, topo[1] + len * (sobe * f - queda * f * f), topo[2] + dz * len * f];
           var dobra = w * .45, e = [c[0] + px * w, c[1] - dobra, c[2] + pz * w], d = [c[0] - px * w, c[1] - dobra, c[2] - pz * w];
           if (prev) {
@@ -631,10 +661,15 @@
       var t = performance.now() / 1000;
       for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2; faiscas.push({ t0: t, a: a, v: 8 + Math.random() * 10, s: tipo === 'jornada' ? 1.6 : 1 }); }
     }
-    // horas trabalhadas hoje: um anel dourado (no Aero 3D, um losango) por hora cheia, espalhados pelo mapa. Os lugares são
-    // [x, y na tela da aba Hoje (-1 a 1), distância], para todos caberem no enquadramento em qualquer formato de tela;
-    // se houver morro no caminho, o ponto sobe até aparecer. Quanto mais longe, maior, para não sumir
-    var LUGARES = [[-.86, .1, 110], [.86, -.05, 150], [.22, .8, 190], [.5, .74, 250], [-.83, -.5, 65], [.84, .5, 300], [-.9, .6, 340], [.8, -.62, 75], [-.25, -.62, 95], [.3, .42, 320], [-.6, .32, 270], [.58, .2, 200]];
+    // horas trabalhadas hoje: um anel dourado (no Aero 3D, um losango) por hora cheia, espalhados pelo mapa inteiro: três
+    // lugares na vista de cada aba. Cada lugar é [aba, x e y na tela dela (-1 a 1), distância], para aparecer inteiro em
+    // qualquer formato de tela; se houver morro no caminho, sobe até aparecer. Quanto mais longe, maior, para não sumir
+    var LUGARES = [
+      ['hoje', -.86, .1, 110], ['hoje', .86, -.05, 150], ['hoje', .22, .8, 190],
+      ['banco', -.85, .3, 120], ['banco', .86, .12, 90], ['banco', -.52, .8, 200],
+      ['calendario', -.84, -.1, 100], ['calendario', -.3, -.45, 75], ['calendario', -.3, .8, 230],
+      ['espelho', -.86, -.2, 80], ['espelho', .84, .4, 130], ['espelho', -.45, .8, 170]
+    ];
     // losango de cantos macios, como bala de gel: octaedro arredondado, com a normal de cada ponto (posição + normal)
     function losango() {
       var a = [], N = 14, E = 1.22, X = 3.7, Y = 6.4;
@@ -670,17 +705,25 @@
     })() : null;
     var horaL = op.orbe ? null : malha(anel(3.8, .85), null, { ue: .35 }), saldoL = op.orbe ? anelL : malha(anel(3.8, .85, true), null);
     var horasN = 0, horasP = LUGARES.map(function (l, i) {
-      var h = assenta(tomadas.hoje || cam), u = olhar(h), tg = Math.tan((op.fov || 55) * Math.PI / 360), asp = Math.min(2, cv.width / cv.height || 1.6);
-      var d = l[2] * (op.orbe ? .8 : 1), sx = l[0] * tg * asp * d, sy = l[1] * tg * d, sa = Math.sin(u[0]), ca = Math.cos(u[0]), sp = Math.sin(u[1]), cp = Math.cos(u[1]);
+      var h = assenta(tomadas[l[0]] || cam), u = olhar(h), tg = Math.tan((op.fov || 55) * Math.PI / 360), asp = Math.min(2, cv.width / cv.height || 1.6);
+      var d = l[3] * (op.orbe ? .8 : 1), sx = l[1] * tg * asp * d, sy = l[2] * tg * d, sa = Math.sin(u[0]), ca = Math.cos(u[0]), sp = Math.sin(u[1]), cp = Math.cos(u[1]);
       var f = cp * d - sp * sy, p = [h.e[0] + sa * f - ca * sx, h.e[1] + sp * d + cp * sy, h.e[2] + ca * f + sa * sx], esc = .6 + d / 110, sobe = Math.max(chao(p[0], p[2]), op.nivelAgua || 0) + esc * 6.5 - p[1];
       for (var k = 1; k < 12; k++) { var g = k / 12, q = lerp(h.e, p, g), falta = chao(q[0], q[2]) + 3 - q[1]; if (falta > 0) sobe = Math.max(sobe, falta / g + esc * 4); }
       if (sobe > 0) p[1] += sobe;
-      return { p: p, s: esc, v: 0, t0: 0 };
+      return { p: p, s: esc, v: 0, t0: 0, id: i };
     });
+    // a ordem em que surgem é sorteada pela data: muda a cada dia, mas é a mesma se a página for recarregada
+    function sorteiaHoras() {
+      var d = new Date(), r = rnd(((d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) * 7919) % 233280), i;
+      for (i = 0; i < 5; i++) r();
+      horasP.sort(function (a, b) { return a.id - b.id; });
+      for (i = horasP.length - 1; i > 0; i--) { var k = Math.floor(r() * (i + 1)), x = horasP[i]; horasP[i] = horasP[k]; horasP[k] = x; }
+    }
     // seco: sem animação (movimento reduzido), já aparecem no lugar
     function horas(n, seco) {
       n = Math.max(0, Math.min(LUGARES.length, Math.floor(n || 0))); if (n === horasN && (!seco || horasP.every(function (h, i) { return h.v === (i < n ? 1 : 0); }))) return false;
       var t = performance.now() / 1000;
+      if (!horasN && n) sorteiaHoras();   // primeira hora do dia
       for (var i = horasN; i < n; i++) horasP[i].t0 = t + (i - horasN) * .18;   // vários de uma vez entram em fila
       horasN = n; if (seco) horasP.forEach(function (h, i) { h.v = i < n ? 1 : 0; h.t0 = 0; });
       return true;

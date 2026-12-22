@@ -123,7 +123,7 @@
         for (var p = 0; p < n; p++) { var a = p / n * Math.PI * 2; x.save(); x.translate(fx + Math.cos(a) * s * .8, fy + Math.sin(a) * s * .8); x.rotate(a); var g = x.createRadialGradient(-s * .4, 0, 0, 0, 0, s); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, s * .75, s * .42, 0, 0, 7); x.fill(); x.restore(); }
         x.fillStyle = '#f2a81c'; x.beginPath(); x.arc(fx, fy, s * .38, 0, 7); x.fill(); x.fillStyle = '#a5600a'; for (var d = 0; d < 6; d++) x.fillRect(fx + (r() - .5) * s * .5, fy + (r() - .5) * s * .5, 1, 1);
       }
-    }, false);
+    }, 'recorte');
     // nuvem fofa: bolotas com topo iluminado e base azulada, borda irregular
     var TX_NUVEM = A.texCanvas(128, 128, function (x, w, h) {
       x.clearRect(0, 0, w, h);
@@ -379,26 +379,26 @@
       }
     }
     var TONS_FOLHA = [[70, 135, 38], [58, 120, 34], [88, 150, 44], [64, 128, 50], [96, 140, 36]];
-    var TX_RAMO = A.texCanvas(128, 128, function (x, w, h) { x.clearRect(0, 0, w, h); folhasEm(x, w / 2, h / 2, w * .42, 150, TONS_FOLHA, true); folhasEm(x, w / 2, h / 2, w * .22, 40, TONS_FOLHA, false); }, false);
+    var TX_RAMO = A.texCanvas(128, 128, function (x, w, h) { x.clearRect(0, 0, w, h); folhasEm(x, w / 2, h / 2, w * .42, 150, TONS_FOLHA, true); folhasEm(x, w / 2, h / 2, w * .22, 40, TONS_FOLHA, false); }, 'recorte');
     // tufo de grama: lâminas curvas de alturas e verdes diferentes, algumas secas na ponta
     var TX_TUFO = A.texCanvas(64, 64, function (x, w, h) {
       x.clearRect(0, 0, w, h);
       for (var i = 0; i < 46; i++) { var bx = 6 + r() * 52, alt = 22 + r() * 40, v = 100 + r() * 100 | 0, seca = r() < .18;
         x.strokeStyle = seca ? 'rgb(' + (v * .85 | 0) + ',' + (v * .8 | 0) + ',' + (v * .35 | 0) + ')' : 'rgb(' + (v * .42 | 0) + ',' + v + ',' + (v * .25 | 0) + ')'; x.lineWidth = 1.4 + r();
         x.beginPath(); x.moveTo(bx, h); x.quadraticCurveTo(bx + (r() - .5) * 10, h - alt * .6, bx + (r() - .5) * 22, h - alt); x.stroke(); }
-    }, false);
+    }, 'recorte');
     // samambaia: folha com a nervura central e folíolos em pares que diminuem até a ponta
     var TX_SAMAMBAIA = A.texCanvas(64, 128, function (x, w, h) {
       x.clearRect(0, 0, w, h); x.strokeStyle = '#3c6b22'; x.lineWidth = 2; x.beginPath(); x.moveTo(w / 2, h); x.lineTo(w / 2, 2); x.stroke();
       for (var yy = h - 8; yy > 4; yy -= 5) { var f = 1 - yy / h, lg = (1 - Math.abs(f - .35) * 1.3) * w * .44;
         [-1, 1].forEach(function (l) { var v = 110 + r() * 60 | 0; x.fillStyle = 'rgb(' + (v * .45 | 0) + ',' + v + ',' + (v * .3 | 0) + ')'; x.beginPath(); x.ellipse(w / 2 + l * lg * .5, yy - 2, lg * .5, 2.4, l * -.35, 0, 7); x.fill(); }); }
-    }, false);
+    }, 'recorte');
     // junco da margem: folhas finas e altas, com taboas marrons
     var TX_JUNCO = A.texCanvas(32, 128, function (x, w, h) {
       x.clearRect(0, 0, w, h);
       for (var i = 0; i < 14; i++) { var bx = 4 + r() * 24, v = 90 + r() * 70 | 0; x.strokeStyle = 'rgb(' + (v * .5 | 0) + ',' + v + ',' + (v * .3 | 0) + ')'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(bx, h); x.quadraticCurveTo(bx + (r() - .5) * 6, h * .5, bx + (r() - .5) * 12, 6 + r() * 30); x.stroke(); }
       for (var k = 0; k < 2; k++) { var tx2 = 10 + k * 12, ty = 14 + r() * 14; x.strokeStyle = '#6a7a35'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(tx2, h); x.lineTo(tx2, ty); x.stroke(); x.fillStyle = '#6b4424'; x.beginPath(); x.ellipse(tx2, ty + 10, 2.6, 9, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,220,180,.25)'; x.fillRect(tx2 - 1.5, ty + 4, 1, 10); }
-    }, false);
+    }, 'recorte');
     // vitória-régia: disco com o corte, nervuras do centro para a borda; às vezes uma flor rosa
     var TX_VITORIA = A.texCanvas(64, 64, function (x, w, h) {
       x.clearRect(0, 0, w, h); var g = x.createRadialGradient(28, 26, 4, 32, 32, 30); g.addColorStop(0, '#7fc24a'); g.addColorStop(1, '#3f7f2a');
@@ -406,14 +406,21 @@
       x.strokeStyle = 'rgba(30,70,20,.5)'; x.lineWidth = .8; for (var k = 0; k < 14; k++) { var a = .3 + k / 14 * 5.9; x.beginPath(); x.moveTo(32, 32); x.lineTo(32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28); x.stroke(); }
       x.strokeStyle = 'rgba(200,240,150,.6)'; x.lineWidth = 1.2; x.beginPath(); x.arc(32, 32, 28, .3, Math.PI * 2 - .1); x.stroke();
     }, false);
-    var TX_FLORLAGO = A.texCanvas(32, 32, function (x, w, h) { x.clearRect(0, 0, w, h); for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2; x.fillStyle = k % 2 ? '#ffc3dc' : '#ff8fbd'; x.beginPath(); x.ellipse(16 + Math.cos(a) * 7, 16 + Math.sin(a) * 7, 7, 3, a, 0, 7); x.fill(); } x.fillStyle = '#ffe27a'; x.beginPath(); x.arc(16, 16, 3.5, 0, 7); x.fill(); }, false);
+    var TX_FLORLAGO = A.texCanvas(32, 32, function (x, w, h) { x.clearRect(0, 0, w, h); for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2; x.fillStyle = k % 2 ? '#ffc3dc' : '#ff8fbd'; x.beginPath(); x.ellipse(16 + Math.cos(a) * 7, 16 + Math.sin(a) * 7, 7, 3, a, 0, 7); x.fill(); } x.fillStyle = '#ffe27a'; x.beginPath(); x.arc(16, 16, 3.5, 0, 7); x.fill(); }, 'recorte');
     // árvores ao longe: silhuetas recortadas (copa verde à esquerda, ipê florido à direita), para os bosques dos morros
-    var TX_LONGE = A.texCanvas(128, 128, function (x, w, h) {
-      x.clearRect(0, 0, w, h);
-      x.fillStyle = '#4a3420'; x.fillRect(30, 80, 4, 48); folhasEm(x, 32, 56, 27, 170, TONS_FOLHA, false);
-      x.fillRect(94, 84, 4, 44);
-      x.globalCompositeOperation = 'source-over'; var FL = [[235, 235, 228], [250, 250, 245], [215, 215, 205]]; folhasEm(x, 96, 58, 27, 190, FL, false);
-    }, false);
+    var TX_LONGE = A.texCanvas(512, 256, function (x, w, h) {
+      x.clearRect(0, 0, w, h); var mapa = r; r = A.rnd(555);   // sorteio à parte: o do mapa tem que andar sempre o mesmo tanto
+      function arv(cx, tons, flor) {
+        x.strokeStyle = flor ? '#4c4a56' : '#54402a'; x.lineCap = 'round';
+        [[0, 256, 0, 130, 15], [0, 190, -48, 118, 8], [0, 180, 50, 112, 8], [0, 160, -18, 80, 7], [0, 160, 22, 74, 7]].forEach(function (g) { x.lineWidth = g[4]; x.beginPath(); x.moveTo(cx + g[0], g[1]); x.quadraticCurveTo(cx + g[2] * .35, (g[1] + g[3]) / 2, cx + g[2], g[3]); x.stroke(); });
+        // copa em vários volumes: os de trás mais escuros, os do alto e da esquerda mais claros
+        [[-64, 116, 44, .62], [66, 112, 44, .58], [2, 112, 52, .66], [-40, 82, 44, .86], [42, 80, 44, .8], [0, 56, 46, 1.02], [-26, 62, 32, 1.12]].forEach(function (b) {
+          folhasEm(x, cx + b[0], b[1], b[2], flor ? 100 : 130, tons.map(function (c) { return c.map(function (v) { return v * (flor ? .72 + b[3] * .3 : b[3]); }); }), false);
+        });
+      }
+      arv(128, TONS_FOLHA, false); arv(384, [[232, 232, 224], [244, 242, 236], [214, 214, 204]], true);
+      r = mapa; for (var gasta = 0; gasta < 2160; gasta++) r();
+    }, 'recorte');
     var TX_FLORADA = A.texCanvas(128, 128, function (x, w, h) {
       x.clearRect(0, 0, w, h);
       for (var i = 0; i < 70; i++) {
@@ -424,7 +431,7 @@
         }
         x.fillStyle = 'rgba(120,80,30,.7)'; x.beginPath(); x.arc(px, py, s * .25, 0, 7); x.fill();
       }
-    }, false);
+    }, 'recorte');
     var floradas = [];
     function florada(cx, cy, cz, rx, ry, rz, cor, dens) {   // como a folhagem, mas com cachos de flores
       var area = rx * ry + ry * rz + rx * rz, n = Math.max(5, Math.min(30, Math.round(area * .05 * (dens || 1)))), tam = Math.pow(rx * ry * rz, 1 / 3);
@@ -448,10 +455,13 @@
       [0, 1, 2, 0, 2, 3].forEach(function (k) { A.push(arr, q[k][0], q[k][1], cor); });
     }
     // cachos de folhas cobrindo um elipsoide; a cor vem da posição (sol do alto à esquerda, como o resto da cena)
-    function folhagem(cx, cy, cz, rx, ry, rz, verde, dens) {
-      var area = rx * ry + ry * rz + rx * rz, n = Math.max(6, Math.min(34, Math.round(area * .055 * (dens || 1)))), tam = Math.pow(rx * ry * rz, 1 / 3), tom = .9 + r() * .2;
-      for (var k = 0; k < n; k++) {
-        var u = r() * Math.PI * 2, v = Math.asin(r() * 1.6 - .6), nn = [Math.cos(v) * Math.cos(u), Math.sin(v), Math.cos(v) * Math.sin(u)], fundo = .8 + r() * .24;
+    var rMapa = r, rExtra = A.rnd(4321);
+    function folhagem(cx, cy, cz, rx, ry, rz, verde, dens, minimo) {   // minimo: cachos a mais nas copas pequenas, num sorteio à parte (o do mapa não anda, e nada muda de lugar)
+      var area = rx * ry + ry * rz + rx * rz, n = Math.max(6, Math.min(34, Math.round(area * .055 * (dens || 1)))), tam = Math.pow(rx * ry * rz, 1 / 3), tom = .9 + rMapa() * .2;
+      var tot = Math.max(n, minimo || 0), rm = rMapa;
+      for (var k = 0; k < tot; k++) {
+        var r = k < n ? rm : rExtra;
+        var u = r() * Math.PI * 2, v = Math.asin(r() * 1.75 - .75), nn = [Math.cos(v) * Math.cos(u), Math.sin(v), Math.cos(v) * Math.sin(u)], fundo = .8 + r() * .24;
         var c = [cx + nn[0] * rx * fundo, cy + nn[1] * ry * fundo, cz + nn[2] * rz * fundo];
         var dir = norm([nn[0] + (r() - .5) * .9, nn[1] + (r() - .5) * .9, nn[2] + (r() - .5) * .9]), ref = Math.abs(dir[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
         var t1 = norm(cruzV(dir, ref)), t2 = cruzV(dir, t1), ang = r() * 6.3, ca = Math.cos(ang), sa = Math.sin(ang), s = tam * (.56 + r() * .26);
@@ -476,20 +486,20 @@
     function rareia(arr, d1, d2) {
       var o = [], vez = 0;
       for (var i = 0; i < arr.length; i += 48) {
-        var c = [0, 1, 2].map(function (k) { return (arr[i + k] + arr[i + 16 + k]) / 2; }), d = longeDe(c[0], c[2]), n = d > d2 ? 3 : d > d1 ? 2 : 1, f = n === 3 ? 1.5 : n === 2 ? 1.28 : 1;
+        var c = [0, 1, 2].map(function (k) { return (arr[i + k] + arr[i + 16 + k]) / 2; }), d = longeDe(c[0], c[2]), n = d > d2 ? 3 : d > d1 ? 2 : 1, f = n === 3 ? 1.65 : n === 2 ? 1.38 : 1;
         if (vez++ % n) continue;
         for (var v = 0; v < 48; v++) o.push(v % 8 < 3 ? c[v % 8] + (arr[i + v] - c[v % 8]) * f : arr[i + v]);
       }
       return new Float32Array(o);
     }
     function bola(cx, cy, cz, rx0, ry0, rz0, verde) {   // miolo facetado (mais escuro) coberto de cachos de folhas
-      folhagem(cx, cy, cz, rx0, ry0, rz0, verde);
-      var rx = rx0 * .82, ry = ry0 * .82, rz = rz0 * .82;
+      folhagem(cx, cy, cz, rx0, ry0, rz0, verde, 0, 20);
+      var rx = rx0 * .66, ry = ry0 * .62, rz = rz0 * .66;
       var perto = longeDe(cx, cz) < 220, N = perto ? 8 : 6, Mv = perto ? 5 : 4, tom = .55 + r() * .1;
       function P(ii, jj) { var u = ii / N * Math.PI * 2, v = jj / Mv * Math.PI - Math.PI / 2, nx = Math.cos(v) * Math.cos(u), ny = Math.sin(v), nz = Math.cos(v) * Math.sin(u); return { p: [cx + nx * rx, cy + ny * ry, cz + nz * rz], l: Math.max(0, nx * -.4 + ny * .8 + nz * .4) * .7 }; }
       for (var ii = 0; ii < N; ii++) for (var jj = 0; jj < Mv; jj++) {
         var q = [P(ii, jj), P(ii + 1, jj), P(ii + 1, jj + 1), P(ii, jj + 1)];
-        [[0, 1, 2], [0, 2, 3]].forEach(function (t) { t.forEach(function (k) { var L = q[k].l, br = Math.pow(L, 9) * .6; A.push(copa, q[k].p, [k % 2, k > 1 ? 1 : 0], [(.62 + verde[0] + tom * .2) * (.55 + L * .6) + br, (.62 + verde[1] * .5 + tom * .2) * (.55 + L * .6) + br, (.62 + verde[2] + tom * .1) * (.55 + L * .6) + br * .6]); }); });
+        [[0, 1, 2], [0, 2, 3]].forEach(function (t) { t.forEach(function (k) { var L = q[k].l; A.push(copa, q[k].p, [k % 2, k > 1 ? 1 : 0], [(.62 + verde[0] + tom * .2) * (.4 + L * .4), (.62 + verde[1] * .5 + tom * .2) * (.4 + L * .4), (.62 + verde[2] + tom * .1) * (.4 + L * .4)]); }); });
       }
     }
     var VISTAS = Object.keys((A.op && A.op.tomadas) || {}).map(function (k) { return A.op.tomadas[k]; });
@@ -500,12 +510,14 @@
         return Math.hypot(x - ex - dx * f, z - ez - dz * f) > 28 + f * 20;
       });
     }
+    var PLANTADAS = [];   // [x, z, raio da copa]
     function arvore(cx, cz, s, tipo) {
+      PLANTADAS.push([cx, cz, s * 1.2]);
       var y = altura(cx, cz) - 1, sombraR = s;
       tipo = tipo || TIPOS[Math.floor(r() * TIPOS.length)];
       var k, a, bx, bz;
       if (tipo === 'ipeAmarelo' || tipo === 'ipeBranco') {   // ipê em flor: galhos abertos e a copa toda de flores, poucas folhas
-        var corI = tipo === 'ipeAmarelo' ? [1.38, 1.08, .16] : [1.62, 1.6, 1.46], g0 = r() * 6.3;
+        var corI = tipo === 'ipeAmarelo' ? [1.38, 1.08, .16] : [1.32, 1.3, 1.22], g0 = r() * 6.3;
         tronco(cx, y, cz, s * .11, s * 1.2);
         for (k = 0; k < 4; k++) {
           a = g0 + k / 4 * Math.PI * 2 + (r() - .5) * .5; bx = Math.cos(a) * s * .55; bz = Math.sin(a) * s * .55;
@@ -1582,13 +1594,21 @@
       var nb = 3 + (r() * 5 | 0), tipoB = r() < .3 ? 'jeriva' : null;
       for (var q4 = 0; q4 < nb; q4++) { var ax = bx + (r() - .5) * 70, az = bz + (r() - .5) * 60; if (sdAgua(ax, az) > 30 && vistaLivre(ax, az)) arvore(ax, az, 11 + r() * 9, tipoB || TIPOS[Math.floor(r() * TIPOS.length)]); }
     }
+    // as árvores do fundo não podem nascer uma dentro da outra (a copa da frente cortava a de trás em meia-lua): os ipês
+    // escolhem o lugar primeiro e as verdes entram onde sobra espaço
+    var FUNDO = [];
     var MANCHAS = []; for (var mq = 0; mq < 46; mq++) MANCHAS.push([-1500 + r() * 3000, -640 - r() * 880, 50 + r() * 110]);
     for (var lq = 0; lq < 1500; lq++) {
       var mc = MANCHAS[lq % MANCHAS.length], ra = Math.sqrt(r()) * mc[2], aa = r() * 6.3, lx = mc[0] + Math.cos(aa) * ra * 1.4, lz = mc[1] + Math.sin(aa) * ra * .8, ly = altura(lx, lz);
       if (ly < 26 || sdAgua(lx, lz) < 60 || (Math.abs(lx - QX) < 180 && lz > -560)) continue;
-      var hl = 24 + r() * 24, pin = r() < .08, gl = r() * 3, tl = .78 + r() * .3, cl = pin ? (r() < .25 ? [1.2 * tl, 1 * tl, .3] : [1.6 * tl, 1.58 * tl, 1.42 * tl]) : [tl * .92, tl, tl * .9];   // pin: ipê florido
-      for (var k4 = 0; k4 < 2; k4++) { var an4 = gl + k4 * Math.PI / 2; cartao(longe, [lx, ly - 2 + hl / 2, lz], [Math.cos(an4) * hl * .38, 0, Math.sin(an4) * hl * .38], [0, hl / 2, 0], cl, pin ? .5 : 0, pin ? 1 : .5); }
+      var hl = 24 + r() * 24, pin = r() < .08, gl = r() * 3, tl = .78 + r() * .3, cl = pin ? (r() < .25 ? [1.4 * tl, 1.16 * tl, .28] : [1.34 * tl, 1.32 * tl, 1.24 * tl]) : [tl * .92, tl, tl * .9];   // pin: ipê florido
+      FUNDO.push({ x: lx, y: ly, z: lz, h: hl, g: gl, c: cl, pin: pin });
     }
+    FUNDO.sort(function (a, b) { return b.pin - a.pin; }).forEach(function (q) {
+      var raio = q.h * .42; if (PLANTADAS.some(function (o) { return Math.hypot(o[0] - q.x, o[1] - q.z) < (o[2] + raio) * (q.pin || o[3] ? 1 : .72); })) return;
+      PLANTADAS.push([q.x, q.z, raio, q.pin]);
+      for (var k4 = 0; k4 < 2; k4++) { var an4 = q.g + k4 * Math.PI / 2; cartao(longe, [q.x, q.y - 2 + q.h / 2, q.z], [Math.cos(an4) * q.h * .5, 0, Math.sin(an4) * q.h * .5], [0, q.h / 2, 0], q.c, q.pin ? .5 : 0, q.pin ? 1 : .5); }
+    });
     A.extras.push(A.malha(rareia(folhas, 200, 380), null, { tx: TX_RAMO, vento: .22, freq: 1.1 }));
     A.extras.push(A.malha(rareia(floradas, 200, 380), null, { tx: TX_FLORADA, vento: .22, freq: 1.1 }));
     A.extras.push(A.malha(new Float32Array(copa.slice(cB)), null, { tx: TX_COPA, vento: .25, freq: 1 }));
