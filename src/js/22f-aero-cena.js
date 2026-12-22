@@ -832,14 +832,17 @@
       for (k = 0; k <= NP; k++) { var i0 = Math.max(0, k - 1) * 3, i1 = Math.min(NP, k + 1) * 3; for (var c = 0; c < 3; c++) p.T[k * 3 + c] = p.Q[i0 + c] - p.Q[i1 + c]; }
     }
     function passoT() { var ant = -1; return function (t) { var dt = ant < 0 ? 0 : Math.min(.1, Math.max(0, t - ant)); ant = t; return dt; }; }
-    // no lago: sem raspar no fundo nem sair da água
+    // no lago: a barbatana de cima fica a 1,95/7,7 do comprimento acima do centro, então o centro nunca sobe de LAGO_TETO
+    // (senão o dorso sai da água e o peixe parece andar por cima dela). Perto da margem, raso demais, ele volta antes
+    var LAGO_L = 15, LAGO_TETO = -(LAGO_L * 1.95 / 7.7 + .5);
     function noLago(p) {
-      var d = sdLago(p.x, p.z), fundo = Math.min(-2.5, altura(p.x, p.z) + 2), ex = p.y - Math.max(fundo + 1, -4.4); p.y = Math.max(fundo, Math.min(-2.2, p.y));
-      return [Math.max(0, Math.min(1, (d + 45) / 30)), Math.atan2(LCZ - p.z, LCX - p.x), .25 * Math.sin(p.tt * .29 + p.s3) - Math.max(-1, Math.min(1, ex / 1.6)) * .5, .35];
+      var d = sdLago(p.x, p.z), fundo = Math.min(LAGO_TETO, altura(p.x, p.z) + LAGO_L * 1.75 / 7.7), ex = p.y - (LAGO_TETO - .7); p.y = Math.max(fundo, Math.min(LAGO_TETO, p.y));
+      return [Math.max(0, Math.min(1, (d + 55) / 30)), Math.atan2(LCZ - p.z, LCX - p.x), .25 * Math.sin(p.tt * .29 + p.s3) - Math.max(-1, Math.min(1, ex / 1.2)) * .4, .22];
     }
-    var LAGO_P = [3, 0, 4, 2, 5, 1, 3, 4, 5].map(function (cor, k) { return novoPeixe(PEIXE_L[cor], 18, LCX + (k - 4) * 16, -3.8 - rp() * 2.4, LCZ + (k % 3 - 1) * 24); }), dtLago = passoT();
+    var LAGO_P = [3, 0, 4, 2, 5, 1, 3, 4, 5].map(function (cor, k) { return novoPeixe(PEIXE_L[cor], LAGO_L, LCX + (k - 4) * 16, -3.8 - rp() * 2.4, LCZ + (k % 3 - 1) * 24); }), dtLago = passoT();
     for (var aq0 = 0; aq0 < 60; aq0++) LAGO_P.forEach(function (p) { andaP(p, .05, noLago); });   // já começam espalhados e em movimento
-    // segunda camada, por cima da água já desenhada (que lava a cor): meio transparente, puxada um pouco para a câmera
+    // segunda camada, por cima da água já desenhada (que lava a cor): meio transparente, puxada um pouco para a câmera,
+    // e sumindo quando se olha rente à superfície, onde a água de verdade só mostra o reflexo
     A.lotes.push(Object.assign(A.malha(new Float32Array(8), null), { a: 'b', propria: function (PV) { LAGO_P.forEach(function (p) { A.peixe(p, PV, .6, .35); }); } }));
     A.cardume(function (t) { var dt = dtLago(t); LAGO_P.forEach(function (p) { andaP(p, dt, noLago); }); return LAGO_P; });
     // dentro de uma bolha de raio 1: n peixes que desviam a altura quando se cruzam. onde(t) = [x, y, z, raio] ou null

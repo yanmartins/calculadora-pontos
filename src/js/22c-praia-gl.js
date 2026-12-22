@@ -98,7 +98,7 @@
       'float a=.4+.42*fr;vec3 k=c*luz*a;float b=min(1.,ceu*.42+sp+aro*.5);k=mix(k,vec3(1.,1.,.97)*(.45+.55*luz),b);a=mix(a,1.,b);gl_FragColor=vec4(k,a);}');
     // pele molhada e brilhante (peixes do Aero 3D), por pixel: cor viva com luz suave, borda com o azul do céu, faixa de
     // reflexo no dorso e um ponto de brilho. A normal vem no lugar do uv (octaédrica); u somado de 4 marca nadadeira,
-    // que é fina e só recebe um brilho leve. forca = opacidade: abaixo de 1 é a camada por cima da água, em que o brilho aparece inteiro e a cor fica meio submersa
+    // que é fina e só recebe um brilho leve. forca = opacidade: abaixo de 1 é a camada por cima da água: menos brilho, um pouco do tom da água e some rente à superfície
     if (op.orbe) o.pP = pede('attribute vec3 p,c;attribute vec2 t;uniform mat4 m,mm;uniform vec3 Q[9],D[9],T[9],olho;uniform vec4 nado;varying vec3 N,W,C;varying float F;void main(){F=step(2.,t.x);vec2 q=vec2(t.x-4.*F,t.y);vec3 n=vec3(q,1.-abs(q.x)-abs(q.y));' +
       'if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);vec3 o=p;' +
       // cauda batendo para os lados além da onda do corpo, e peitorais remando
@@ -113,7 +113,7 @@
       'b*=mix(.5+.62*di*di,.92,F);b+=C*C*pow(1.-di,2.)*.22;' +
       'float faixa=smoothstep(.42,.6,r.y)*(1.-smoothstep(.86,.98,r.y))*.34,sp=smoothstep(.9,.965,dot(r,sol))*.95,l=mix(1.,.22,F);' +
       'vec3 g=vec3(.72,.9,1.)*(fr*.6+faixa)*l+vec3(1.,1.,.97)*sp*l;' +
-      'vec3 k=b*luz+g*(.3+.7*luz);float f=clamp((length(d)-nf.x)/(nf.y-nf.x),0.,1.);gl_FragColor=vec4(mix(k,nc,f*f),min(1.,forca+dot(g,vec3(.2))));}');
+      'float sub=step(forca,.99);vec3 k=b*luz+g*(.3+.7*luz)*(1.-sub*.55);k=mix(k,luz*vec3(.14,.5,.68),sub*.3);float f=clamp((length(d)-nf.x)/(nf.y-nf.x),0.,1.);gl_FragColor=vec4(mix(k,nc,f*f),min(1.,forca+dot(g,vec3(.2))*(1.-sub*.7))*mix(1.,smoothstep(.05,.3,v.y),sub));}');
     // bichos (borboletas e cisnes do Aero 3D): a malha fica parada na placa e cada parte do corpo segue um
     // "osso" (3 linhas de matriz em B). x = (osso, quanto dobra com o pescoço, quanto abre com a asa, luz: 0 corpo,
     // 1 asa fina que deixa passar luz, 2 sem luz). dob = (pescoço para baixo, para o lado, asas abertas, rabo). A luz é a
