@@ -246,10 +246,13 @@
     outer=outer.filter(function(e,k){ return st.entrada!=null&&end>=(k?outer[k-1]:okr).exit; });
     // geometria: anel principal r0/traço 8; anéis de meta com traço 3,5 e 2 de folga, de dentro para fora.
     // viewBox fixo; tudo é escalado por k para caber — assim raio e espessura também animam quando entra um anel.
-    var r0=29, sw0=8, sw=3.5, gap=2, rr=[];
+    // Aero 3D: o miolo é uma esfera de vidro com água na altura do que já foi trabalhado; o anel afina para dar lugar a ela
+    var esf=document.documentElement.getAttribute('data-cena')==='aero3d';
+    var r0=esf?31.5:29, sw0=esf?4.5:8, sw=3.5, gap=2, rr=[];
     outer.forEach(function(e,i){ rr.push(r0+sw0/2+gap+sw/2+i*(sw+gap)); });
     var R=(rr.length?rr[rr.length-1]+sw/2:r0+sw0/2)+1, k=49/R;
 
+    if(esf) esferaSet((r0-sw0/2-1.2)*k, chClamp(worked/j,0,1));
     // elementos criados uma vez e reaproveitados por chave: as mudanças de traço passam pela transição do CSS
     if(!host.__g){
       host.innerHTML='<svg class="rr" viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(-90)"></g></svg>';
@@ -319,6 +322,22 @@
     }
     Object.keys(els).forEach(function(key){ if(!want[key]){ els[key].remove(); delete els[key]; } });
   }
+
+  // esfera do Panorama (Aero 3D): raio em % do quadro do anel e nível da água de 0 a 1; o CSS anima as mudanças
+  function esferaSet(raio,nivel) {
+    var pai=$('dayRing'), e=pai.querySelector('.esfera');
+    if(!e){
+      e=document.createElement('div'); e.className='esfera'; e.setAttribute('aria-hidden','true');
+      e.innerHTML='<i class="esf-agua"><b class="esf-onda atras"></b><b class="esf-onda"></b><b class="esf-corpo"></b></i><i class="esf-bolhas"><b></b><b></b><b></b><b></b><b></b></i><i class="esf-vidro"></i>';
+      e.style.setProperty('--n','0'); pai.insertBefore(e,$('dayRingCentro'));
+      e.getBoundingClientRect();   // parte do vazio: a água sobe ao abrir
+    }
+    e.style.setProperty('--re',chN(raio)+'%');
+    e.style.setProperty('--n',nivel<=0?'-.12':chN(.05+nivel*.87));   // cheia, ainda sobra ar para ver a ondinha
+    e.classList.toggle('vazia',nivel<=0);
+  }
+  // trocar de tema muda a geometria do anel na hora
+  new MutationObserver(function(){ if($('dayRingSvg').__g) render(); }).observe(document.documentElement,{attributes:true,attributeFilter:['data-cena']});
 
   function updateClock() {
     var d=new Date(), el=$('clock');

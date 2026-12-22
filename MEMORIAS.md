@@ -113,6 +113,7 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
   ruído fractal ladrilhável. A câmera desvia do relevo e da água.
   Paleta do Aero 3D: verde, azul-céu e branco mandam; cor quente só em pequenos pontos. Brilho sai da própria
   superfície do objeto, nunca de um disco ou bolha colado por cima.
+- **Interface do Aero 3D** (`17c-tema-praia.css`): cards de vidro fosco (`backdrop-filter` só com mouse; em `pointer: coarse` sai o desfoque e o leito fica mais cheio), texto azul-marinho, relógio branco com contorno azul. Horários em gel: verde = registrada, azul = próxima, vidro = as demais. O Panorama é uma esfera com água (`esferaSet` em `08-render.js`: `--re` raio, `--n` nível); só transform/opacity se mexem. No alto contraste, horários e esfera voltam ao desenho simples.
 - Carregamento dos temas 3D: `praiaPrepara` pede os shaders (compilam em segundo plano) e `praiaCena` monta o mapa
   depois que o app já apareceu. Não consultar o WebGL depois de enviar o mapa (trava a página). Com um tema 3D ativo, o
   cenário do Aero clássico não abre WebGL nem pinta o gramado. Erros da cena saem no console como `[praia]`.
