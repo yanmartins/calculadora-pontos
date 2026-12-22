@@ -1564,7 +1564,8 @@
     A.extras.push(A.malha(new Float32Array(vitorias), null, { tx: TX_VITORIA }));
     A.extras.push(A.malha(new Float32Array(floresLago), null, { tx: TX_FLORLAGO }));
     A.extras.push(A.malha(new Float32Array(longe), null, { tx: TX_LONGE, vento: .1, freq: .8 }));
-    // ---------- bolhas glossy emoldurando a tela: sobem pelas laterais e passeiam na parte de cima, deixando o meio livre ----------
+    // ---------- bolhas glossy que nascem no mapa: brotam da água e da grama, crescem, se soltam e sobem até o céu. Os pontos
+    // de onde saem ficam mais para os lados de cada enquadramento, deixando o meio livre; as com peixe saem do lago ----------
     var TX_BOLHAG = A.texCanvas(256, 256, function (x) {
       var g = x.createRadialGradient(128, 128, 60, 128, 128, 124);
       g.addColorStop(0, 'rgba(255,255,255,.03)'); g.addColorStop(.6, 'rgba(190,235,255,.12)'); g.addColorStop(.84, 'rgba(120,205,255,.34)'); g.addColorStop(.93, 'rgba(225,250,255,.85)'); g.addColorStop(.98, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1578,22 +1579,40 @@
       x.restore();
       x.fillStyle = '#fff'; x.beginPath(); x.ellipse(76, 66, 17, 9, -.75, 0, 7); x.fill(); x.beginPath(); x.arc(184, 190, 6, 0, 7); x.fill();
     }, false);
-    var rg = A.rnd(4711), qB = (window.aeroQtd || {}).bolhas, kB = [.5, 1, 1.4, 1.8][qB >= 0 && qB <= 3 ? qB : 1], MOLD = [], ig;
-    for (ig = 0; ig < Math.round(26 * kB); ig++) MOLD.push({ lado: ig % 2 ? 1 : -1, x: .64 + rg() * .36, ph: rg(), v: .018 + rg() * .03, s: rg() < .2 ? .1 + rg() * .05 : .022 + rg() * .055, d: 16 + rg() * 44, w: rg() * 6 });
-    for (ig = 0; ig < Math.round(16 * kB); ig++) MOLD.push({ lado: 0, x: rg() * 2.4 - 1.2, y: .5 + rg() * .46, v: (.006 + rg() * .012) * (rg() < .5 ? -1 : 1), s: rg() < .2 ? .08 + rg() * .04 : .02 + rg() * .045, d: 18 + rg() * 50, w: rg() * 6 });
-    MOLD.sort(function (m, n) { return n.d - m.d; });
-    var TAN = Math.tan((A.op.fov || 55) * Math.PI / 360);
+    var rg = A.rnd(4711), qB = (window.aeroQtd || {}).bolhas, kB = [.5, 1, 1.4, 1.8][qB >= 0 && qB <= 3 ? qB : 1], SOBEM = [];
+    VISTAS.forEach(function (tm) {
+      var dx = tm.c[0] - tm.e[0], dz = tm.c[2] - tm.e[2], l = Math.hypot(dx, dz), n = Math.round(15 * kB), nPx = Math.round(3 * kB), olho = Math.max(0, chaoM(tm.e[0], tm.e[2])) + tm.e[1]; dx /= l; dz /= l;
+      for (var k = 0; k < n; k++) {
+        var px = k < nPx, d, lat, x, z, tenta = 0;
+        do {
+          d = px ? 60 + rg() * 110 : 42 + rg() * rg() * 210; lat = (px || rg() < .75 ? (rg() < .5 ? -1 : 1) * (.42 + rg() * .55) : rg() * 2 - 1) * d * .95;
+          x = tm.e[0] + dx * d - dz * lat; z = tm.e[2] + dz * d + dx * lat;
+        } while (++tenta < 60 && (px ? sdLago(x, z) > -12 : Math.abs(x - QX) < 40 && z < QZ + 10));
+        if (px && sdLago(x, z) > -12) continue;
+        var s = px ? d * (.055 + rg() * .04) : Math.min(11, d * .6 * (rg() < .16 ? .085 + rg() * .04 : .022 + rg() * .05)), y0 = Math.max(0, chaoM(x, z)), v = 5 + rg() * 5, H = Math.max(45, olho + d * .8 - y0);
+        SOBEM.push({ x: x, y: y0, z: z, s: s, v: v, T: H / v + 2.5, ph: rg() * 60, w: rg() * 6, n: px ? (s > 11 ? 3 : s > 7 ? 2 : 1) : 0 });
+      }
+    });
+    function bolhaEm(b, t) {                                   // posição e tamanho no instante t: brota (2,5 s), solta-se, sobe balançando e estoura
+      var q = (t + b.ph) % b.T, g = Math.min(1, q / 2.5), s = b.s * (g * (2 - g)) * (1 + Math.sin(t * 1.7 + b.w) * .03), u = Math.max(0, q - 1.8), sobe = b.v * (u < 2 ? u * u / 4 : u - 1), bal = Math.min(1, u / 4), fim = b.T - q;
+      if (fim < .25) s *= 1 + (.25 - fim) * .8;
+      return [b.x + (Math.sin(t * .45 + b.w) * 5 + u * .5) * bal, b.y + s * .7 + sobe, b.z + Math.cos(t * .37 + b.w) * 4 * bal, s];
+    }
     A.dinamico(function (t, R, U, e, noite) {
-      var a = [], fw = [-U[2] * R[1] + U[1] * R[2], -U[0] * R[2] + U[2] * R[0], -U[1] * R[0] + U[0] * R[1]], asp = innerWidth / innerHeight, n = noite || 0, c = [1 - n * .45, 1 - n * .25, 1];
-      MOLD.forEach(function (m) {
-        var x, y;
-        if (m.lado) { y = ((m.ph + t * m.v) % 1) * 2.6 - 1.3; x = m.lado * m.x + Math.sin(t * .5 + m.w) * .025; }
-        else { x = ((m.x + t * m.v + 1.3) % 2.6 + 2.6) % 2.6 - 1.3; y = m.y + Math.sin(t * .4 + m.w) * .04; }
-        var h = m.d * TAN, px = x * h * asp, py = y * h, inf = 1 + Math.sin(t * 1.7 + m.w) * .03;
-        bill(a, [0, 1, 2].map(function (i) { return e[i] + fw[i] * m.d + R[i] * px + U[i] * py; }), R, U, m.s * h * inf, c);
-      });
-      return new Float32Array(a);
+      var a = [], n = noite || 0, c = [1 - n * .45, 1 - n * .25, 1];
+      SOBEM.map(function (b) { var p = bolhaEm(b, t); return [Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]), p]; }).sort(function (m, n) { return n[0] - m[0]; })
+        .forEach(function (q) { if (q[0] > q[1][3] * 3.5) bill(a, q[1], R, U, q[1][3], c); });   // colada na câmera: não desenha
+      return a.length ? new Float32Array(a) : new Float32Array(8);
     }, { a: 'b', tx: TX_BOLHAG, ue: 1 });
+    SOBEM.forEach(function (b, k) {                            // peixes nadando em círculo dentro das que saíram do lago
+      for (var i = 0; i < b.n; i++) (function (i) {
+        var sent = i % 2 ? -1 : 1, vel = 1.25 - i * .18, raio = b.n > 1 ? .28 + i * .1 : .26, alt = b.n > 1 ? (i - (b.n - 1) / 2) * .34 : 0, esc = [0, .115, .078, .058][b.n];
+        A.movel(PEIXE_L[(k * 2 + i) % PEIXE_L.length], function (t) {
+          var p = bolhaEm(b, t), s = p[3], an = (t * vel + k + i * 2.1) * sent; if (s < b.s * .2) return null;
+          return M(p[0] + Math.cos(an) * raio * s, p[1] + (alt + Math.sin(t * 2 + k + i) * .05) * s, p[2] + Math.sin(an) * raio * s, -an + (sent < 0 ? Math.PI : 0), 0, 0, esc * s);
+        });
+      })(i);
+    });
 
     A.dinamico(function (t, R, U, e) { return corDosPeixes(e); }, { a: 'add', ue: .4 });
 
