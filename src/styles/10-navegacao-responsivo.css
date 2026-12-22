@@ -37,6 +37,12 @@
   .card.collapsible[data-page].page-active { display: grid; } /* colapsáveis precisam do grid p/ animar */
 
   /* ===== RESPONSIVO ===== */
+  @media (max-width: 780px) { .header { padding-top: 70px; } }   /* o título começa abaixo da barra de ícones */
+  @media (max-width: 520px) {
+    .card-head:has(> .chip:not(:empty)) { flex-wrap: wrap; row-gap: 6px; }   /* chip na linha de baixo, alinhado ao título */
+    .card-head:has(> .chip:not(:empty))::after { content: ''; flex-basis: 100%; order: 1; margin-top: -6px; }
+    .card-head > .chip:not(:empty) { order: 2; margin-left: 52px; }
+  }
   @media (max-width: 360px) {
     .app { padding: 10px 8px 90px; }
     .clock { font-size: 2.3rem; }
