@@ -1,7 +1,8 @@
-  // ===== TOPO E LINHA DO DIA (tema Material) =====
-  // Só o Material mostra estes elementos (19-material.css); nos outros temas eles ficam escondidos e nada muda.
+  // ===== TOPO E LINHA DO DIA (temas Material e Aero 3D) =====
+  // Só eles mostram estes elementos (19-material.css e 19b-aero3d-layout.css); nos outros temas ficam escondidos e nada muda.
   var TITULOS = { banco: 'Banco de horas', calendario: 'Calendário', espelho: 'Espelho', conta: 'Conta Ícarus', config: 'Configurações', bater: 'Bater ponto' };
-  function ehMaterial() { return document.documentElement.getAttribute('data-theme') !== 'aero'; }
+  function ehAero3d() { return document.documentElement.getAttribute('data-cena') === 'aero3d'; }
+  function layoutNovo() { return ehAero3d() || document.documentElement.getAttribute('data-theme') !== 'aero'; }
   function txt(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
   function primeiraMaiuscula(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
@@ -30,7 +31,7 @@
       sub: 'Você já pode sair' + (prox ? ' · ' + prox.label + ' às ' + fmtTime(prox.exit) + ', em ' + fmtRem(prox.exit - now) : ''), curto: 'Livre desde ' + fmtTime(comp.exit) };
   }
   function renderTopo(st) {
-    if (!ehMaterial()) return;
+    if (!layoutNovo()) return;
     var h = document.documentElement, d = new Date();
     if (h.getAttribute('data-pagina') !== curPage) h.setAttribute('data-pagina', curPage);
     var dias = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
@@ -46,8 +47,9 @@
 
   // Linha do dia: da entrada até a última meta. Trechos de trabalho e de intervalo, o "agora" e as metas à frente;
   // as batidas (os próprios campos editáveis) ficam embaixo, cada uma na altura do seu horário.
-  var LINHA_CAMPO = 116, nBatidas = -1;
+  var nBatidas = -1;
   function renderLinhaDia(st) {
+    var LINHA_CAMPO = ehAero3d() ? 136 : 116;   // largura do campo, igual à do CSS
     var host = $('diaLinha'), row = $('punchRow'), W = row.clientWidth;
     var v = punchValues(), p = v.map(parseTime), cheias = p.filter(function (m) { return m != null; }).sort(function (a, b) { return a - b; });
     var inputs = punchInputs();
@@ -109,8 +111,8 @@
       if (!inp.value || molaVistos.indexOf(inp.value) >= 0) return;
       try { inp.parentNode.animate([{ transform: 'scale(.72)', borderRadius: '40px' }, { transform: 'none' }], { duration: 750, easing: MOLA }); } catch (e) {}
     });
-    try { $('topoForma').animate([{ transform: 'rotate(0) scale(.8)' }, { transform: 'rotate(80deg) scale(1)' }], { duration: 1100, easing: MOLA }); } catch (e) {}
+    try { $('topoForma').animate(ehAero3d() ? [{ transform: 'scale(.8)' }, { transform: 'none' }] : [{ transform: 'rotate(0) scale(.8)' }, { transform: 'rotate(80deg) scale(1)' }], { duration: 1100, easing: MOLA }); } catch (e) {}
   }
   // trocar de tema e redimensionar atualizam o topo na hora (sem esperar o segundo)
   new MutationObserver(function () { render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  window.addEventListener('resize', function () { if (ehMaterial()) renderLinhaDia(getState()); });
+  window.addEventListener('resize', function () { if (layoutNovo()) renderLinhaDia(getState()); });

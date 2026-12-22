@@ -116,6 +116,8 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
 - **Layout do Material** (`19-material.css` + `08b-material-topo.js`, só com `data-theme` light/dark e a partir de 840px): barra
   lateral, topo com a hora de sair (`renderTopo`), linha do dia no Registro (`renderLinhaDia`; os campos são os mesmos do
   `#punchRow`, posicionados por `--x`), anel grande e ícones em formas do Expressive. Nos outros temas fica escondido.
+- **Layout do Aero 3D** (`19b-aero3d-layout.css`): o mesmo do Material em vidro e gel (hora de sair solta no céu, relógio numa
+  bolha, doca de abas à esquerda). Não encadear filtros de sombra em elementos grandes: sobram restos na tela.
 - **Noite do Aero 3D** (`22g-galaxia.js`): galáxia espiral, via láctea e estrelas, montadas só quando anoitece.
 - **Cor do tema nos 3D**: não é filtro. Cada malha diz o que troca de cor em `cor: { de, piso, alvo, f }` e o shader (`tinge`,
   em `22c`) pinta o material antes da luz; as cores ficam em `CORES` (`22d`). Verde-água é o padrão = cores originais.
