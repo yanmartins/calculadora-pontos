@@ -57,7 +57,7 @@
   function metaZerar(st) {
     var k = st.saldoIcarus + '|' + st.entrada + '|' + st.almoco + '|' + toStr(new Date()), agora = Date.now();
     if (zerarCache && zerarCache.k === k && agora - zerarCache.t < 30000) return zerarCache.v;
-    var v = null, bank = calcBank(st), proj = bank && calcProjection(bank);
+    var v = null, bank = calcBank(st), proj = bank && calcProjection(bank, true);
     if (proj) proj.dayConfigs.forEach(function (dc, i) {
       if (dc.date !== proj.todayStr || dc.saida == null || v) return;
       var alvo = parseSaldo($('projAlvo').value) || 0, w = Math.max(0, dc.saida - dc.entrada - dc.almoco);

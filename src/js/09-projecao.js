@@ -89,7 +89,16 @@
     $('projPriorOpts').hidden=!$('projPrior').checked;
     renderProjection(); save();
   };
-  function calcProjection(bank){
+  // saída de hoje que já não é plano: a batida (dia encerrado) ou, se a planejada ficou para trás e você segue
+  // trabalhando, o horário atual. null = ainda vale o plano. Saída digitada depois da hora (saidaFixa) é respeitada.
+  function saidaDeHoje(dc){
+    var ov=projOverrides[dc.date]||{},ps=punchSummary(nowMins());
+    if(!ps||dc.falta||dc.saida==null||ov.saidaFixa) return null;
+    if(ps.saida!=null) return {saida:ps.saida,almoco:ps.breaks,batida:true};
+    return dc.saida<nowMins()?{saida:nowMins(),almoco:Math.max(plannedLunch(),ps.breaks)}:null;
+  }
+  // soPlano: ignora o que já aconteceu hoje (a meta "Zerar banco" mostra o horário planejado, não o atual)
+  function calcProjection(bank,soPlano){
     var days=getRemainingWorkDays(),prox=$('projProx').checked;
     if(!days.length&&!prox) return null;
     var saldoPos=bank.saldoPos;
@@ -119,13 +128,16 @@
     dayConfigs.forEach(function(dc){totalExpected+=dc.expected;});
     var alvo=parseSaldo($("projAlvo").value)||0;
     var totalWorkNeeded=totalExpected-saldoPos+alvo;
-    var lockedWork=0,freeConfigs=[],freeIndices=[];
-    var allocated=dayConfigs.map(function(){return 0;});
+    var lockedWork,freeConfigs,freeIndices,allocated,freeWork,freeAlloc;
+    function distribui(){
+    lockedWork=0; freeConfigs=[]; freeIndices=[];
+    allocated=dayConfigs.map(function(){return 0;});
     dayConfigs.forEach(function(dc,i){
       if(dc.falta){
         allocated[i]=0;
       } else if(dc.saidaLock!=null){
         var w=Math.max(0,dc.saidaLock-dc.entrada-dc.almoco);
+        if(dc.real&&regraDia(dc.date).abono) w=Math.min(w,regraDia(dc.date).maxDia);   // abono da empresa: passar do teto não rende
         allocated[i]=w;lockedWork+=dc.weekend?w:tolWork(w);
       } else if(dc.weekend){
         allocated[i]=0; // fim de semana desligado por padrão; só conta se você definir uma saída
@@ -133,8 +145,8 @@
         freeConfigs.push(dc);freeIndices.push(i);
       }
     });
-    var freeWork=totalWorkNeeded-lockedWork;
-    var freeAlloc=$('projPrior').checked
+    freeWork=totalWorkNeeded-lockedWork;
+    freeAlloc=$('projPrior').checked
       ?priorWork(freeConfigs,freeWork,parseTime($('projPiso').value)||420,Math.max(0,parseInt($('projArred').value)||0))
       :distributeWork(freeConfigs,freeWork);
     freeIndices.forEach(function(idx,j){allocated[idx]=freeAlloc[j];});
@@ -144,6 +156,15 @@
       if(dc.falta||(dc.weekend&&dc.saidaLock==null)) dc.saida=null;
       else dc.saida=dc.saidaLock!=null?dc.saidaLock:Math.round(dc.entrada+work+dc.almoco);
     });
+    }
+    distribui();
+    // hoje passou da saída planejada (ou já terminou): vale o real, e os outros dias se ajustam a ele
+    var h0=dayConfigs[0],real=!soPlano&&h0&&h0.date===todayStr?saidaDeHoje(h0):null;
+    if(real){
+      h0.real=real; h0.planejada=h0.saida; h0.travada=h0.saidaLock!=null; h0.saidaLock=real.saida;
+      if((projOverrides[todayStr]||{}).almoco==null) h0.almoco=real.almoco;
+      distribui();
+    }
     var deficit=Math.round(freeWork-freeAlloc.reduce(function(a,b,j){return a+tolWork(b);},0));
     var nCur=dayConfigs.length,proxInfo=null;
     // não zera neste período: segue pelo próximo, saindo o mais tarde que der (até a saída máxima), até atingir o alvo
@@ -172,7 +193,19 @@
     rs.innerHTML='Entrada <b>'+($('projEntrada').value||'--:--')+'</b> · saída máx. <b>'+($('projSaidaMax').value||'--:--')+'</b> · almoço <b>'+($('projAlmoco').value||0)+' min</b> · alvo <b>'+(alvo==='0'?'zerar':alvo)+'</b>'+
       ($('projPrior').checked?' · priorizando':'')+($('projProx').checked?' · segue no próximo período':'');
   }
-  window.renderProjection=function(){
+  // a cada minuto, com o dia em andamento: a saída de hoje pode ter passado e virar o horário atual
+  var projMin=null;
+  function projTick(){
+    var m=nowMins(); if(m===projMin) return;
+    var ps=punchSummary(m),c=$('projResult'),a=document.activeElement;
+    if(ps&&ps.saida==null){
+      if(a&&a.tagName==='INPUT'&&c.contains(a)) return;   // editando a tabela: espera terminar
+      renderProjection(true);
+    }
+    projMin=m;
+  }
+  window.renderProjection=function(tick){
+    tick=tick===true;
     zerarCache=null; // o plano pode ter mudado: a meta "Zerar banco" recalcula no próximo render
     projResumo();
     projRendering=true;
@@ -198,10 +231,10 @@
       var vale=dc.weekend?work:tolWork(work); // FDS não tem jornada, então não tem tolerância
       runningSaldo+=vale-dc.expected;
       var saida=dc.saida!=null?dc.saida:Math.round(dc.entrada+work+dc.almoco);
-      var isLocked=dc.saidaLock!=null;
+      var isLocked=dc.real?dc.travada:dc.saidaLock!=null, vivo=dc.real&&!dc.real.batida;
       var dayName=weekDays[fromStr(dc.date).getDay()];
       var isToday=dc.date===todayStr;
-      var weekendOff=dc.weekend&&!isLocked;
+      var weekendOff=dc.weekend&&dc.saidaLock==null;
       var cls=(dc.prox&&dc.date===proj.prox.zera?'proj-tr-zera ':'')+(isToday?'proj-tr-today ':'')+(dc.weekend?'proj-tr-fds ':'')+(dc.falta?'proj-tr-falta':'');
       html+='<tr class="'+cls+'">';
       html+='<td class="esp-td-dia">'+fmtDateBr(dc.date)+' <small>'+dayName+'</small>'+(dc.weekend?' <span class="proj-fds-badge">FDS</span>':'')+'</td>';
@@ -213,11 +246,13 @@
         if(weekendOff){
           html+='<td><input type="time" value="" onblur="setProjDay(\''+dc.date+'\',\'saida\',this.value)" title="Defina uma saída para usar este dia como hora extra" aria-label="Sa\u00edda"></td>';
         } else {
-          html+='<td><span class="pj-saida"><input type="time" class="'+(isLocked?'pj-locked':'')+'" value="'+fmtTime(saida)+'" onblur="setProjDay(\''+dc.date+'\',\'saida\',this.value)" aria-label="Sa\u00edda">'+
+          html+='<td><span class="pj-saida"><input type="time" class="'+(isLocked?'pj-locked':'')+'" value="'+fmtTime(saida)+'"'+(dc.real?' title="'+(vivo?'J\u00e1 passou da sa\u00edda planejada ('+fmtTime(dc.planejada)+'): acompanha o hor\u00e1rio atual':'Sa\u00edda batida')+'"':'')+
+            ' onblur="'+(dc.real?'if(this.value!==this.defaultValue)':'')+'setProjDay(\''+dc.date+'\',\'saida\',this.value)" aria-label="Sa\u00edda">'+
             (isLocked?'<button class="proj-reset" aria-label="Resetar sa\u00edda" onclick="resetProjSaida(\''+dc.date+'\')" title="Resetar">&times;</button>':'')+'</span></td>';
         }
       }
       var tolTxt=!dc.falta&&!dc.weekend&&vale!==work?' <small class="proj-tol" title="Dentro da toler\u00e2ncia de '+pref('tol')+' min: conta como '+fmtDur(REGRA.jornada)+'">= '+fmtDur(REGRA.jornada)+'</small>':'';
+      if(vivo) tolTxt+=' <small class="proj-tol" title="A sa\u00edda acompanha o hor\u00e1rio atual at\u00e9 voc\u00ea bater o ponto">plano era '+fmtTime(dc.planejada)+'</small>';
       if(!dc.falta&&!weekendOff&&dc.almoco===0&&work>REGRA.almocoApos) tolTxt+=' <small class="proj-tol negative" title="Acima de '+fmtDur(REGRA.almocoApos)+' o intervalo &eacute; obrigat&oacute;rio (CLT art. 71)">sem almo&ccedil;o: m&aacute;x. '+fmtDur(REGRA.almocoApos)+'</small>';
       html+='<td class="esp-td-num">'+(dc.falta?'\u2014':(weekendOff?'folga':(work>0&&dc.weekend?'+'+fmtDur(work)+' HE':fmtDur(work))))+tolTxt+'</td>';
       html+='<td class="esp-td-num '+(runningSaldo<0?'negative':'positive')+'">'+fmtSaldo(Math.round(runningSaldo))+'</td>';
@@ -260,7 +295,11 @@
       fmtSaldo(Math.round(bank.margemPlr))+' <small>('+fmtSaldo(Math.round(bank.plrPorDia))+' por dia \u00fatil)</small></span></div>';
     html+='<div class="proj-final"><span>Saldo projetado</span><span class="'+(Math.abs(saldoFinal-alvoFinal)<2?'positive':saldoFinal>=alvoFinal?'positive':'negative')+'">'+fmtSaldo(saldoFinal)+'</span></div>';
     html+='</div>';
-    c.innerHTML=html;
+    if(tick&&c.__p===html){projRendering=false;return;}
+    var sc=c.querySelector('.proj-scroll'),topo=sc?sc.scrollTop:0;
+    c.classList.toggle('sem-anim',tick);   // atualização de minuto não repete a animação do gráfico
+    c.innerHTML=html; c.__p=html;
+    if(topo) c.querySelector('.proj-scroll').scrollTop=topo;
     projRendering=false;
   };
   window.setProjDay=function(date,field,value){
@@ -271,11 +310,16 @@
       var a=parseInt(value,10);
       if(isNaN(a)) delete projOverrides[date].almoco; else projOverrides[date].almoco=Math.max(0,Math.min(180,a));
     }
-    else if(field==='saida')projOverrides[date].saida=parseTime(value);
+    else if(field==='saida'){
+      var s=parseTime(value),hoje=date===toStr(new Date()),ps=hoje&&punchSummary(nowMins());
+      projOverrides[date].saida=s;
+      // hoje, saída que já passou (ou com o dia encerrado) é um fato informado, não um plano: não acompanha o relógio
+      if(s!=null&&ps&&(s<nowMins()||ps.saida!=null)) projOverrides[date].saidaFixa=true; else delete projOverrides[date].saidaFixa;
+    }
     renderProjection(); save();
   };
   window.resetProjSaida=function(date){
-    if(projOverrides[date])delete projOverrides[date].saida;
+    if(projOverrides[date]){ delete projOverrides[date].saida; delete projOverrides[date].saidaFixa; }
     renderProjection(); save();
   };
   window.toggleProjFalta=function(date){

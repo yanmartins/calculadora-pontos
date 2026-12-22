@@ -34,7 +34,7 @@
   restoreCards();
   layoutRestore(); initCardDrag();
   if (pref('syncAbrir') && icarusAuth && icarusAuth.token && icarusAuth.idColaborador) icarusSync();
-  setInterval(function(){ checkNewDay(); updateClock(); updateTimer(); render(); }, 1000);
+  setInterval(function(){ checkNewDay(); updateClock(); updateTimer(); render(); projTick(); }, 1000);
   $('saldoIcarus').addEventListener('input', function(){ saldoIcarusDate=toStr(addDays(new Date(),-1)); saldoIcarusOrig=null; }); // o valor digitado é o saldo de ontem, como o do sync
   $('saldoIcarus').addEventListener('input', render);
   $('saldoIcarus').addEventListener('change', renderProjection);
