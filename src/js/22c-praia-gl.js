@@ -112,7 +112,7 @@
       'float faixa=smoothstep(.42,.6,r.y)*(1.-smoothstep(.86,.98,r.y))*.34,sp=smoothstep(.9,.965,dot(r,sol))*.95,l=mix(1.,.22,F);' +
       'vec3 g=vec3(.72,.9,1.)*(fr*.6+faixa)*l+vec3(1.,1.,.97)*sp*l;' +
       'vec3 k=b*luz+g*(.3+.7*luz);float f=clamp((length(d)-nf.x)/(nf.y-nf.x),0.,1.);gl_FragColor=vec4(mix(k,nc,f*f),min(1.,forca+dot(g,vec3(.2))));}');
-    // bichos (borboletas, cisnes, pombas e libélulas do Aero 3D): a malha fica parada na placa e cada parte do corpo segue um
+    // bichos (borboletas e cisnes do Aero 3D): a malha fica parada na placa e cada parte do corpo segue um
     // "osso" (3 linhas de matriz em B). x = (osso, quanto dobra com o pescoço, quanto abre com a asa, luz: 0 corpo,
     // 1 asa fina que deixa passar luz, 2 sem luz). dob = (pescoço para baixo, para o lado, asas abertas, rabo). A luz é a
     // mesma conta do luzB (22f); modo 1 é a segunda passada das borboletas, só com o brilho de gel visto da câmera
@@ -206,6 +206,7 @@
         var fol = Math.abs(ex.vento || 0) * 1.1 + .05; bl = [];
         if (ex.refl) for (var i = 0, nv = arr.length / 8; i < nv; i += 60) caixaDe(arr, i, Math.min(60, nv - i), fol, bl);   // o lago: caixas pequenas, para saber onde ele aparece na tela
         else if (!ex.a && arr.length / 8 > 1500) arr = reparte(arr, fol, bl);
+        else if (ex.a) for (var i2 = 0, n2 = arr.length / 8; i2 < n2; i2 += 300) caixaDe(arr, i2, Math.min(300, n2 - i2), fol, bl);   // transparentes: em pedaços, sem trocar a ordem
         else caixaDe(arr, 0, arr.length / 8, fol, bl);
       }
       var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, ex.dinamica ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
@@ -368,7 +369,8 @@
 
     function palmeira(p) {                 // p: [x, y, z, altura, inclinação, direção]
       var x = p[0], y = p[1], z = p[2], alt = p[3] || 60, incl = p[4] == null ? .25 : p[4], rot = p[5] || 0, r = rnd(17 + Math.round(x * 7 + z * 3) & 1023);
-      var tr = [], fo = [], seg = 9, lados = 7, r0 = alt * .022, topo = null, dirx = Math.sin(rot), dirz = Math.cos(rot);
+      var longe = op.pos && Object.keys(op.tomadas || {}).every(function (k) { var o = op.tomadas[k].e; return Math.hypot(o[0] - x, o[2] - z) > 230; });   // no Aero 3D, as distantes têm menos gomos
+      var tr = [], fo = [], seg = longe ? 4 : 9, lados = longe ? 5 : 7, r0 = alt * .022, topo = null, dirx = Math.sin(rot), dirz = Math.cos(rot);
       function eixo(f) { return [x + dirx * incl * alt * f * f, y + alt * f, z + dirz * incl * alt * f * f]; }
       for (var i = 0; i < seg; i++) {
         var f0 = i / seg, f1 = (i + 1) / seg, c0 = eixo(f0), c1 = eixo(f1), ra = r0 * (1.25 - f0 * .55), rb = r0 * (1.25 - f1 * .55);
@@ -383,7 +385,7 @@
       var nf = op.pos ? 15 : 11;   // no Aero 3D, folhas mais finas e em maior número
       for (var j = 0; j < nf; j++) {          // folhas: tira em V (nervura alta, bordas caindo), arqueada para baixo
         var ang = j / nf * Math.PI * 2 + r() * .4, jovem = j % 4 === 3, len = alt * (jovem ? .3 : .48 + r() * .1), queda = jovem ? .05 : .5 + r() * .3, sobe = jovem ? .9 : .35;
-        var dx = Math.cos(ang), dz = Math.sin(ang), px = -dz, pz = dx, st = 6, prev = null, larg = alt * (op.pos ? .075 : .11);
+        var dx = Math.cos(ang), dz = Math.sin(ang), px = -dz, pz = dx, st = longe ? 4 : 6, prev = null, larg = alt * (op.pos ? .075 : .11);
         for (var s = 0; s <= st; s++) {
           var f = s / st, w = larg * Math.sin(Math.PI * Math.min(1, f * (op.pos ? .95 : 1.1) + .04)) + (op.pos ? .05 : .3);
           var c = [topo[0] + dx * len * f, topo[1] + len * (sobe * f - queda * f * f), topo[2] + dz * len * f];
@@ -830,6 +832,7 @@
     }
     function sstep(a, b, x) { var f = Math.max(0, Math.min(1, (x - a) / (b - a))); return f * f * (3 - 2 * f); }
 
+    var nQuadro = 0;
     function quadro(ms) {
       var t = ms / 1000, agora = performance.now() / 1000, W = cv.width, H = cv.height;
       if (retro && !op.topo) { retro.ajusta(W, H); W = retro.w; H = retro.h; retro.alvo(); }   // daqui em diante tudo é desenhado pequeno
@@ -864,7 +867,9 @@
       recorte = null; vista = op.pos ? planos(PV) : null;
       if (pos) {
         pos.ajusta(W, H);
-        var lagoT = op.espelho && !op.topo ? telaLago(PV) : null;
+        // com a câmera parada o reflexo é refeito quadro sim, quadro não (a água ondula por cima dele em todos)
+        var parada = agora - camT0 > 2.3 && Math.abs(mouse[0] - mouseS[0]) + Math.abs(mouse[1] - mouseS[1]) < .02, vale = parada && pos.temReflexo && nQuadro++ % 2;
+        var lagoT = op.espelho && !op.topo && !vale ? telaLago(PV) : null; if (!vale) pos.temReflexo = !!lagoT;
         if (lagoT) pos.espelho(function (rw, rh) {   // a cena refletida no plano da água (y 0), sem o que fica embaixo dela
           var S = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), Vm = mul(V, S), Vsm = V.slice(); Vsm[12] = Vsm[13] = Vsm[14] = 0; Vsm = mul(Vsm, S);
           // só o pedaço da tela em que o lago aparece
@@ -874,7 +879,7 @@
           gl.depthMask(false); gl.uniform2fv(L.nf, [1e5, 2e5]); ceuL.ue = 1; desenha(ceuL, mul(P, Vsm), t, [t * .002, 0], null, ceuTx); gl.depthMask(true);
           gl.uniform2fv(L.nf, NF); gl.uniform1f(L.uy, 1);
           var PVm = mul(P, Vm); recorte = lagoT;
-          lotes.forEach(function (l) { if (l.a !== 'b' && l.a !== 'add' && !l.refl) desenha(l, PVm, t); });
+          lotes.forEach(function (l) { if (l.a !== 'b' && l.a !== 'add' && !l.refl && !l.miudo) desenha(l, PVm, t); });
           extras.forEach(function (l) { if (!l.miudo) desenha(l, PVm, t); });   // plantinhas do chão não fazem falta no reflexo
           recorte = null; gl.uniform1f(L.uy, 0);
           gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
@@ -906,6 +911,7 @@
       // terreno, água, prédios e objetos
       var blendL = [];
       lotes.forEach(function (l) {
+        if (l.soReflexo) return;
         if (l.a === 'b' || l.a === 'add') { blendL.push(l); return; }
         desenha(l, PV, t, l.queda ? [0, t * l.queda] : (l.agua ? [Math.sin(t * .5) * .03 + t * .02, Math.cos(t * .4) * .03] : null));
       });
@@ -1052,7 +1058,7 @@
     })() : null;
     // ---- pós-processamento (op.pos): a cena vai para um framebuffer com textura de profundidade; um desfoque em 1/4
     // da tela alimenta o glow (só o que é claro) e a profundidade de campo (o longe vai para o desfocado). Com
-    // op.espelho, uma passada espelhada em meia resolução vira o reflexo do lago. Sem a extensão de textura de
+    // op.espelho, uma passada espelhada em 40% da resolução vira o reflexo do lago. Sem a extensão de textura de
     // profundidade, nada disso liga e a cena sai direto na tela ----
     var pos = op.pos ? (function () {
       if (!pB) return null;
@@ -1081,11 +1087,11 @@
       }
       o.ajusta = function (W, H) {
         if (W === o.W && H === o.H) return;
-        libera(); o.W = W; o.H = H; var qw = Math.max(1, W >> 2), qh = Math.max(1, H >> 2), rw = Math.max(1, W >> 1), rh = Math.max(1, H >> 1);
+        libera(); o.W = W; o.H = H; var qw = Math.max(1, W >> 2), qh = Math.max(1, H >> 2), rw = Math.max(1, Math.round(W * .4)), rh = Math.max(1, Math.round(H * .4));
         o.tx.c = tex(W, H); o.tx.z = tex(W, H, true); F.c = fb(o.tx.c, o.tx.z);
         o.tx.a = tex(qw, qh); F.a = fb(o.tx.a); o.tx.b = tex(qw, qh); F.b = fb(o.tx.b);
         if (op.espelho) { o.tx.r = tex(rw, rh); F.r = fb(o.tx.r, null, rw, rh); }
-        o.q = [qw, qh]; o.r = [rw, rh];
+        o.q = [qw, qh]; o.r = [rw, rh]; o.temReflexo = false;
       };
       o.espelho = function (desenhaEspelho) { gl.bindFramebuffer(gl.FRAMEBUFFER, F.r); gl.viewport(0, 0, o.r[0], o.r[1]); desenhaEspelho(o.r[0], o.r[1]); };
       o.alvo = function () { gl.bindFramebuffer(gl.FRAMEBUFFER, F.c); };

@@ -107,15 +107,16 @@
         matchMedia('(prefers-reduced-data: reduce)').matches;
     } catch (e) { return false; }
   })();
-  // ===== AERO: quadros por segundo do cenário (24 a 200; o monitor também limita) =====
-  window.aeroFps = window.aeroLeve ? 30 : 200;
+  // ===== AERO: quadros por segundo do cenário (24 a 200; o monitor também limita). O padrão é 60: acima disso a placa
+  // de vídeo trabalha em dobro sem diferença que se note num cenário calmo =====
+  window.aeroFps = window.aeroLeve ? 30 : 60;
   window.setFpsAero = function (v) {
-    v = Math.round(Number(v)); if (!(v > 0)) v = 200; v = Math.max(10, Math.min(200, v));
+    v = Math.round(Number(v)); if (!(v > 0)) v = 60; v = Math.max(10, Math.min(200, v));
     window.aeroFps = v;
     try { localStorage.setItem('calc-aero-fps', String(v)); } catch (e) {}
     var s = $('fpsSel'); if (s) s.value = String(v);
   };
-  (function () { var v = null; try { v = localStorage.getItem('calc-aero-fps'); } catch (e) {} if (v) window.aeroFps = Math.max(10, Math.min(200, Number(v) || 200));
+  (function () { var v = null; try { v = localStorage.getItem('calc-aero-fps'); } catch (e) {} if (v) window.aeroFps = Math.max(10, Math.min(200, Number(v) || 60));
     document.addEventListener('DOMContentLoaded', function () { var s = $('fpsSel'); if (s) s.value = String(window.aeroFps); }); })();
   // ===== AERO: quantidade de cada elemento (0 menos, 1 normal, 2 mais, 3 muito mais) =====
   // window.aeroQtd é lido pelo cenário (23b), que cria ou esconde os extras na hora, ao receber o evento 'aeroqtd'.

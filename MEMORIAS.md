@@ -108,8 +108,8 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
 - **Resort 3D** (`feature/tema-resort`, `22e-resort-cena.js`): resort autoral "Maresia" gerado por código — ilhas,
   lagoa, hotel em degraus, piscina, farol, cabanas, golfinhos, gaivotas, barco, bandeiras. Nenhum arquivo externo.
 - **Frutiger Aero 3D** (`feature/tema-aero-3d`, `22f-aero-cena.js`): morros, lago transparente com reflexo e peixes,
-  bolhas, aurora, turbinas eólicas, árvores brasileiras (sem pinheiros), rio, cachoeira, domo, mirante, ponte, cidade
-  de vidro no horizonte, globo de vidro, cristais, flores e folhas com orvalho. Texturas pintadas pixel a pixel com
+  bolhas, aurora, turbinas eólicas, árvores brasileiras (sem pinheiros), rio, cachoeira, domo, ponte, cidade
+  de vidro no horizonte, globo de vidro, flores e folhas com orvalho. Texturas pintadas pixel a pixel com
   ruído fractal ladrilhável. A câmera desvia do relevo e da água.
   Paleta do Aero 3D: verde, azul-céu e branco mandam; cor quente só em pequenos pontos. Brilho sai da própria
   superfície do objeto, nunca de um disco ou bolha colado por cima.
