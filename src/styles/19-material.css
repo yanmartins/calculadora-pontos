@@ -52,34 +52,30 @@
     &[data-pagina="hoje"] .clock { position: relative; }
     & #todayLabel { display: none; }   /* a data já está no título */
 
-    /* ---- Registro: linha do dia, com as batidas embaixo ---- */
-    & .dia-linha { display: block; padding: 34px 58px 0; }
-    & .dl-barra { position: relative; height: 20px; border-radius: 10px; background: var(--input-bg); }
-    & .dl-seg { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 6px; border: solid var(--surface); border-width: 0 2px; background-clip: padding-box; transition: left .6s var(--ease), width .6s var(--ease); }
-    & .dl-seg:first-child { border-radius: 10px 6px 6px 10px; border-left: 0; }
-    & .dl-seg.trab { background-color: var(--accent); }
-    & .dl-seg.pausa { background-color: var(--orange); top: 5px; bottom: 5px; }
-    & .dl-seg.falta { background-color: color-mix(in srgb, var(--accent) 34%, var(--input-bg)); }
-    & .dl-meta { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
-    & .dl-meta[data-color="green"] { border-color: var(--green); } & .dl-meta[data-color="red"] { border-color: var(--red); }
-    & .dl-meta[data-color="purple"] { border-color: var(--purple); } & .dl-meta[data-color="blue"] { border-color: var(--blue); }
-    & .dl-meta.ok { background: var(--green); border-color: var(--surface); }
-    & .dl-agora { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 3px var(--surface); transition: left .6s var(--ease); }
-    & .dl-agora em { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: .75rem; font-weight: 700; color: var(--text); }
-    & .punch-row { display: block; position: relative; height: 84px; margin-top: 12px; }
-    & .punch-row .punch-slot { position: absolute; top: 0; left: var(--x, 0); width: 116px; height: 78px; padding: 12px 4px 8px; border-radius: 24px; transition: left .6s var(--ease), background .3s, border-radius .4s var(--mola); }
-    & .punch-row .punch-slot.next { border-radius: 39px; }
-    & .punch-row .punch-slot:hover { transform: none; border-radius: 16px; }
+    /* ---- Registro: batidas alinhadas numa fileira; embaixo, uma linha fina com trabalho e intervalo ---- */
+    & #secRegistro .card-body { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 24px; }
+    & .punch-row { order: 1; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 10px; margin: 0; }
+    & .punch-add { order: 2; grid-column: 1 / -1; }
+    & .dia-linha { order: 3; display: block; padding: 0 4px; }
+    & .punch-actions { order: 4; margin-top: 8px; }
+    & .dl-barra { position: relative; height: 6px; border-radius: 3px; background: var(--input-bg); overflow: hidden; margin-top: 8px; }
+    & .dl-seg { position: absolute; top: 0; bottom: 0; min-width: 3px; transition: left .6s var(--ease), width .6s var(--ease); }
+    & .dl-seg.trab { background: var(--accent); }
+    & .dl-seg.pausa { background: var(--orange); }
+    & .punch-row .punch-slot { padding: 14px 8px 12px; border-radius: 20px; background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 13%, transparent); }
+    & .punch-row .punch-slot.next { background: var(--accent-soft); box-shadow: none; }
+    & .punch-row .punch-slot:hover { transform: none; background: var(--raised); }
+    & .punch-row .punch-slot.next:hover { background: var(--accent-soft); }
     & .punch-slot .ms { display: none; }
     & .punch-slot input { font-size: 1.6rem; }
     & .punch-slot.next input { color: var(--on-accent-c); }
     & .punch-lbl { font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
-    & .punch-row.dl-solta { display: flex; flex-wrap: wrap; gap: 8px; height: auto; & .punch-slot { position: relative; left: auto; } }
 
     /* ---- Panorama: anel grande ---- */
     & .dash-hero { grid-template-columns: min(276px, 46%) 1fr; gap: 24px; align-items: stretch; }
     & .day-ring { width: 100%; align-self: center; }
-    & .day-ring-val { font-size: 3.6rem; letter-spacing: -.02em; }
+    & .day-ring { container-type: inline-size; }
+    & .day-ring-val { font-size: min(3.6rem, calc(var(--dm, 72) * .315cqw)); letter-spacing: -.02em; }
     & .day-ring-lbl { font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; max-width: 130px; margin-top: 6px; }
     & .dash-hero .dash-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 14px 18px; text-align: left; border-radius: 28px; }
     & .dash-hero .t-lunch { border-radius: 28px 64px 28px 28px; }

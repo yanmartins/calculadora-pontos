@@ -49,35 +49,28 @@
       & .timer { grid-row: 2 / 5; grid-column: 2; z-index: 1; justify-self: center; align-self: center; margin-top: 46px; width: 150px; min-height: 0; text-align: center; font-size: .75rem; font-weight: 700; line-height: 1.3; }
     }
 
-    /* ---- Registro: linha do dia em gel ---- */
+    /* ---- Registro: batidas em gel numa fileira; embaixo, uma linha fina com trabalho e intervalo ---- */
     & #todayLabel { display: none; }
-    & .dia-linha { display: block; padding: 32px 68px 0; }
-    & .dl-barra { position: relative; height: 22px; border-radius: 11px; border: 1px solid rgba(255,255,255,.85); background: linear-gradient(180deg, oklch(0.5 0.07 240 / .32), rgba(255,255,255,.4)); box-shadow: inset 0 2px 4px oklch(0.3 0.1 250 / .3), 0 1px 0 rgba(255,255,255,.7); }
-    & .dl-seg { position: absolute; top: 1px; bottom: 1px; min-width: 4px; border-radius: 7px; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.3); transition: left .6s var(--ease), width .6s var(--ease); }
+    & #secRegistro .card-body { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 24px; }
+    & .punch-row { order: 1; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 10px; margin: 0; }
+    & .punch-add { order: 2; grid-column: 1 / -1; }
+    & .dia-linha { order: 3; display: block; padding: 0 4px; }
+    & .punch-actions { order: 4; margin-top: 8px; }
+    & .dl-barra { position: relative; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 8px; background: oklch(0.45 0.07 240 / .22); box-shadow: inset 0 1px 2px oklch(0.3 0.1 250 / .3), 0 1px 0 rgba(255,255,255,.6); }
+    & .dl-seg { position: absolute; top: 0; bottom: 0; min-width: 3px; transition: left .6s var(--ease), width .6s var(--ease); }
     & .dl-seg.trab { background: var(--gel); }
-    & .dl-seg.pausa { top: 4px; bottom: 4px; background: linear-gradient(180deg, #ffe2a6 0%, #ffb43c 48%, #f39200 50%, #ffb84a 100%); }
-    & .dl-seg.falta { background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, oklch(0.82 calc(0.1 * var(--aeroc-c)) var(--aeroc-h) / .85) 50%, oklch(0.78 calc(0.12 * var(--aeroc-c)) var(--aeroc-h) / .85)); }
-    & .dl-meta { --m: oklch(0.55 calc(0.15 * var(--aeroc-c)) var(--aeroc-h)); position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 1px solid #fff;
-      background: radial-gradient(60% 40% at 50% 22%, rgba(255,255,255,.95), rgba(255,255,255,0)), var(--m); box-shadow: 0 1px 4px oklch(0.25 0.1 250 / .6); }
-    & .dl-meta[data-color="green"] { --m: #4fae2c; } & .dl-meta[data-color="red"] { --m: #d8372c; } & .dl-meta[data-color="purple"] { --m: #8653d6; }
-    & .dl-meta[data-color="amber"] { --m: #f39200; } & .dl-meta.ok { --m: #4fae2c; }
-    & .dl-agora { position: absolute; top: -8px; bottom: -8px; width: 5px; margin-left: -2.5px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px var(--gel-aro), 0 1px 5px oklch(0.25 0.1 250 / .6); transition: left .6s var(--ease); }
-    & .dl-agora em { position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: .78rem; font-weight: 700; color: var(--tinta); text-shadow: 0 1px 0 rgba(255,255,255,.7); }
-    &[data-modo="escuro"] .dl-agora em { color: #fff; text-shadow: 0 1px 2px rgba(0,8,24,.8); }
-    & .punch-row { display: block; position: relative; height: 76px; margin-top: 14px; }
-    & .punch-row .punch-slot { position: absolute; top: 0; left: var(--x, 0); width: 136px; height: 70px; transition: left .6s var(--ease), filter .2s; }
+    & .dl-seg.pausa { background: linear-gradient(180deg, #ffe2a6 0%, #ffb43c 48%, #f39200 50%, #ffb84a 100%); }
     & .punch-row .punch-slot:hover { transform: none; filter: brightness(1.05); }
-    & .punch-slot .ms { width: 24px; height: 24px; font-size: 24px; }
-    & .punch-slot { column-gap: 5px; }
+    & .punch-slot .ms { width: 26px; height: 26px; font-size: 26px; }
     & .punch-slot input { font-size: 1.4rem; }
     & .punch-lbl { font-size: .78rem; letter-spacing: 0; text-transform: none; }
-    & .punch-row.dl-solta { display: flex; flex-wrap: wrap; gap: 8px; height: auto; & .punch-slot { position: relative; left: auto; } }
 
     /* ---- Panorama: esfera grande ---- */
     & .dash-hero { grid-template-columns: min(276px, 46%) 1fr; gap: 24px; align-items: stretch; }
     & .day-ring { width: 100%; align-self: center; }
     & .rr { filter: url(#aeroGel); }   /* só o gel: com a sombra encadeada, no anel grande sobravam restos na tela */
-    & .day-ring .day-ring-val { font-size: 3.2rem; }
+    & .day-ring { container-type: inline-size; }
+    & .day-ring .day-ring-val { font-size: min(3.2rem, calc(var(--dm, 72) * .315cqw)); }
     & .day-ring .day-ring-lbl { font-size: .95rem; letter-spacing: 0; text-transform: none; max-width: 130px; margin-top: 6px; }
     & .dash-hero .dash-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; }
     & .dash-hero .dash-tile-val { font-size: 2.2rem; }

@@ -253,6 +253,7 @@
     var R=(rr.length?rr[rr.length-1]+sw/2:r0+sw0/2)+1, k=49/R;
 
     if(esf) esferaSet((r0-sw0/2-1.2)*k, chClamp(worked/j,0,1));
+    $('dayRing').style.setProperty('--dm',chN((r0-sw0/2)*k*2));   // diâmetro livre no miolo, em % (o número se ajusta a ele)
     // elementos criados uma vez e reaproveitados por chave: as mudanças de traço passam pela transição do CSS
     if(!host.__g){
       host.innerHTML='<svg class="rr" viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(-90)"></g></svg>';
