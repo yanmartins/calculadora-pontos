@@ -108,8 +108,12 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
 - **Resort 3D** (`feature/tema-resort`, `22e-resort-cena.js`): resort autoral "Maresia" gerado por código — ilhas,
   lagoa, hotel em degraus, piscina, farol, cabanas, golfinhos, gaivotas, barco, bandeiras. Nenhum arquivo externo.
 - **Frutiger Aero 3D** (`feature/tema-aero-3d`, `22f-aero-cena.js`): morros, lago transparente com reflexo e peixes,
-  bolhas, aurora, turbinas eólicas, árvores de seis formas, globo de vidro, cromo, cristais, grama em macro com
-  orvalho. Texturas pintadas pixel a pixel com ruído fractal ladrilhável.
+  bolhas, aurora, turbinas eólicas, árvores brasileiras (sem pinheiros), rio, cachoeira, domo, mirante, ponte, cidade
+  de vidro no horizonte, globo de vidro, cristais, flores e folhas com orvalho. Texturas pintadas pixel a pixel com
+  ruído fractal ladrilhável. A câmera desvia do relevo e da água.
+- Carregamento dos temas 3D: `praiaPrepara` pede os shaders (compilam em segundo plano) e `praiaCena` monta o mapa
+  depois que o app já apareceu. Não consultar o WebGL depois de enviar o mapa (trava a página). Com um tema 3D ativo, o
+  cenário do Aero clássico não abre WebGL nem pinta o gramado. Erros da cena saem no console como `[praia]`.
 - **Praia 3D** (`feature/tema-praia`): **só local**. Usa um modelo de jogo em `local-assets/`, que fica **fora do git**
   (excluído em `.git/info/exclude`) e nunca deve ser publicado. Não versionar nem distribuir esses assets.
 - Diretriz dos cenários: tudo gerado por código, poucos polígonos, texturas pequenas pintadas em canvas, estética de

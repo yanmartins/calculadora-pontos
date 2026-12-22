@@ -19,7 +19,7 @@
       },
       // Frutiger Aero (22f-aero-cena.js): alturas relativas ao relevo; o "anel" é um orbe de vidro
       aero3d: {
-        gerar: gerarAero, orbe: orbeAero, relativo: true, fov: 62,
+        gerar: gerarAero, orbe: orbeAero, relativo: true, fov: 62, nivelAgua: 0,
         pos: true, espelho: true, raios: true, arcoIris: true, ceuFofo: true, dof: [320, 1700, .42], bloom: .9,
         ceuDia: ['#0a45c0', '#2384ea', '#a8e2ff', '#ffffff'],
         ceuNoite: ['#020c22', '#05304e', '#0b5e6e', '#25587a', [.03, .11, .16], [.3, .44, .58]],   // noite azul-petróleo do Aero
@@ -33,7 +33,7 @@
         anel: [48, 9, -85], aneisAte: [-10, 14, -170]
       }
     };
-    var cv = null, cena = null, raf = 0, ult = 0, tipo = null;
+    var cv = null, cena = null, raf = 0, ult = 0, tipo = null, prep = null, vez = 0, abaPedida = null;
     function ativo() { return !!CENAS[html.getAttribute('data-cena')]; }
     function tomadasAtuais() { return (CENAS[tipo] || {}).tomadas || {}; }
     function tamanho() {
@@ -47,19 +47,50 @@
       if (ms - ult < 1000 / (window.aeroFps || 60) - 1) return;
       ult = ms; cena.quadro(ms);
     }
+    // Carregamento sem segurar o app: 1) deixa a página pintar; 2) pede os shaders, que compilam em segundo plano; 3) com
+    // eles prontos e a página à toa, monta o mapa e desenha; 4) o cenário surge por cima do céu provisório
+    function depoisDePintar(fn) { if (document.hidden) setTimeout(fn, 0); else requestAnimationFrame(function () { setTimeout(fn, 0); }); }
+    // espera o app aparecer de verdade na tela (não só ser desenhado): antes disso a placa está ocupada com ele
+    function depoisDeAparecer(fn) {
+      var foi = false, ja = function () { if (!foi) { foi = true; depoisDePintar(fn); } };
+      if (document.hidden || !window.PerformanceObserver || performance.getEntriesByName('first-contentful-paint').length) return ja();
+      try { new PerformanceObserver(function (l, o) { if (l.getEntriesByName('first-contentful-paint').length) { o.disconnect(); ja(); } }).observe({ type: 'paint', buffered: true }); } catch (e) { return ja(); }
+      setTimeout(ja, 1500);
+    }
+    function aToa(fn) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 600 }); else setTimeout(fn, 50); }
+    function carrega(minha) {
+      var meu = cv;
+      function etapa(fn) { return function () { if (minha !== vez) return; try { fn(); } catch (e) { cena = null; console.warn('[praia]', e); } }; }
+      var espera = etapa(function () {
+        if (!prep.pronto()) { setTimeout(espera, 30); return; }
+        aToa(monta);
+      });
+      var monta = etapa(function () {
+        cena = praiaCena(meu, './local-assets/', CENAS[tipo], prep); aplicaModoCor();
+        if (abaPedida && tomadasAtuais()[abaPedida]) cena.tomada(abaPedida);
+        abaPedida = null; cena.quadro(performance.now());
+        cena.carregou.then(function () { if (minha === vez && !raf && ativo()) cena.quadro(performance.now()); });
+        depoisDePintar(function () { meu.classList.add('pronto'); });
+        sync();
+      });
+      depoisDeAparecer(etapa(function () {
+        prep = praiaPrepara(meu, CENAS[tipo]); if (!prep) return;
+        espera();
+      }));
+    }
     function sync() {
       var on = ativo(), quer = html.getAttribute('data-cena');
       if (cv && on && quer !== tipo) {   // trocou de cenário: descarta o anterior e libera o contexto WebGL
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        try { var ext = cena && cena.gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); } catch (e) {}
-        cv.remove(); cv = null; cena = null;
+        vez++;   // cancela um carregamento em andamento
+        try { var ext = prep && prep.gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); } catch (e) {}
+        cv.remove(); cv = null; cena = null; prep = null;
       }
       if (on && !cv) {
         tipo = quer;
         cv = document.createElement('canvas'); cv.className = 'praia-cv'; cv.setAttribute('aria-hidden', 'true');
         document.body.insertBefore(cv, document.body.firstChild); tamanho();
-        try { cena = praiaCena(cv, './local-assets/', CENAS[tipo]); } catch (e) { cena = null; console.warn('[praia]', e); }
-        if (cena) { aplicaModoCor(); cena.carregou.then(function () { if (!raf && ativo()) cena.quadro(performance.now()); }); }
+        carrega(++vez);
       }
       if (cv) cv.hidden = !on;
       var anima = on && cena && !document.hidden && !reduz.matches;
@@ -69,30 +100,19 @@
     }
     // aba atual: a câmera desliza para o enquadramento dela (conta e preferências ficam no último)
     var trocaAba = window.switchPage;
-    if (trocaAba) window.switchPage = function (p) { trocaAba.apply(this, arguments); if (cena && tomadasAtuais()[p]) cena.tomada(p); };
+    if (trocaAba) window.switchPage = function (p) { trocaAba.apply(this, arguments); if (!cena) abaPedida = p; else if (tomadasAtuais()[p]) cena.tomada(p); };
     // parallax: a câmera acompanha um pouco o mouse
     window.addEventListener('pointermove', function (e) { if (cena && ativo()) cena.mouse(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true });
-    // o anel reage ao app: batida nova (gira, pula e toca um "plim"), jornada completa (festa maior) e banco de horas
+    // o anel reage ao app: batida nova (gira e pula, sem som), jornada completa (festa maior) e banco de horas
     // positivo (um anel a mais por hora, até 10). Conferido a cada 1,5 s enquanto o tema está ativo
-    var nBat = -1, celebrado = null, actx = null;
-    function plim(grande) {
-      try {
-        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-        var t0 = actx.currentTime, notas = grande ? [1318.5, 1760, 2093] : [1318.5, 1975.5];
-        notas.forEach(function (f, i) {
-          var o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
-          g.gain.setValueAtTime(0, t0 + i * .07); g.gain.linearRampToValueAtTime(.12, t0 + i * .07 + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + i * .07 + .35);
-          o.connect(g); g.connect(actx.destination); o.start(t0 + i * .07); o.stop(t0 + i * .07 + .4);
-        });
-      } catch (e) {}
-    }
+    var nBat = -1, celebrado = null;
     setInterval(function () {
       if (!cena || !ativo()) return;
       var n = Array.prototype.filter.call(document.querySelectorAll('#punchRow input'), function (i) { return i.value; }).length;
-      if (nBat >= 0 && n > nBat) { cena.evento('batida'); plim(false); }
+      if (nBat >= 0 && n > nBat) { cena.evento('batida'); }
       nBat = n;
-      var c = null; try { c = localStorage.getItem('calc-celebrated'); } catch (e) {}
-      if (celebrado !== null && c !== celebrado) { cena.evento('jornada'); plim(true); }
+      var c = ''; try { c = localStorage.getItem('calc-celebrated') || ''; } catch (e) {}   // sem comemoração ainda: null vira '' (senão 'mudava' a cada conferência e o orbe pulava sem parar)
+      if (celebrado !== null && c !== celebrado) { cena.evento('jornada'); }
       celebrado = c || '';
       var sv = document.getElementById('saldoIcarus'), m = sv && /^\s*([+-])?\s*(\d+):(\d{2})/.exec(sv.value);
       cena.saldo(m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0);

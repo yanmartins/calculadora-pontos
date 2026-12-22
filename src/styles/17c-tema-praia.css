@@ -1,5 +1,56 @@
   /* ===== TEMA PRAIA: cenário 3D no fundo (22d-tema-praia.js); cards com o vidro do Aero clássico ===== */
-  .praia-cv { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; display: block; }
+  .praia-cv { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; display: block; opacity: 0; transition: opacity .7s ease-out; }
+  .praia-cv.pronto { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .praia-cv { transition: none; } }
+  html.mov-reduzido .praia-cv { transition: none; }
   .praia-cv[hidden] { display: none; }
   html[data-cena] .aeroc-cena { display: none !important; }
   html[data-cena] body { background: #8fc6f5; }
+  /* céu provisório enquanto o cenário carrega (mesmas cores do céu do Aero 3D) */
+  html[data-cena="aero3d"] body { background: linear-gradient(180deg, #0a45c0 0, #2384ea 38%, #a8e2ff 78%, #fff 100%) fixed; }
+  html[data-cena="aero3d"][data-modo="escuro"] body { background: linear-gradient(180deg, #020c22 0, #05304e 55%, #0b5e6e 100%) fixed; }
+
+  /* ===== Aero 3D: vidro bem mais translúcido. O cenário é a estrela e os cards são lâminas de vidro claras por cima.
+     Mesmo desenho do Aero (aro claro no topo, brilho por dentro, sombra embaixo), com bem menos branco: o corpo
+     cai de 30% para 10% no máximo da barra "Transparência" (que continua mandando: no mínimo, fica opaco),
+     e o brilho de dentro e a mancha clara da base ficam mais fracos. Letras com halo branco para ler sobre a grama. ===== */
+  html:root[data-cena="aero3d"][data-aero="classico"] .card:not(.page-back-bar) {
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.35), rgba(255,255,255,0)) calc(var(--mx, -999px) - 190px) calc(var(--my, -999px) - 190px) / 380px 380px no-repeat,
+      linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.08) 46px, rgba(255,255,255,0) 47px) 0 0 / 100% 120px no-repeat,
+      radial-gradient(70% 60% at 70% 92%, rgba(255,255,255,.14), rgba(255,255,255,0) 70%),
+      oklch(0.95 0.03 var(--gh) / calc(.1 + (1 - var(--aeroc-vidro, 1)) * .82)) !important;
+    border: 1px solid rgba(255,255,255,.7) !important;
+    box-shadow:
+      0 10px 22px oklch(0.3 0.1 var(--gh) / .16),
+      inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 10px 18px rgba(255,255,255,.2),
+      inset 0 -8px 14px oklch(0.3 0.1 var(--gh) / .08),
+      inset 0 -2px 0 rgba(255,255,255,.35) !important;
+  }
+  html:root[data-cena="aero3d"][data-aero="classico"] :is(.dash-tile, .cal-stat, .punch-slot) {
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.4), rgba(255,255,255,0)) calc(var(--mx, -999px) - 100px) calc(var(--my, -999px) - 100px) / 200px 200px no-repeat,
+      linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.12) 49%, rgba(255,255,255,0) 50%),
+      oklch(0.96 0.025 var(--gh) / calc(.12 + (1 - var(--aeroc-vidro, 1)) * .8)) !important;
+    border: 1px solid rgba(255,255,255,.6) !important;
+    box-shadow:
+      0 4px 9px oklch(0.3 0.1 var(--gh) / .14),
+      inset 0 1px 0 rgba(255,255,255,.9),
+      inset 0 6px 9px rgba(255,255,255,.22),
+      inset 0 -4px 8px oklch(0.3 0.1 var(--gh) / .07) !important;
+  }
+  html:root[data-cena="aero3d"][data-aero="classico"] .hdr-bubble {
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,.1) 49%, rgba(255,255,255,0) 50%),
+      oklch(0.95 0.03 var(--gh) / calc(.1 + (1 - var(--aeroc-vidro, 1)) * .75)) !important;
+  }
+  html:root[data-cena="aero3d"][data-aero="classico"] .card :is(h2, h3, .card-title, .card-sub, .ps-time, .ps-label, .dt-val, .dt-lbl, .config-label, .config-hint, .tl-time, .tl-name, .tl-dur) {
+    text-shadow: 0 0 2px rgba(255,255,255,.9), 0 0 8px rgba(255,255,255,.75);
+  }
+  html:root[data-cena="aero3d"][data-aero="classico"] .bottom-nav {
+    background: linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.14) 49%, oklch(0.956 0.025 var(--aeroc-h, 240) / calc(.12 + (1 - var(--aeroc-vidro, 1)) * .7)) 50%);
+    -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4);
+  }
+  /* textos secundários (cinza-claro no Aero) escurecem um pouco: com o vidro mais fino, a grama aparece atrás deles */
+  html:root[data-cena="aero3d"][data-aero="classico"] .card :is(.card-sub, .config-hint, .tl-name, .tl-dur, .dt-lbl, .ps-label) { color: oklch(0.36 0.07 var(--aeroc-h, 240)); }

@@ -1003,8 +1003,12 @@
       horizonte.forEach(function (n, i) { n.ativa = i < q; if (n.e) n.e.style.display = n.ativa ? '' : 'none'; });
     }
     ajustaHorizonte();
-    pintaGramado(function (url) { colinas.style.backgroundImage = 'url("' + url + '")'; },
-      function (mapas) { mapas.forEach(function (u, i) { luzes[i].l.style.webkitMaskImage = luzes[i].l.style.maskImage = 'url("' + u + '")'; }); });
+    function quandoClassico(fn) {   // já, ou assim que o tema 3D sair da frente
+      if (!html.getAttribute('data-cena')) return fn();
+      new MutationObserver(function (l, o) { if (!html.getAttribute('data-cena')) { o.disconnect(); fn(); } }).observe(html, { attributes: true, attributeFilter: ['data-cena'] });
+    }
+    quandoClassico(function () { pintaGramado(function (url) { colinas.style.backgroundImage = 'url("' + url + '")'; },
+      function (mapas) { mapas.forEach(function (u, i) { luzes[i].l.style.webkitMaskImage = luzes[i].l.style.maskImage = 'url("' + u + '")'; }); }); });
     var golf;   // golfinhos: criados no primeiro quadro (o WebGL só nasce com o tema em uso); null = sem WebGL
     var brisaX = 0;
     // faixa de luz inclinada (a onda de vento atravessa a encosta na diagonal)
@@ -1369,7 +1373,7 @@
       lx += (tx - lx) * Math.min(1, dt * 3); ly += (ty - ly) * Math.min(1, dt * 3);
       var sx = W * .12 + (lx - W / 2) * -.015, sy = H * .04 + (ly - H / 2) * -.015;
       tr(sol, sx, sy);
-      if (golf === undefined) golf = golfinhosAero(cena, colinas, MORROS.map(function (m) { return m[0]; }), [0, 1, 2], luzes[luzes.length - 1].s.nextSibling) || null;
+      if (golf === undefined && !html.getAttribute('data-cena')) golf = golfinhosAero(cena, colinas, MORROS.map(function (m) { return m[0]; }), [0, 1, 2], luzes[luzes.length - 1].s.nextSibling) || null;
       if (golf && !sem.golfinhos && !sem.morros) golf.passo(dt, W, H, sx, sy, 1, Math.min(1.5, window.devicePixelRatio || 1));
       if (!sem.sol) flares.forEach(function (f) { tr(f.e, sx + (lx - sx) * f.k - f.m, sy + (ly - sy) * f.k - f.m); });
       // aurora: ondula devagar (desloca, sobe/desce e estica)

@@ -5,7 +5,10 @@
   // céu que acompanha a hora do dia (amanhecer, dia, pôr do sol, noite), sol/lua com reflexo na água e brilho de
   // lente, objetos animados (gaivotas, golfinhos, barco, bandeiras), luzes à noite, câmera com parallax do mouse
   // e um enquadramento por aba, e o anel que reage às batidas.
-  function praiaCena(cv, base, op) {
+  // Primeira parte: abre o WebGL e só PEDE a compilação dos shaders, sem perguntar o resultado (perguntar trava a página
+  // até acabar). O navegador compila em outra thread; pronto() avisa quando dá para usar. Sem a extensão, pronto() é
+  // sempre verdadeiro e a espera acontece em confere(), já com o app na tela
+  function praiaPrepara(cv, op) {
     op = op || {};
     var gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: !!op.preserve });
     if (!gl) return null;
@@ -19,15 +22,55 @@
     var fs = 'precision mediump float;uniform sampler2D s,s2;uniform float ut,ua,ue,uy,ur;uniform vec3 nc,ul,ucam,usol;uniform vec2 nf,ures;uniform vec4 uk;varying vec2 vt;varying vec3 vc,vw;varying float vd,vy;' +
       'void main(){if(uy>.5&&vy<-.3)discard;vec4 k=ut>.5?texture2D(s,vt):vec4(1.);k*=uk;k.rgb*=vc*mix(ul,vec3(1.),ue);if(k.a<ua)discard;' +
       // lago: reflexo com Fresnel (mais espelho olhando rente, mais transparente de cima) e brilho do sol na superfície
-      'if(ur>.5){vec2 rp=vec2(sin(vt.y*37.+vt.x*9.),cos(vt.x*31.+vt.y*5.));vec2 sc=gl_FragCoord.xy/ures+rp*.004;vec3 V=normalize(ucam-vw);' +
+      'if(ur>.5){vec2 rp=vec2(sin(vt.y*37.+vt.x*9.),cos(vt.x*31.+vt.y*5.));vec3 V=normalize(ucam-vw);rp*=smoothstep(5.,22.,7000.*max(V.y,0.)/max(vd,1.));vec2 sc=gl_FragCoord.xy/ures+rp*.004;' +
       'float fr=.18+.8*pow(1.-max(V.y,0.),3.);k.rgb=mix(k.rgb,texture2D(s2,sc).rgb*ul,fr);k.a=max(k.a,.55+fr*.45);' +
-      'vec3 N=normalize(vec3(rp.x*.06,1.,rp.y*.06));float sp=pow(max(dot(reflect(-V,N),usol),0.),180.);k.rgb+=vec3(1.,.97,.88)*sp*1.6;}' +
+      'vec2 rl=vec2(sin(vt.y*9.+vt.x*3.),cos(vt.x*8.-vt.y*4.));vec3 N=normalize(vec3(rp.x*.06+rl.x*.025,1.,rp.y*.06+rl.y*.025));float sp=pow(max(dot(reflect(-V,N),usol),0.),180.);k.rgb+=vec3(1.,.97,.88)*sp*.9;}' +
       'float f=clamp((vd-nf.x)/(nf.y-nf.x),0.,1.);gl_FragColor=vec4(mix(k.rgb,nc,f*f*(1.-ue*.6)),k.a);}';
-    function sh(tp, src) { var s = gl.createShader(tp); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
-    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+    var ext = gl.getExtension('KHR_parallel_shader_compile'), pedidos = [];
+    function sh(tp, src) { var s = gl.createShader(tp); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+    function pede(v, f) { var p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); pedidos.push({ p: p, s: [a, b] }); return p; }
+    var o = { gl: gl, pr: pede(vs, fs) };
+    if (op.pos && gl.getExtension('WEBGL_depth_texture')) {
+      var vq = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+      var fB = 'precision mediump float;uniform sampler2D s;uniform vec2 d;varying vec2 v;void main(){vec4 c=texture2D(s,v)*.227;' +
+        'c+=(texture2D(s,v+d*1.38)+texture2D(s,v-d*1.38))*.316;c+=(texture2D(s,v+d*3.23)+texture2D(s,v-d*3.23))*.07;gl_FragColor=c;}';
+      // FXAA simplificado: a cena no framebuffer não tem o antisserrilhado do navegador, então suaviza as bordas aqui
+      var fC = 'precision mediump float;uniform sampler2D s,z,b;uniform vec4 k;uniform vec2 nf,px;varying vec2 v;' +
+        'float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}' +
+        'vec3 fxaa(){vec3 cM=texture2D(s,v).rgb,cNW=texture2D(s,v+vec2(-1.,-1.)*px).rgb,cNE=texture2D(s,v+vec2(1.,-1.)*px).rgb,cSW=texture2D(s,v+vec2(-1.,1.)*px).rgb,cSE=texture2D(s,v+vec2(1.,1.)*px).rgb;' +
+        'float lM=lu(cM),lNW=lu(cNW),lNE=lu(cNE),lSW=lu(cSW),lSE=lu(cSE),mn=min(lM,min(min(lNW,lNE),min(lSW,lSE))),mx=max(lM,max(max(lNW,lNE),max(lSW,lSE)));' +
+        'if(mx-mn<max(.04,mx*.12))return cM;vec2 d=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));float r=max((lNW+lNE+lSW+lSE)*.03,.008);' +
+        'd=clamp(d/(min(abs(d.x),abs(d.y))+r),-8.,8.)*px;vec3 a=.5*(texture2D(s,v-d*.17).rgb+texture2D(s,v+d*.17).rgb),b2=a*.5+.25*(texture2D(s,v-d*.5).rgb+texture2D(s,v+d*.5).rgb);' +
+        'float lb=lu(b2);return(lb<mn||lb>mx)?a:b2;}' +
+        'void main(){vec3 c=fxaa(),bl=texture2D(b,v).rgb;' +
+        'float d=texture2D(z,v).r*2.-1.,li=2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));c=mix(c,bl,smoothstep(k.x,k.y,li)*k.z);' +
+        'c+=max(bl-vec3(.72),0.)*k.w;gl_FragColor=vec4(c,1.);}';
+      o.pB = pede(vq, fB); o.pC = pede(vq, fC);
+    }
+    o.pronto = function () { return !ext || pedidos.every(function (q) { return gl.getProgramParameter(q.p, ext.COMPLETION_STATUS_KHR); }); };
+    o.confere = function () {
+      pedidos.forEach(function (q) {
+        if (!gl.getProgramParameter(q.p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(q.p) || q.s.map(function (s) { return gl.getShaderInfoLog(s); }).join(' '));
+      });
+    };
+    return o;
+  }
+  // Segunda parte, com os shaders prontos: monta o cenário. As consultas aos programas ficam todas aqui no começo:
+  // depois de enviar o mapa para a placa, qualquer pergunta a ela esperaria a fila inteira e travaria a página
+  function praiaCena(cv, base, op, prep) {
+    op = op || {}; prep = prep || praiaPrepara(cv, op);
+    if (!prep) return null;
+    var gl = prep.gl, pr = prep.pr, pB = prep.pB, pC = prep.pC;
+    prep.confere(); gl.useProgram(pr);
     var L = {}; ['p', 't', 'c'].forEach(function (k) { L[k] = gl.getAttribLocation(pr, k); });
     ['m', 'uo', 'uw', 's', 's2', 'ut', 'ua', 'ue', 'uy', 'ur', 'nc', 'ul', 'ucam', 'usol', 'nf', 'ures', 'uk'].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
-    gl.enable(gl.DEPTH_TEST); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.uniform1i(L.s2, 1);
+    gl.uniform1i(L.s2, 1);
+    var lB = null, lC = null;
+    if (pB) {
+      lB = { p: gl.getAttribLocation(pB, 'p'), s: gl.getUniformLocation(pB, 's'), d: gl.getUniformLocation(pB, 'd') };
+      lC = { p: gl.getAttribLocation(pC, 'p'), s: gl.getUniformLocation(pC, 's'), z: gl.getUniformLocation(pC, 'z'), b: gl.getUniformLocation(pC, 'b'), k: gl.getUniformLocation(pC, 'k'), nf: gl.getUniformLocation(pC, 'nf'), px: gl.getUniformLocation(pC, 'px') };
+    }
+    gl.enable(gl.DEPTH_TEST); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
     // ---- matemática mínima (colunas, como o GL) ----
     function mul(a, b) { var o = new Float32Array(16); for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
@@ -89,7 +132,7 @@
     }
     function rnd(seed) { return function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }; }
     function texCanvas(w, h, pinta, repete) {
-      var c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d'), w, h);
+      var c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d', { willReadFrequently: true }), w, h);
       var tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
       var wr = repete ? gl.REPEAT : gl.CLAMP_TO_EDGE;   // repete 'x': ladrilha só na horizontal
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repete === 'x' ? gl.CLAMP_TO_EDGE : wr);
@@ -207,7 +250,14 @@
       sombra(x, y, z - 2 * cs, 9);
     }
     var sombras = [];
-    function sombra(x, y, z, r) { var a = [], c = [1, 1, 1]; [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { push(a, [x + q[0] * r, y + .35, z + q[1] * r * .8], [(q[0] + 1) / 2, (q[1] + 1) / 2], c); }); sombras.push(a); }
+    function sombra(x, y, z, r) {
+      var a = [], c = [1, 1, 1];
+      if (op.chaoSombra) {   // retalho 6x6 colado no chão (a sombra plana era cortada pelo morro)
+        var N = 6, pt = function (i, j) { var u = i / N, v = j / N, px = x + (u * 2 - 1) * r, pz = z + (v * 2 - 1) * r * .8; return [[px, op.chaoSombra(px, pz) + .3, pz], [u, v]]; };
+        for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j), pt(i + 1, j + 1), pt(i, j + 1)].forEach(function (q) { push(a, q[0], q[1], c); });
+        sombras.push(a); return;
+      }
+      [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { push(a, [x + q[0] * r, y + .35, z + q[1] * r * .8], [(q[0] + 1) / 2, (q[1] + 1) / 2], c); }); sombras.push(a); }
     function anel(R, r) {                    // toro dourado com brilho assado; gira inteiro
       var a = [], N = 20, M = 8;
       function pt(i, j) {
@@ -317,11 +367,31 @@
 
     // ---- câmera: enquadramento por aba, transição suave, balanço e parallax do mouse ----
     var cam = op.cam || { e: [150, 40, 350], c: [600, 30, 100] };
-    var tomadas = op.tomadas || {}, camDe = { e: cam.e.slice(), c: cam.c.slice() }, camPara = camDe, camT0 = -1e9, camAgora = camDe;
+    var tomadas = op.tomadas || {}, camDe = { e: cam.e.slice(), c: cam.c.slice() }, camPara = camDe, camT0 = -1e9, camAgora = camDe, camArco = 0;
+    // a câmera não atravessa o relevo: o voo entre abas sobe em arco o bastante para passar por cima dos morros,
+    // e em todo quadro o olho fica pelo menos FOLGA acima do chão (balanço e mouse incluídos)
+    var FOLGA = 4;
+    function chao(x, z) { return mundo && mundo.altura ? mundo.altura(x, z) : -1e9; }
+    var AGUA = op.nivelAgua != null ? op.nivelAgua + 1.5 - FOLGA : -1e9;   // sobre um lago o chão é o fundo: a câmera também não mergulha
+    // o chão "em volta" do olho: embaixo, à frente (para onde olha) e dos lados; numa encosta, o morro logo à frente
+    // é o que entraria na tela, não o ponto exatamente embaixo
+    function chaoPerto(x, z, fx, fz) {
+      var h = chao(x, z), l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+      [[6, 0], [12, 0], [3, 5], [3, -5]].forEach(function (d) { h = Math.max(h, chao(x + fx * d[0] - fz * d[1], z + fz * d[0] + fx * d[1]) - d[0] * .25); });
+      return h;
+    }
+    function arcoVoo(a, b) {
+      var lift = 0;
+      for (var k = 1; k < 24; k++) {
+        var s = k / 24, f = s * s * (3 - 2 * s), x = a[0] + (b[0] - a[0]) * f, z = a[2] + (b[2] - a[2]) * f, y = a[1] + (b[1] - a[1]) * f;
+        var falta = Math.max(chaoPerto(x, z, b[0] - a[0], b[2] - a[2]), AGUA) + FOLGA + 4 - y; if (falta > 0) lift = Math.max(lift, falta / Math.sin(Math.PI * s));
+      }
+      return lift;
+    }
     var mouse = [0, 0], mouseS = [0, 0];
     function tomada(nome) {
       var t = tomadas[nome]; if (!t) return;
-      camDe = { e: camAgora.e.slice(), c: camAgora.c.slice() }; camPara = t; camT0 = performance.now() / 1000;
+      camDe = { e: camAgora.e.slice(), c: camAgora.c.slice() }; camPara = t; camT0 = performance.now() / 1000; camArco = arcoVoo(camDe.e, t.e);
     }
     var hdir = (function () { var d = [cam.c[0] - cam.e[0], cam.c[2] - cam.e[2]], l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; })();
     // sol e lua um pouco à esquerda do enquadramento principal, para o brilho de lente e o reflexo aparecerem
@@ -451,11 +521,13 @@
       else {
         var f = sstep(0, 1, (agora - camT0) / 2.2);
         camAgora = { e: lerp(camDe.e, camPara.e, f), c: lerp(camDe.c, camPara.c, f) };
+        if (camArco && f < 1) { var sa = Math.sin(Math.PI * f) * camArco; camAgora.e[1] += sa; camAgora.c[1] += sa * .5; }
         mouseS[0] += (mouse[0] - mouseS[0]) * .04; mouseS[1] += (mouse[1] - mouseS[1]) * .04;
         var dv = [camAgora.c[0] - camAgora.e[0], camAgora.c[2] - camAgora.e[2]], dl = Math.hypot(dv[0], dv[1]) || 1, dir = [-dv[1] / dl, 0, dv[0] / dl];
         var sw = op.balanco === false ? 0 : 1;
         e = [camAgora.e[0] + Math.sin(t * .13) * 3 * sw + dir[0] * mouseS[0] * 9, camAgora.e[1] + Math.sin(t * .21) * .8 * sw - mouseS[1] * 3, camAgora.e[2] + Math.cos(t * .11) * 3 * sw + dir[2] * mouseS[0] * 9];
         c = [camAgora.c[0] + dir[0] * mouseS[0] * 25, camAgora.c[1] - mouseS[1] * 12, camAgora.c[2] + dir[2] * mouseS[0] * 25];
+        var piso = Math.max(chaoPerto(e[0], e[2], c[0] - e[0], c[2] - e[2]), AGUA) + FOLGA; if (e[1] < piso) { c[1] += piso - e[1]; e[1] = piso; }
         P = persp((op.fov || 55) * Math.PI / 180, W / H, 2, 6000); V = look(e, c);
       }
       var PV = mul(P, V), R = [V[0], V[4], V[8]], U = [V[1], V[5], V[9]];
@@ -469,7 +541,7 @@
           gl.depthMask(false); gl.uniform2fv(L.nf, [1e5, 2e5]); ceuL.ue = 1; desenha(ceuL, mul(P, Vsm), t, [t * .002, 0], null, ceuTx); gl.depthMask(true);
           gl.uniform2fv(L.nf, NF); gl.uniform1f(L.uy, 1);
           var PVm = mul(P, Vm);
-          lotes.forEach(function (l) { if (l.a !== 'b' && !l.refl) desenha(l, PVm, t); });
+          lotes.forEach(function (l) { if (l.a !== 'b' && l.a !== 'add' && !l.refl) desenha(l, PVm, t); });
           extras.forEach(function (l) { desenha(l, PVm, t); });
           gl.uniform1f(L.uy, 0);
           gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
@@ -501,7 +573,7 @@
       // terreno, água, prédios e objetos
       var blendL = [];
       lotes.forEach(function (l) {
-        if (l.a === 'b') { blendL.push(l); return; }
+        if (l.a === 'b' || l.a === 'add') { blendL.push(l); return; }
         desenha(l, PV, t, l.queda ? [0, t * l.queda] : (l.agua ? [Math.sin(t * .5) * .03 + t * .02, Math.cos(t * .4) * .03] : null));
       });
       var acesa = noite > .5;
@@ -591,24 +663,7 @@
     // op.espelho, uma passada espelhada em meia resolução vira o reflexo do lago. Sem a extensão de textura de
     // profundidade, nada disso liga e a cena sai direto na tela ----
     var pos = op.pos ? (function () {
-      if (!gl.getExtension('WEBGL_depth_texture')) return null;
-      var vq = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-      var fB = 'precision mediump float;uniform sampler2D s;uniform vec2 d;varying vec2 v;void main(){vec4 c=texture2D(s,v)*.227;' +
-        'c+=(texture2D(s,v+d*1.38)+texture2D(s,v-d*1.38))*.316;c+=(texture2D(s,v+d*3.23)+texture2D(s,v-d*3.23))*.07;gl_FragColor=c;}';
-      // FXAA simplificado: a cena no framebuffer não tem o antisserrilhado do navegador, então suaviza as bordas aqui
-      var fC = 'precision mediump float;uniform sampler2D s,z,b;uniform vec4 k;uniform vec2 nf,px;varying vec2 v;' +
-        'float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}' +
-        'vec3 fxaa(){vec3 cM=texture2D(s,v).rgb,cNW=texture2D(s,v+vec2(-1.,-1.)*px).rgb,cNE=texture2D(s,v+vec2(1.,-1.)*px).rgb,cSW=texture2D(s,v+vec2(-1.,1.)*px).rgb,cSE=texture2D(s,v+vec2(1.,1.)*px).rgb;' +
-        'float lM=lu(cM),lNW=lu(cNW),lNE=lu(cNE),lSW=lu(cSW),lSE=lu(cSE),mn=min(lM,min(min(lNW,lNE),min(lSW,lSE))),mx=max(lM,max(max(lNW,lNE),max(lSW,lSE)));' +
-        'if(mx-mn<max(.04,mx*.12))return cM;vec2 d=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));float r=max((lNW+lNE+lSW+lSE)*.03,.008);' +
-        'd=clamp(d/(min(abs(d.x),abs(d.y))+r),-8.,8.)*px;vec3 a=.5*(texture2D(s,v-d*.17).rgb+texture2D(s,v+d*.17).rgb),b2=a*.5+.25*(texture2D(s,v-d*.5).rgb+texture2D(s,v+d*.5).rgb);' +
-        'float lb=lu(b2);return(lb<mn||lb>mx)?a:b2;}' +
-        'void main(){vec3 c=fxaa(),bl=texture2D(b,v).rgb;' +
-        'float d=texture2D(z,v).r*2.-1.,li=2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));c=mix(c,bl,smoothstep(k.x,k.y,li)*k.z);' +
-        'c+=max(bl-vec3(.72),0.)*k.w;gl_FragColor=vec4(c,1.);}';
-      function prog(f) { var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vq)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); return p; }
-      var pB = prog(fB), pC = prog(fC), lB = { p: gl.getAttribLocation(pB, 'p'), s: gl.getUniformLocation(pB, 's'), d: gl.getUniformLocation(pB, 'd') };
-      var lC = { p: gl.getAttribLocation(pC, 'p'), s: gl.getUniformLocation(pC, 's'), z: gl.getUniformLocation(pC, 'z'), b: gl.getUniformLocation(pC, 'b'), k: gl.getUniformLocation(pC, 'k'), nf: gl.getUniformLocation(pC, 'nf'), px: gl.getUniformLocation(pC, 'px') };
+      if (!pB) return null;
       var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
       function tex(w, h, prof) {
         var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);

@@ -8,7 +8,17 @@
   //    branco, o de cá à sombra; a base fica azulada e desvanece quase reta, como num cúmulo.
   // Desempenho: um canvas só, em resolução reduzida (a nuvem é macia; ESCALA), e cada nuvem desenha apenas o seu
   // retângulo (um quad), com até MAX_GOMOS gomos. Sem WebGL, nuvensGL devolve null e o cenário usa imagens paradas.
+  // Com um tema 3D no ar o cenário clássico está escondido: o WebGL só nasce quando ele for desenhado de verdade
   function nuvensGL(pai) {
+    if (!document.documentElement.getAttribute('data-cena')) return nuvensGLJa(pai);
+    var g, marca = document.createComment('nuvens'); pai.appendChild(marca);
+    return { desenha: function (lista, W, H) {
+      if (document.documentElement.getAttribute('data-cena')) return;
+      if (g === undefined) { g = nuvensGLJa(pai); if (g) pai.insertBefore(pai.lastChild, marca); }   // no lugar certo da pilha
+      if (g) g.desenha(lista, W, H);
+    } };
+  }
+  function nuvensGLJa(pai) {
     var ESCALA = .6, MAX_GOMOS = 16;
     var cv = document.createElement('canvas'); cv.className = 'aeroc-nuvens-gl'; cv.style.cssText = 'width:100%;height:100%';
     var gl = null;
