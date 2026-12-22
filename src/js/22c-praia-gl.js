@@ -35,7 +35,7 @@
       var fB = 'precision mediump float;uniform sampler2D s;uniform vec2 d;uniform vec4 e;varying vec2 v;vec4 T(vec2 u){return texture2D(s,min(u,e.zw));}void main(){vec2 u=v*e.xy;vec4 c=T(u)*.227;' +
         'c+=(T(u+d*1.38)+T(u-d*1.38))*.316;c+=(T(u+d*3.23)+T(u-d*3.23))*.07;gl_FragColor=c;}';
       // FXAA simplificado: a cena no framebuffer não tem o antisserrilhado do navegador, então suaviza as bordas aqui
-      var fC = 'precision mediump float;uniform sampler2D s,z,b;uniform vec4 k,e;uniform vec2 nf,px;uniform float voo;varying vec2 v;vec2 u;' +
+      var fC = 'precision mediump float;uniform sampler2D s,z,b;uniform vec4 k,e;uniform vec2 nf,px;uniform float voo,ceu;varying vec2 v;vec2 u;' +
         'float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}' +
         'vec4 T(vec2 q){return texture2D(s,min(q,e.zw));}vec3 fxaa(){vec3 cM=T(u).rgb,cNW=T(u+vec2(-1.,-1.)*px).rgb,cNE=T(u+vec2(1.,-1.)*px).rgb,cSW=T(u+vec2(-1.,1.)*px).rgb,cSE=T(u+vec2(1.,1.)*px).rgb;' +
         'float lM=lu(cM),lNW=lu(cNW),lNE=lu(cNE),lSW=lu(cSW),lSE=lu(cSE),mn=min(lM,min(min(lNW,lNE),min(lSW,lSE))),mx=max(lM,max(max(lNW,lNE),max(lSW,lSE)));' +
@@ -43,7 +43,7 @@
         'd=clamp(d/(min(abs(d.x),abs(d.y))+r),-8.,8.)*px;vec3 a=.5*(T(u-d*.17).rgb+T(u+d*.17).rgb),b2=a*.5+.25*(T(u-d*.5).rgb+T(u+d*.5).rgb);' +
         'float lb=lu(b2);return(lb<mn||lb>mx)?a:b2;}' +
         'void main(){u=v*e.xy;vec3 c=fxaa(),bl=texture2D(b,v).rgb;' +
-        'float d=texture2D(z,min(u,e.zw)).r*2.-1.,li=2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));c=mix(c,bl,smoothstep(k.x,k.y,li)*k.z);' +
+        'float z0=texture2D(z,min(u,e.zw)).r,d=z0*2.-1.,li=2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));c=mix(c,bl,smoothstep(k.x,k.y,li)*k.z*(1.-ceu*step(.9999,z0)));' +
         'float bd=smoothstep(.2,.62,length((v-.5)*vec2(1.05,.8)))*voo;c=mix(c,bl,bd)*(1.-bd*.22*step(.001,k.z));' +   // em voo: bordas desfocadas e (só no Aero 3D) um pouco mais escuras, centro nítido
         'c+=max(bl-vec3(.72),0.)*k.w;gl_FragColor=vec4(c,1.);}';
       o.pB = pede(vq, fB); o.pC = pede(vq, fC);
@@ -149,7 +149,7 @@
     var lB = null, lC = null;
     if (pB) {
       lB = { p: gl.getAttribLocation(pB, 'p'), s: gl.getUniformLocation(pB, 's'), d: gl.getUniformLocation(pB, 'd'), e: gl.getUniformLocation(pB, 'e') };
-      lC = { p: gl.getAttribLocation(pC, 'p'), s: gl.getUniformLocation(pC, 's'), z: gl.getUniformLocation(pC, 'z'), b: gl.getUniformLocation(pC, 'b'), k: gl.getUniformLocation(pC, 'k'), nf: gl.getUniformLocation(pC, 'nf'), px: gl.getUniformLocation(pC, 'px'), e: gl.getUniformLocation(pC, 'e'), voo: gl.getUniformLocation(pC, 'voo') };
+      lC = { p: gl.getAttribLocation(pC, 'p'), s: gl.getUniformLocation(pC, 's'), z: gl.getUniformLocation(pC, 'z'), b: gl.getUniformLocation(pC, 'b'), k: gl.getUniformLocation(pC, 'k'), nf: gl.getUniformLocation(pC, 'nf'), px: gl.getUniformLocation(pC, 'px'), e: gl.getUniformLocation(pC, 'e'), ceu: gl.getUniformLocation(pC, 'ceu'), voo: gl.getUniformLocation(pC, 'voo') };
     }
     gl.enable(gl.DEPTH_TEST); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
@@ -510,7 +510,7 @@
         g.addColorStop(0, css(F.hor)); g.addColorStop(.16, css(lerp(F.hor, F.meio, .7))); g.addColorStop(.45, css(F.meio)); g.addColorStop(1, css(F.topo));
         x.fillStyle = g; x.fillRect(0, 0, w, h);
         var r = rnd(7);
-        if (F.noite > .05) for (var e = 0; e < 260; e++) { var sy = r() * h * .9, br = r(); x.fillStyle = 'rgba(255,255,240,' + (F.noite * (.3 + br * .7) * (sy / h)).toFixed(3) + ')'; x.fillRect(r() * w, h - sy, br > .92 ? 2 : 1, br > .92 ? 2 : 1); }
+        if (F.noite > .05 && !op.galaxia) for (var e = 0; e < 260; e++) { var sy = r() * h * .9, br = r(); x.fillStyle = 'rgba(255,255,240,' + (F.noite * (.3 + br * .7) * (sy / h)).toFixed(3) + ')'; x.fillRect(r() * w, h - sy, br > .92 ? 2 : 1, br > .92 ? 2 : 1); }
         r = rnd(7);
         function tufo(cx, cy, s, al) {
           for (var k = 0; k < 9; k++) {
@@ -522,7 +522,7 @@
             }
           }
         }
-        var al = .85 - F.noite * .6;
+        var al = .85 - F.noite * (op.galaxia ? .77 : .6);   // com a galáxia, nuvens quase transparentes para não tapá-la
         if (op.ceuFofo) {                    // cúmulos fofos: topo branco e base azulada, concentrados perto do horizonte
           for (var i2 = 0; i2 < 34; i2++) {
             var cx = r() * w, cy = h - (8 + Math.pow(r(), 1.5) * h * .55), s = 10 + r() * 16;
@@ -632,7 +632,15 @@
       ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c) { o[c] = F0[c].map(function (v, i) { return Math.min(1, v * (1 - tom.k * .6 + tom.k * .6 * tom.cor[i]) * (tom.brilho || 1)); }); });
       return o;
     }
-    var ceuL = malha(ceu(4000), null, { ceu: 1 });
+    var ceuL = malha(ceu(4000), null, { ceu: 1 }), galaxia = null;
+    // galáxia e estrelas somadas ao céu (op.galaxia, 22g); m = câmera sem a posição. Montada quando anoitece
+    function pintaGalaxia(m, t, noite) {
+      if (!op.galaxia || noite < .05) return;
+      galaxia = galaxia || op.galaxia({ malha: malha, texCanvas: texCanvas, push: push, rnd: rnd });
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      galaxia.forEach(function (g) { desenha(g.l, g.m ? mul(m, g.m(t)) : m, t, null, [1, 1, 1, g.k(t) * noite], g.tx); });
+      gl.disable(gl.BLEND);
+    }
     var extras = [], moveis = [], dinamicos = [], cardumes = [], bichos = [], palT = [], palF = [], luzes = [], fachos = [];
     var anelL = op.orbe ? malha(op.orbe(), null) : malha(anel(3.8, .85), null), anelPos = op.anel || [cam.c[0] * .2 + cam.e[0] * .8, cam.e[1] - 2, cam.c[2] * .2 + cam.e[2] * .8];
     (op.palmeiras || []).forEach(palmeira);
@@ -887,7 +895,7 @@
           var sx0 = Math.floor((lagoT[0] + 1) / 2 * rw), sy0 = Math.floor((lagoT[2] + 1) / 2 * rh);
           gl.enable(gl.SCISSOR_TEST); gl.scissor(sx0, sy0, Math.ceil((lagoT[1] + 1) / 2 * rw) - sx0, Math.ceil((lagoT[3] + 1) / 2 * rh) - sy0);
           gl.clearColor(nevoa[0], nevoa[1], nevoa[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          gl.depthMask(false); gl.uniform2fv(L.nf, [1e5, 2e5]); ceuL.ue = 1; desenha(ceuL, mul(P, Vsm), t, [t * .002, 0], null, ceuTx); gl.depthMask(true);
+          gl.depthMask(false); gl.uniform2fv(L.nf, [1e5, 2e5]); ceuL.ue = 1; desenha(ceuL, mul(P, Vsm), t, [t * .002, 0], null, ceuTx); pintaGalaxia(mul(P, Vsm), t, noite); gl.depthMask(true);
           gl.uniform2fv(L.nf, NF); gl.uniform1f(L.uy, 1);
           var PVm = mul(P, Vm); recorte = lagoT;
           lotes.forEach(function (l) { if (l.a !== 'b' && l.a !== 'add' && !l.refl && !l.miudo) desenha(l, PVm, t); });
@@ -904,7 +912,7 @@
       // céu e astros acompanham a câmera, sem profundidade
       gl.depthMask(false); gl.uniform2fv(L.nf, [1e5, 2e5]);
       var Vs = V.slice(); Vs[12] = Vs[13] = Vs[14] = 0; var PVs = mul(P, Vs);
-      ceuL.ue = 1; desenha(ceuL, PVs, t, [t * .002, 0], null, ceuTx);
+      ceuL.ue = 1; desenha(ceuL, PVs, t, [t * .002, 0], null, ceuTx); pintaGalaxia(PVs, t, noite);
       var elSol = Math.sin(Math.PI * (hora - 6.1) / 12.8) * 38, temSol = elSol > -3, temLua = noite > .45;
       var el = (temSol ? elSol : 28) * Math.PI / 180, ad = [astroXZ[0] * Math.cos(el), Math.sin(el), astroXZ[1] * Math.cos(el)];
       var ar = (function () { var x = [-ad[2], 0, ad[0]], l = Math.hypot(x[0], x[2]); return [x[0] / l, 0, x[2] / l]; })(), au = [ad[1] * ar[2] - ad[2] * ar[1], ad[2] * ar[0] - ad[0] * ar[2], ad[0] * ar[1] - ad[1] * ar[0]];
@@ -1001,7 +1009,7 @@
         faiscas.forEach(function (fz) { var k = agora - fz.t0; al2 = Math.min(al2, 1 - k); var fp = fz.p || [anelPos[0], ay, anelPos[2]], fr2 = fz.v * k * 1.4, fc = Math.cos(fz.a) * fr2, fs2 = Math.sin(fz.a) * fr2; sprite([fp[0] + R[0] * fc + U[0] * fs2, fp[1] + R[1] * fc + U[1] * fs2, fp[2] + R[2] * fc + U[2] * fs2], R, U, 1.6 * fz.s * (1 - k * .6)); });
         desenhaSprites(PV, TX_DISCO, [1, .9, .4, 1], 'add');
       }
-      if (usaPos) { pos.compoe([2, 6000], op.pos ? op.dof || [200, 900, .55] : [1, 2, 0], op.pos ? (op.bloom == null ? 1.4 : op.bloom) * (1 - noite * .5) : 0, emVoo); gl.useProgram(pr); gl.viewport(0, 0, W, H); }
+      if (usaPos) { pos.compoe([2, 6000], op.pos ? op.dof || [200, 900, .55] : [1, 2, 0], op.pos ? (op.bloom == null ? 1.4 : op.bloom) * (1 - noite * .5) : 0, emVoo, op.galaxia ? noite : 0); gl.useProgram(pr); gl.viewport(0, 0, W, H); }
       // raios de sol em leque e bokeh flutuando (em tela, por cima da composição)
       if (op.raios && temSol && noite < .6 && !op.topo) telaRaios(PVs, ad, t, noite, baixo, W, H);
       // brilho de lente: em tela, numa linha do sol ao centro, quando o sol aparece no quadro
@@ -1109,7 +1117,7 @@
       o.espelho = function (desenhaEspelho) { gl.bindFramebuffer(gl.FRAMEBUFFER, F.r); gl.viewport(0, 0, o.r[0], o.r[1]); desenhaEspelho(o.r[0], o.r[1]); };
       o.alvo = function () { gl.bindFramebuffer(gl.FRAMEBUFFER, F.c); };
       function passa(p, loc) { gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 6); }
-      o.compoe = function (nf, dof, bloom, voo) {
+      o.compoe = function (nf, dof, bloom, voo, nitido) {
         gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
         gl.disableVertexAttribArray(L.t); gl.disableVertexAttribArray(L.c);
         gl.useProgram(pB); gl.uniform1i(lB.s, 0);
@@ -1122,7 +1130,7 @@
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tx.c);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.tx.z);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, o.tx.b);
-        gl.uniform4fv(lC.k, [dof[0], dof[1], dof[2], bloom]); gl.uniform2fv(lC.nf, nf); gl.uniform2fv(lC.px, [1 / o.W, 1 / o.H]); gl.uniform4fv(lC.e, o.e); gl.uniform1f(lC.voo, voo || 0);
+        gl.uniform4fv(lC.k, [dof[0], dof[1], dof[2], bloom]); gl.uniform2fv(lC.nf, nf); gl.uniform2fv(lC.px, [1 / o.W, 1 / o.H]); gl.uniform4fv(lC.e, o.e); gl.uniform1f(lC.voo, voo || 0); gl.uniform1f(lC.ceu, nitido || 0);   // nitido: o céu fica fora do desfoque de distância (estrelas)
         passa(pC, lC.p);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
         gl.enable(gl.DEPTH_TEST);

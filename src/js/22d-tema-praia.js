@@ -20,9 +20,9 @@
       // Frutiger Aero (22f-aero-cena.js): alturas relativas ao relevo; o "anel" é um orbe de vidro
       aero3d: {
         gerar: gerarAero, orbe: orbeAero, relativo: true, fov: 62, nivelAgua: 0,
-        pos: true, espelho: true, raios: true, arcoIris: true, ceuFofo: true, dof: [320, 1700, .42], bloom: .9,
+        pos: true, espelho: true, raios: true, arcoIris: true, ceuFofo: true, galaxia: galaxiaAero, dof: [320, 1700, .42], bloom: .9,
         ceuDia: ['#0a45c0', '#2384ea', '#a8e2ff', '#ffffff'],
-        ceuNoite: ['#020c22', '#05304e', '#0b5e6e', '#25587a', [.03, .11, .16], [.3, .44, .58]],   // noite azul-petróleo do Aero
+        ceuNoite: ['#03061c', '#07143c', '#0c4a66', '#25587a', [.03, .11, .16], [.3, .44, .58]],   // espaço azul-violeta em cima, azul-petróleo do Aero no horizonte
         tomadas: {
           hoje: { e: [70, 24, -30], c: [-150, 10, -380] },          // encosta: o lago, a cachoeira, o domo e a ponte
           banco: { e: [-450, 46, -400], c: [-230, -4, -356] },     // atrás do biodomo: ele, o rio, a ponte e o lago

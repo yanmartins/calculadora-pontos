@@ -884,7 +884,8 @@
 
     // ---------- nuvens fofas baixas, derivando devagar ----------
     var NUV = []; for (var n1 = 0; n1 < 14; n1++) NUV.push({ x: -1400 + r() * 2800, y: 220 + r() * 160, z: -1300 - r() * 900, s: 90 + r() * 110 });
-    A.dinamico(function (t, R, U) {
+    A.dinamico(function (t, R, U, e, noite) {
+      if (noite > .5) return null;   // à noite o céu é da galáxia
       var a = [];
       NUV.forEach(function (nv) {
         var x = ((nv.x + t * 4 + 1600) % 3200) - 1600, s = nv.s;
@@ -902,7 +903,7 @@
           var u = k / n, x = -1800 + u * 3600, y = f[1] + Math.sin(u * 5 + t * .25 + f[0]) * 60 + Math.sin(u * 11 - t * .4) * 18, z = f[2] + Math.cos(u * 4 + t * .2 + f[0]) * 200;
           var w = f[3] * (.6 + .4 * Math.sin(u * 7 + t * .3 + f[0])), tor = Math.sin(u * 6 + t * .35 + f[0]) * .6;
           var top = [x, y + w * Math.cos(tor), z + w * Math.sin(tor)], bot = [x, y - w * Math.cos(tor), z - w * Math.sin(tor)], al = Math.sin(u * Math.PI);
-          var forca = al * (1 + (noite || 0) * 1.8), c = [f[4][0] * forca, f[4][1] * forca, f[4][2] * forca];
+          var forca = al * (1 - (noite || 0) * .45), c = [f[4][0] * forca, f[4][1] * forca, f[4][2] * forca];
           if (prev) { A.push(a, prev.b, [prev.u, 0], prev.c); A.push(a, bot, [u, 0], c); A.push(a, top, [u, 1], c); A.push(a, prev.b, [prev.u, 0], prev.c); A.push(a, top, [u, 1], c); A.push(a, prev.t, [prev.u, 1], prev.c); }
           prev = { t: top, b: bot, u: u, c: c };
         }
