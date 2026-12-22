@@ -1,0 +1,112 @@
+  /* ============================================================
+     MATERIAL 3 EXPRESSIVE — layout de computador, só no tema Material (claro e escuro).
+     Barra lateral, topo com a resposta do dia, linha do dia no Registro, anel grande e botões mais discretos.
+     Nos outros temas os elementos novos ficam escondidos.
+     ============================================================ */
+  .topo, .dia-linha { display: none; }
+  :root {
+    --f-cookie: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M99.5 50.0L99.0 52.6L97.6 55.0L95.6 57.2L93.3 59.2L91.2 61.0L89.7 62.9L88.8 64.9L88.6 67.2L88.9 69.8L89.4 72.8L89.7 75.8L89.4 78.6L88.4 81.1L86.6 83.0L84.2 84.2L81.3 84.7L78.2 84.9L75.4 84.9L72.8 85.2L70.8 85.9L69.0 87.4L67.6 89.4L66.1 91.9L64.4 94.4L62.5 96.7L60.3 98.2L57.7 98.8L55.1 98.5L52.5 97.3L50.0 95.5L47.7 93.6L45.6 92.0L43.5 91.0L41.3 90.8L39.0 91.2L36.3 92.1L33.5 93.1L30.5 93.7L27.7 93.7L25.3 92.9L23.3 91.1L21.9 88.7L21.0 85.8L20.4 82.9L19.8 80.2L19.0 77.9L17.7 76.1L15.8 74.8L13.4 73.8L10.6 72.8L7.8 71.5L5.5 69.8L3.8 67.7L3.1 65.2L3.3 62.5L4.3 59.7L5.7 57.0L7.1 54.5L8.1 52.2L8.5 50.0L8.1 47.8L7.1 45.5L5.7 43.0L4.3 40.3L3.3 37.5L3.1 34.8L3.8 32.3L5.5 30.2L7.8 28.5L10.6 27.3L13.4 26.2L15.8 25.2L17.7 23.9L19.0 22.1L19.8 19.8L20.4 17.1L21.0 14.2L21.9 11.3L23.3 8.9L25.2 7.1L27.7 6.3L30.5 6.3L33.5 6.9L36.3 7.9L39.0 8.8L41.3 9.2L43.5 9.0L45.6 8.0L47.7 6.4L50.0 4.5L52.5 2.7L55.1 1.5L57.7 1.2L60.3 1.8L62.5 3.3L64.4 5.6L66.1 8.1L67.6 10.6L69.0 12.6L70.8 14.1L72.8 14.8L75.4 15.1L78.2 15.1L81.3 15.3L84.2 15.8L86.6 17.0L88.4 18.9L89.4 21.4L89.7 24.2L89.4 27.3L88.9 30.2L88.6 32.8L88.8 35.1L89.7 37.1L91.2 39.0L93.3 40.8L95.6 42.8L97.6 45.0L99.0 47.4Z'/%3E%3C/svg%3E");
+    --f-trevo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M99.5 50.0L99.3 52.6L98.6 55.1L97.6 57.5L96.2 59.8L94.4 61.9L92.5 63.8L90.4 65.5L88.2 67.0L85.9 68.3L83.8 69.5L81.7 70.6L79.8 71.7L78.1 72.7L76.5 73.9L75.1 75.1L73.9 76.5L72.7 78.1L71.7 79.8L70.6 81.7L69.5 83.8L68.3 85.9L67.0 88.2L65.5 90.4L63.8 92.5L61.9 94.4L59.8 96.2L57.5 97.6L55.1 98.6L52.6 99.3L50.0 99.5L47.4 99.3L44.9 98.6L42.5 97.6L40.2 96.2L38.1 94.4L36.2 92.5L34.5 90.4L33.0 88.2L31.7 85.9L30.5 83.8L29.4 81.7L28.3 79.8L27.3 78.1L26.1 76.5L24.9 75.1L23.5 73.9L21.9 72.7L20.2 71.7L18.3 70.6L16.2 69.5L14.1 68.3L11.8 67.0L9.6 65.5L7.5 63.8L5.6 61.9L3.8 59.8L2.4 57.5L1.4 55.1L0.7 52.6L0.5 50.0L0.7 47.4L1.4 44.9L2.4 42.5L3.8 40.2L5.6 38.1L7.5 36.2L9.6 34.5L11.8 33.0L14.1 31.7L16.2 30.5L18.3 29.4L20.2 28.3L21.9 27.3L23.5 26.1L24.9 24.9L26.1 23.5L27.3 21.9L28.3 20.2L29.4 18.3L30.5 16.2L31.7 14.1L33.0 11.8L34.5 9.6L36.2 7.5L38.1 5.6L40.2 3.8L42.5 2.4L44.9 1.4L47.4 0.7L50.0 0.5L52.6 0.7L55.1 1.4L57.5 2.4L59.8 3.8L61.9 5.6L63.8 7.5L65.5 9.6L67.0 11.8L68.3 14.1L69.5 16.2L70.6 18.3L71.7 20.2L72.7 21.9L73.9 23.5L75.1 24.9L76.5 26.1L78.1 27.3L79.8 28.3L81.7 29.4L83.8 30.5L85.9 31.7L88.2 33.0L90.4 34.5L92.5 36.2L94.4 38.1L96.2 40.2L97.6 42.5L98.6 44.9L99.3 47.4Z'/%3E%3C/svg%3E");
+    --f-sol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M99.4 50.0L98.7 52.6L96.8 54.9L94.4 57.0L92.3 59.0L91.1 61.0L91.1 63.4L92.0 66.1L93.0 69.1L93.4 72.1L92.8 74.7L90.9 76.6L88.1 77.7L84.9 78.3L82.1 78.9L80.1 80.1L78.9 82.1L78.3 84.9L77.7 88.1L76.6 90.9L74.7 92.8L72.1 93.4L69.1 93.0L66.1 92.0L63.4 91.1L61.0 91.1L59.0 92.3L57.0 94.4L54.9 96.8L52.6 98.7L50.0 99.4L47.4 98.7L45.1 96.8L43.0 94.4L41.0 92.3L39.0 91.1L36.6 91.1L33.9 92.0L30.9 93.0L27.9 93.4L25.3 92.8L23.4 90.9L22.3 88.1L21.7 84.9L21.1 82.1L19.9 80.1L17.9 78.9L15.1 78.3L11.9 77.7L9.1 76.6L7.2 74.7L6.6 72.1L7.0 69.1L8.0 66.1L8.9 63.4L8.9 61.0L7.7 59.0L5.6 57.0L3.2 54.9L1.3 52.6L0.6 50.0L1.3 47.4L3.2 45.1L5.6 43.0L7.7 41.0L8.9 39.0L8.9 36.6L8.0 33.9L7.0 30.9L6.6 27.9L7.2 25.3L9.1 23.4L11.9 22.3L15.1 21.7L17.9 21.1L19.9 19.9L21.1 17.9L21.7 15.1L22.3 11.9L23.4 9.1L25.3 7.2L27.9 6.6L30.9 7.0L33.9 8.0L36.6 8.9L39.0 8.9L41.0 7.7L43.0 5.6L45.1 3.2L47.4 1.3L50.0 0.6L52.6 1.3L54.9 3.2L57.0 5.6L59.0 7.7L61.0 8.9L63.4 8.9L66.1 8.0L69.1 7.0L72.1 6.6L74.7 7.2L76.6 9.1L77.7 11.9L78.3 15.1L78.9 17.9L80.1 19.9L82.1 21.1L84.9 21.7L88.1 22.3L90.9 23.4L92.8 25.3L93.4 27.9L93.0 30.9L92.0 33.9L91.1 36.6L91.1 39.0L92.3 41.0L94.4 43.0L96.8 45.1L98.7 47.4Z'/%3E%3C/svg%3E");
+    --f-flor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M99.5 50.0L99.1 52.6L98.1 55.1L96.4 57.4L94.4 59.4L92.0 61.3L89.6 62.9L87.3 64.3L85.3 65.7L83.7 67.2L82.5 68.8L81.7 70.6L81.3 72.7L81.1 75.2L80.9 77.9L80.8 80.8L80.3 83.7L79.6 86.5L78.4 89.1L76.8 91.3L74.8 92.9L72.3 93.8L69.7 94.2L66.9 93.9L64.0 93.1L61.3 92.0L58.7 90.7L56.3 89.5L54.0 88.4L52.0 87.7L50.0 87.5L48.0 87.7L46.0 88.4L43.7 89.5L41.3 90.7L38.7 92.0L36.0 93.1L33.1 93.9L30.3 94.2L27.7 93.8L25.3 92.9L23.2 91.3L21.6 89.1L20.4 86.5L19.7 83.7L19.2 80.8L19.1 77.9L18.9 75.2L18.7 72.7L18.3 70.6L17.5 68.8L16.3 67.2L14.7 65.7L12.7 64.3L10.4 62.9L8.0 61.3L5.6 59.4L3.6 57.4L1.9 55.1L0.9 52.6L0.5 50.0L0.9 47.4L1.9 44.9L3.6 42.6L5.6 40.6L8.0 38.7L10.4 37.1L12.7 35.7L14.7 34.3L16.3 32.8L17.5 31.3L18.3 29.4L18.7 27.3L18.9 24.8L19.1 22.1L19.2 19.2L19.7 16.3L20.4 13.5L21.6 10.9L23.2 8.7L25.2 7.1L27.7 6.2L30.3 5.8L33.1 6.1L36.0 6.9L38.7 8.0L41.3 9.3L43.7 10.5L46.0 11.6L48.0 12.3L50.0 12.5L52.0 12.3L54.0 11.6L56.3 10.5L58.7 9.3L61.3 8.0L64.0 6.9L66.9 6.1L69.7 5.8L72.3 6.2L74.8 7.1L76.8 8.7L78.4 10.9L79.6 13.5L80.3 16.3L80.8 19.2L80.9 22.1L81.1 24.8L81.3 27.3L81.7 29.4L82.5 31.3L83.7 32.8L85.3 34.3L87.3 35.7L89.6 37.1L92.0 38.7L94.4 40.6L96.4 42.6L98.1 44.9L99.1 47.4Z'/%3E%3C/svg%3E");
+    --mola: linear(0, .36 9%, .86 19%, 1.12 28%, 1.17 34%, 1.09 46%, .99 58%, .97 66%, 1 82%, 1);
+  }
+  @media (min-width: 840px) {
+  html:not([data-theme="aero"]) {
+    /* ---- barra lateral (navigation rail) ---- */
+    & body { padding-left: 96px; }
+    & .bottom-nav { top: 0; bottom: 0; left: 0; right: auto; width: 96px; max-width: none; transform: none; flex-direction: column; justify-content: flex-start; gap: 18px;
+      padding: 20px 0; border-radius: 0; background: var(--surface); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    & .bottom-nav::before { content: 'schedule'; font: normal 28px/52px 'Material Symbols Rounded'; width: 52px; height: 52px; margin: 0 auto 22px; text-align: center;
+      background: var(--accent); color: var(--on-accent); -webkit-mask: var(--f-cookie) center / contain no-repeat; mask: var(--f-cookie) center / contain no-repeat; }
+    & .nav-item.active { font-weight: 700; }
+    & .app { padding: 16px 32px 40px; }
+
+    /* ---- topo: linha com o título da tela em todas as abas ---- */
+    & .brand { display: none; }
+    & .header { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: 14px; padding: 0 0 18px; text-align: left; }
+    & .topo { display: contents; }
+    & .topo-titulo { grid-row: 1; grid-column: 1; font-size: 1.75rem; font-weight: 600; letter-spacing: -.01em; line-height: 44px; white-space: nowrap; }
+    & .clock { grid-row: 1; grid-column: 2; font-size: 1.05rem; font-weight: 600; color: var(--text-2); letter-spacing: 0; }
+    & .clock-sec { display: none; }
+    & .topo-curto { grid-row: 1; grid-column: 3; justify-self: start; padding: 6px 14px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--on-accent-c); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+    & :is(.timer, .topo-lbl, .topo-val, .topo-sub, .topo-forma) { display: none; }
+
+    /* ---- aba Hoje: a hora de sair é o maior número da tela ---- */
+    &[data-pagina="hoje"] {
+      & .header { grid-template-columns: 1fr auto; row-gap: 0; }
+      & .topo-curto { display: none; }
+      & :is(.timer, .topo-lbl, .topo-val, .topo-sub, .topo-forma) { display: block; }
+      & .topo-titulo { margin-bottom: 12px; }
+      & .header::before { content: ''; grid-row: 2 / 5; grid-column: 1 / -1; align-self: stretch; background: var(--accent-soft); border-radius: 48px 48px 48px 16px; }
+      & .topo-lbl { grid-row: 2; grid-column: 1; z-index: 1; padding: 22px 36px 0; font-size: 1.125rem; font-weight: 500; color: var(--on-accent-c); }
+      & .topo-val { grid-row: 3; grid-column: 1; z-index: 1; padding: 0 34px; font-size: 6.25rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; color: var(--on-accent-c); }
+      & .topo-sub { grid-row: 4; grid-column: 1; z-index: 1; padding: 2px 36px 24px; font-size: 1.125rem; font-weight: 500; color: var(--on-accent-c); opacity: .88; }
+      & .topo-forma { grid-row: 2 / 5; grid-column: 2; justify-self: center; align-self: center; width: 188px; height: 188px; margin: 0 36px; background: var(--accent);
+        -webkit-mask: var(--f-cookie) center / contain no-repeat; mask: var(--f-cookie) center / contain no-repeat; }
+      & .clock { grid-row: 2 / 5; grid-column: 2; z-index: 1; justify-self: center; align-self: center; margin-top: -22px; font-size: 2.6rem; font-weight: 800; letter-spacing: -.015em; line-height: 1; color: var(--on-accent); }
+      & .timer { grid-row: 2 / 5; grid-column: 2; z-index: 1; justify-self: center; align-self: center; margin-top: 42px; width: 140px; min-height: 0; text-align: center; font-size: .75rem; font-weight: 600; line-height: 1.3; color: var(--on-accent); }
+    }
+
+    &[data-pagina="hoje"]:not(.sem-segundos) .clock-sec { display: block; position: absolute; left: calc(100% + 3px); top: 4px; margin: 0; font-size: .8rem; line-height: 1; white-space: nowrap; font-weight: 700; letter-spacing: 0; color: var(--on-accent); }
+    &[data-pagina="hoje"] .clock { position: relative; }
+    & #todayLabel { display: none; }   /* a data já está no título */
+
+    /* ---- Registro: linha do dia, com as batidas embaixo ---- */
+    & .dia-linha { display: block; padding: 34px 58px 0; }
+    & .dl-barra { position: relative; height: 20px; border-radius: 10px; background: var(--input-bg); }
+    & .dl-seg { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 6px; border: solid var(--surface); border-width: 0 2px; background-clip: padding-box; transition: left .6s var(--ease), width .6s var(--ease); }
+    & .dl-seg:first-child { border-radius: 10px 6px 6px 10px; border-left: 0; }
+    & .dl-seg.trab { background-color: var(--accent); }
+    & .dl-seg.pausa { background-color: var(--orange); top: 5px; bottom: 5px; }
+    & .dl-seg.falta { background-color: color-mix(in srgb, var(--accent) 34%, var(--input-bg)); }
+    & .dl-meta { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+    & .dl-meta[data-color="green"] { border-color: var(--green); } & .dl-meta[data-color="red"] { border-color: var(--red); }
+    & .dl-meta[data-color="purple"] { border-color: var(--purple); } & .dl-meta[data-color="blue"] { border-color: var(--blue); }
+    & .dl-meta.ok { background: var(--green); border-color: var(--surface); }
+    & .dl-agora { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 3px var(--surface); transition: left .6s var(--ease); }
+    & .dl-agora em { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: .75rem; font-weight: 700; color: var(--text); }
+    & .punch-row { display: block; position: relative; height: 84px; margin-top: 12px; }
+    & .punch-row .punch-slot { position: absolute; top: 0; left: var(--x, 0); width: 116px; height: 78px; padding: 12px 4px 8px; border-radius: 24px; transition: left .6s var(--ease), background .3s, border-radius .4s var(--mola); }
+    & .punch-row .punch-slot.next { border-radius: 39px; }
+    & .punch-row .punch-slot:hover { transform: none; border-radius: 16px; }
+    & .punch-slot .ms { display: none; }
+    & .punch-slot input { font-size: 1.6rem; }
+    & .punch-slot.next input { color: var(--on-accent-c); }
+    & .punch-lbl { font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+    & .punch-row.dl-solta { display: flex; flex-wrap: wrap; gap: 8px; height: auto; & .punch-slot { position: relative; left: auto; } }
+
+    /* ---- Panorama: anel grande ---- */
+    & .dash-hero { grid-template-columns: min(276px, 46%) 1fr; gap: 24px; align-items: stretch; }
+    & .day-ring { width: 100%; align-self: center; }
+    & .day-ring-val { font-size: 3.6rem; letter-spacing: -.02em; }
+    & .day-ring-lbl { font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; max-width: 130px; margin-top: 6px; }
+    & .dash-hero .dash-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 14px 18px; text-align: left; border-radius: 28px; }
+    & .dash-hero .t-lunch { border-radius: 28px 64px 28px 28px; }
+    & .dash-tile-ico.ms { top: 14px; left: 16px; right: auto; width: auto; height: auto; font-size: 22px; }
+    & .dash-hero .dash-tile-val { font-size: 2.25rem; letter-spacing: -.015em; }
+    & .dash-hero .t-saldo input.dash-tile-val { font-size: 2.75rem; text-align: left; }
+    & .dash-tile-lbl { font-size: .875rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+    /* ---- números e formas ---- */
+    & .cal-stat-val { font-size: 2.25rem; letter-spacing: -.015em; line-height: 1.1; }
+    & .cal-stat-lbl { font-size: .8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    & .tl-item.next { border-radius: 28px; & .tl-time { font-size: 1.75rem; min-width: 82px; } }
+    & .tl-badge { text-transform: none; font-size: .8125rem; letter-spacing: 0; }
+    & .card-ico { width: 44px; height: 44px; border: 0; border-radius: 0; background: var(--accent-soft); -webkit-mask: var(--f-cookie) center / contain no-repeat; mask: var(--f-cookie) center / contain no-repeat; transition: transform .7s var(--mola); }
+    & .card-head:hover .card-ico { transform: rotate(40deg) scale(1.08); }
+    & :is(#secPanorama, #secProjecao, #secEspelhoMetricas, #secIcarus, #secCardFerias) .card-ico { background: var(--blue-soft); -webkit-mask-image: var(--f-sol); mask-image: var(--f-sol); }
+    & :is(#secMetas, #secCardAbonos, #secConfig) .card-ico { background: var(--purple-soft); -webkit-mask-image: var(--f-trevo); mask-image: var(--f-trevo); }
+    & #secCardFeriados .card-ico { background: var(--orange-soft); -webkit-mask-image: var(--f-flor); mask-image: var(--f-flor); }
+    & #secCardAtestados .card-ico { background: var(--red-soft); -webkit-mask-image: var(--f-flor); mask-image: var(--f-flor); }
+    & #secCardAniver .card-ico { background: var(--pink-soft); -webkit-mask-image: var(--f-trevo); mask-image: var(--f-trevo); }
+
+    /* ---- ações raras: botão de contorno, sem competir com os dados ---- */
+    & .card .btn-add { min-height: 40px; padding: 0 18px; background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--border); }
+
+    /* ---- alto contraste: o contorno do texto segue o fundo novo (relógio sobre a cor cheia; botão agora sem fundo) ---- */
+    &.alto-contraste[class][data-pagina="hoje"] :is(#clockMain, #clockSec, .timer) { --hc-halo: var(--hc-inv); }
+    &.alto-contraste[class][data-theme="light"] .card .btn-add { --hc-halo: #fff; }
+    &.alto-contraste[class][data-theme="dark"] .card .btn-add { --hc-halo: #000; }
+  }
+  }

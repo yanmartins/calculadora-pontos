@@ -18,7 +18,7 @@
     curPage = page;
     document.documentElement.setAttribute('data-vt', dir);
     if (window.aeroPausa) aeroPausa(450);   // o cenário Aero espera a entrada dos cards (400 ms)
-    window.scrollTo(0, 0); applyPage(page);
+    window.scrollTo(0, 0); applyPage(page); renderTopo(getState());
     document.querySelectorAll('.nav-item').forEach(function(n){
       var on=n.getAttribute('data-page')===page;
       n.classList.toggle('active',on);

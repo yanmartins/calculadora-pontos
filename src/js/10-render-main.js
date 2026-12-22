@@ -3,7 +3,7 @@
     saldoCertoAplica();
     var st=getState();
     renderCalSummary(st);renderDash(st);renderBoard(st);renderHojeCountdown();
-    updatePunchSlots();
+    updatePunchSlots();renderTopo(st);
     checkNotifications(st);save();
   }
   // férias: lista dos períodos (clicar edita no diálogo; × remove) e o botão "Adicionar férias" (até 3)
