@@ -215,6 +215,49 @@
     }
     function rioDist(x, z) { var q = rioPerto(x, z); return q ? q.d - q.w : 1e9; }
     function sdAgua(x, z) { return Math.min(sdLago(x, z), rioDist(x, z) - 2); }   // lago ou rio (para não plantar nada na água)
+    // ---------- braço de água à direita: nasce entre pedras nos morros, desce três degraus num vale cavado na encosta e
+    // entra no lago por uma boca larga. A distância na espinha (s) cresce rio acima ----------
+    var BR = [], BR_S = [], BR_S0 = 0, BR_D = [], BR_CX = [1e9, -1e9, 1e9, -1e9];
+    (function () {
+      var P = [[60, -335], [105, -362], [150, -392], [188, -432], [205, -485], [196, -545], [180, -605], [188, -670], [215, -730]], i, k;
+      for (i = 0; i < P.length - 1; i++) {
+        var p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], n = Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 5);
+        for (k = 0; k < n; k++) { var u = k / n, u2 = u * u, u3 = u2 * u; BR.push([0, 1].map(function (c) { return .5 * (2 * p1[c] + (-p0[c] + p2[c]) * u + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * u2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * u3); })); }
+      }
+      BR.push(P[P.length - 1].slice());
+      BR.forEach(function (q, i) { BR_S.push(i ? BR_S[i - 1] + Math.hypot(q[0] - BR[i - 1][0], q[1] - BR[i - 1][1]) : 0); BR_CX = [Math.min(BR_CX[0], q[0] - 150), Math.max(BR_CX[1], q[0] + 150), Math.min(BR_CX[2], q[1] - 150), Math.max(BR_CX[3], q[1] + 150)]; });
+      for (i = 0; i < BR.length; i++) if (sdLago(BR[i][0], BR[i][1]) > 0) { BR_S0 = BR_S[i]; break; }
+      BR_D = [[BR_S0 + 78, 6], [BR_S0 + 160, 7], [BR_S0 + 255, 7]];   // degraus: [onde, altura]
+    })();
+    function bracoLarg(s) { return 22 + 15 * Math.exp(-Math.pow(Math.max(0, s - BR_S0) / 45, 2)) + 2 * Math.sin(s * .05) + 7 * sstB(BR_S[BR_S.length - 1] - 50, BR_S[BR_S.length - 1], s); }
+    function sstB(a, b, x) { var f = Math.max(0, Math.min(1, (x - a) / (b - a))); return f * f * (3 - 2 * f); }
+    function bracoNivel(s) { return BR_D.reduce(function (y, d) { return y + (s > d[0] ? d[1] : 0); }, 0); }
+    function bracoFundo(s) { return BR_D.reduce(function (y, d) { return y + d[1] * sstB(d[0] + 1, d[0] + 11, s); }, 0); }   // o leito sobe logo depois da borda de cada degrau
+    function bracoEm(s) {   // ponto da espinha e direção (rio acima)
+      var i = 0; while (i < BR_S.length - 2 && BR_S[i + 1] < s) i++;
+      var a = BR[i], b = BR[i + 1], l = BR_S[i + 1] - BR_S[i], f = (s - BR_S[i]) / l; return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l };
+    }
+    function bracoPerto(x, z) {
+      if (x < BR_CX[0] || x > BR_CX[1] || z < BR_CX[2] || z > BR_CX[3]) return null;
+      var best = 1e18, bi = 0, bt = 0, bl = 0;
+      for (var i = 0; i < BR.length - 1; i++) {
+        var a = BR[i], b = BR[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)), px = a[0] + dx * u - x, pz = a[1] + dz * u - z, d2 = px * px + pz * pz;
+        if (d2 < best) { best = d2; bi = i; bt = u; bl = (dx * (z - a[1]) - dz * (x - a[0])) / Math.sqrt(L2); }
+      }
+      var s = BR_S[bi] + (BR_S[bi + 1] - BR_S[bi]) * bt; return { d: Math.sqrt(best), lat: bl, s: s, w: bracoLarg(s) };
+    }
+    function bracoCava(x, z, h) {
+      // encosta da frente rebaixada em leque, logo abaixo da linha de visão do Calendário (câmera em 330, -200): sem isso
+      // ela tapava o braço inteiro. Na borda do leque o corte sobe até encontrar o morro
+      var cd = Math.hypot(x - 330, z + 200);
+      if (cd > 25 && cd < 360 && x < 330) {
+        var fo = Math.max(0, Math.abs(Math.atan2(z + 200, x - 330) + 2.15) - .4) * cd;
+        h = Math.min(h, Math.max(124 - .5 * cd + Math.max(0, 60 - cd) * .4, 4 + Math.max(0, cd - 250) * .6) + fo * .35 + fo * fo * .005);
+      }
+      var q = bracoPerto(x, z); if (!q) return h;
+      var e = q.d - q.w; return Math.min(h, e < 0 ? bracoFundo(q.s) - .5 - 3.2 * (1 - (q.d / q.w) * (q.d / q.w)) : bracoNivel(q.s) - .5 + e * .3 + e * e * .0045);
+    }
+    function noBraco(x, z, folga) { var q = bracoPerto(x, z); return !!q && q.d - q.w < folga; }   // o que cairia na água nova é descartado depois de sorteado: o resto do mapa não anda
     function penhasco(x, z) {
       var lat = Math.max(0, Math.min(1, (230 - Math.abs(x - QX)) / 110)); if (!lat) return -99;
       var f = Math.max(0, Math.min(1, (frentePen(x) + 3 - z) / 13)); f = f * f * (3 - 2 * f);
@@ -231,7 +274,7 @@
       TERRACOS.forEach(function (p) { var d = Math.hypot(x - p[0], z - p[1]); if (d < p[2] + p[3]) { if (p[4] == null) p[4] = alturaBase(p[0], p[1]); h = p[4] + (h - p[4]) * sst(p[2], p[2] + p[3], d); } });
       if (Math.abs(x - QX) < 60 && z < -430 && z > -640) {
         var zi = frentePen(QX) - 138, f = (z - zi) / 130;
-        if (f <= 1.02) { var g = Math.max(0, f), dz = Math.max(0, zi - z), e = Math.hypot(x - riachoX(Math.min(1, g)), dz) - 6; h = e < 0 ? riachoY(Math.min(1, g)) - 1.3 : riachoY(Math.min(1, g)) - 1.3 + e * .45 + (h - riachoY(Math.min(1, g)) + 1.3 - e * .45) * sst(5, 26, e); }
+        if (f <= 1.02) { var g = Math.max(0, f), dz = Math.max(0, zi - z), e = Math.hypot(x - riachoX(Math.min(1, g)), dz) - 6 - 7 * sst(.5, 1, g); h = e < 0 ? riachoY(Math.min(1, g)) - 1.3 : riachoY(Math.min(1, g)) - 1.3 + e * .45 + (h - riachoY(Math.min(1, g)) + 1.3 - e * .45) * sst(5, 26, e); }
         else { var q = Math.hypot((x - QX) / 27, (z - frentePen(QX) - 15) / 14); if (z > frentePen(QX) + 1) h = Math.min(h, -4.5 + Math.max(0, q - .8) * 16); }   // poço fundo onde a queda bate
       }
       return h;
@@ -240,8 +283,10 @@
       var d = sdLago(x, z), h = terra(x, z);
       if (d < 70) { var f = Math.max(0, Math.min(1, d / 70)), f2 = f * f * (3 - 2 * f); h = (d < 0 ? -9 * Math.min(1, -d / 50) : 1) * (1 - f2) + h * f2; }
       if (d > 3) h = Math.max(h, penhasco(x, z));
-      return rioCava(x, z, h);
+      h = rioCava(x, z, h); return semBraco ? h : bracoCava(x, z, h);
     }
+    var semBraco = false;
+    function alturaSem(x, z) { semBraco = true; var h = altura(x, z); semBraco = false; return h; }   // relevo antes do vale
     function eixo(a0, a1, n0, n1, passo) {
       var v = [], x, p;
       for (x = n0; x <= n1; x += passo) v.push(x);
@@ -310,6 +355,15 @@
         if (prev) for (var k = 0; k < 8; k++) [prev[k], prev[k + 1], lin[k + 1], prev[k], lin[k + 1], lin[k]].forEach(function (v) { A.push(borda, v.p, v.u, v.c); });
         prev = lin;
       }
+      prev = null;
+      for (i = 0; i < BR.length; i++) {
+        s = BR_S[i]; if (s < BR_S0 + 2) continue;
+        var pb = bracoEm(s), wb = bracoLarg(s), bb = wb + 4.5 + Math.sin(s * .11) * 1.5 + Math.sin(s * .27);
+        lin = [[-bb, 1], [-wb - .5, .5], [-wb * .75, .4], [-wb * .35, .3], [0, .3], [wb * .35, .3], [wb * .75, .4], [wb + .5, .5], [bb, 1]].map(function (q) {
+          var x = pb.x - pb.dz * q[0], z = pb.z + pb.dx * q[0]; return { p: [x, chaoM(x, z) + .45, z], u: [s / 14, q[1]], c: mix3([1, .97, .9], [.72, .95, .92], Math.min(1, Math.max(0, 1 - Math.abs(q[0]) / wb) * 2.2)) }; });
+        if (prev) for (k = 0; k < 8; k++) [prev[k], prev[k + 1], lin[k + 1], prev[k], lin[k + 1], lin[k]].forEach(function (v) { A.push(borda, v.p, v.u, v.c); });
+        prev = lin;
+      }
     })();
     A.lotes.push(A.malha(new Float32Array(borda), TX_AREIA_BORDA, { a: 'b' }));
     // cáusticas dançando no fundo do lago (luz atravessando a água), somadas por cima da areia submersa
@@ -356,6 +410,23 @@
         [0, 1, 2, 0, 2, 3].forEach(function (k) { var v = q4[k], q = rioPerto(v.p[0], v.p[2]), fl = q ? sst(0, 70, q.s - RIO_S0) * .6 : 0; A.push(lago, v.p, [v.p[0] / 50, v.p[2] / 50], v.c); A.push(rioAg, v.p, v.u, [fl, fl, fl]); });
       }
     }
+    // braço: até o primeiro degrau é água do lago (mesma grade); daí para cima, uma faixa por patamar
+    (function () {
+      function cor(q) { var raso = q ? Math.min(1, Math.max(0, (q.w - q.d) / q.w)) : 0; return [.55 - raso * .2, .95 - raso * .1, 1]; }
+      for (var gx = Math.floor((BR_CX[0] + 300) / 12); gx * 12 - 300 < BR_CX[1]; gx++) for (var gz = Math.floor((BR_CX[2] + 520) / 12); gz * 12 - 520 < BR_CX[3]; gz++) {
+        var a0 = -300 + gx * 12, b0 = -520 + gz * 12, q = bracoPerto(a0 + 6, b0 + 6);
+        if (doLago(a0, b0) || !q || q.d > q.w + 9 || q.s > BR_D[0][0] + 8 || sdLago(a0 + 6, b0 + 6) < 0) continue;
+        [[a0, b0], [a0 + 12, b0], [a0 + 12, b0 + 12], [a0, b0], [a0 + 12, b0 + 12], [a0, b0 + 12]].forEach(function (v) { var k = bracoPerto(v[0], v[1]), fl = k ? sst(10, 70, k.s - BR_S0) * .5 : 0; A.push(lago, [v[0], 0, v[1]], [v[0] / 50, v[1] / 50], cor(k)); A.push(rioAg, [v[0], .03, v[1]], [k ? k.lat / 14 : 0, k ? -k.s / 24 : 0], [fl, fl, fl]); });
+      }
+      BR_D.forEach(function (d, i) {
+        var ate = i < 2 ? BR_D[i + 1][0] + 7 : BR_S[BR_S.length - 1], n = Math.ceil((ate - d[0]) / 6), y = bracoNivel(d[0] + 1), prev = null;
+        for (var k = 0; k <= n; k++) {
+          var s = d[0] + (ate - d[0]) * k / n, p = bracoEm(s), w = bracoLarg(s) + 1.5, lin = [-1, -.6, 0, .6, 1].map(function (l) { var x = p.x - p.dz * w * l, z = p.z + p.dx * w * l; return { p: [x, y, z], l: l * w, s: s, c: cor({ w: w, d: Math.abs(l) * w }) }; });
+          if (prev) for (var j = 0; j < 4; j++) [prev[j], prev[j + 1], lin[j + 1], prev[j], lin[j + 1], lin[j]].forEach(function (v) { A.push(lago, v.p, [v.p[0] / 50, v.p[2] / 50], v.c); A.push(rioAg, [v.p[0], v.p[1] + .03, v.p[2]], [v.l / 14, -v.s / 24], [.55, .55, .55]); });
+          prev = lin;
+        }
+      });
+    })();
     A.lotes.push(A.malha(new Float32Array(lago), TX_AGUA, { a: 'b', agua: 1, refl: 1, uk: [1, 1, 1, .62] }));
     A.lotes.push(A.malha(new Float32Array(rioAg), TX_RIO, { a: 'add', queda: -.28 }));
 
@@ -512,7 +583,8 @@
     }
     var PLANTADAS = [];   // [x, z, raio da copa]
     function arvore(cx, cz, s, tipo) {
-      PLANTADAS.push([cx, cz, s * 1.2]);
+      var cala = noBraco(cx, cz, 9), nA = [tron.length, copa.length, folhas.length, floradas.length];
+      if (!cala) PLANTADAS.push([cx, cz, s * 1.2]);
       var y = altura(cx, cz) - 1, sombraR = s;
       tipo = tipo || TIPOS[Math.floor(r() * TIPOS.length)];
       var k, a, bx, bz;
@@ -540,7 +612,7 @@
         }
         sombraR = s * .7;
       } else if (tipo === 'jeriva') {        // jerivá: palmeira de folhas arqueadas
-        A.palmeira([cx, y + 1, cz, s * 3.1, .04 + r() * .1, r() * 6.3]); sombraR = s * .6;
+        var pj = [cx, y + 1, cz, s * 3.1, .04 + r() * .1, r() * 6.3]; if (!cala) A.palmeira(pj); sombraR = s * .6;
       } else if (tipo === 'paubrasil') {     // tronco escuro, copa irregular e florzinhas amarelas
         tronco(cx, y, cz, s * .1, s * 1.3, [.8, .62, .58]);
         bola(cx, y + s * 1.85, cz, s * .7, s * .5, s * .7, [.24, .52, .12]); bola(cx + s * .5, y + s * 1.6, cz - s * .2, s * .45, s * .38, s * .45, [.24, .52, .12]); bola(cx - s * .45, y + s * 1.65, cz + s * .25, s * .45, s * .38, s * .45, [.24, .52, .12]);
@@ -550,6 +622,7 @@
         bola(cx, y + s * 2.55, cz, s * 1, s * .55, s * 1, [.26, .55, .15]); bola(cx + s * .75, y + s * 2.2, cz + s * .1, s * .62, s * .45, s * .62, [.28, .57, .15]); bola(cx - s * .7, y + s * 2.25, cz - s * .15, s * .62, s * .45, s * .62, [.28, .57, .15]);
         sombraR = s * 1.3;
       }
+      if (cala) { tron.length = nA[0]; copa.length = nA[1]; folhas.length = nA[2]; floradas.length = nA[3]; return; }
       A.sombra(cx, y + 1, cz, sombraR);
     }
     for (var t1 = 0; t1 < 34; t1++) {
@@ -562,7 +635,7 @@
 
     // ---------- flores e capim ----------
     var flo = [];
-    function cruz(a, cx, cz, s) { var y = altura(cx, cz), g = r() * 3; [g, g + Math.PI / 2].forEach(function (an) { var dx = Math.cos(an) * s, dz = Math.sin(an) * s; A.quadL(a, [cx - dx, y, cz - dz], [cx + dx, y, cz + dz], [cx + dx, y + s * 1.6, cz + dz], [cx - dx, y + s * 1.6, cz - dz], 0, 1, 0, 1, [1, 1, 1], .85); }); }
+    function cruz(a, cx, cz, s) { var y = altura(cx, cz), g = r() * 3; if (noBraco(cx, cz, 1)) return; [g, g + Math.PI / 2].forEach(function (an) { var dx = Math.cos(an) * s, dz = Math.sin(an) * s; A.quadL(a, [cx - dx, y, cz - dz], [cx + dx, y, cz + dz], [cx + dx, y + s * 1.6, cz + dz], [cx - dx, y + s * 1.6, cz - dz], 0, 1, 0, 1, [1, 1, 1], .85); }); }
     for (var f1 = 0; f1 < 160; f1++) { var fx = -320 + r() * 560, fz = -240 + r() * 300; if (sdAgua(fx, fz) > 12) cruz(flo, fx, fz, 2 + r() * 1.6); }
     A.extras.push(A.malha(new Float32Array(flo), null, { miudo: 1, tx: TX_FLOR, vento: .3, freq: 1.3 }));
 
@@ -1129,7 +1202,7 @@
           var alvo = ac[n] * j / NCZ; while (kk < n - 1 && ac[kk + 1] < alvo) kk++;
           var f = (alvo - ac[kk]) / (ac[kk + 1] - ac[kk] || 1), zz = pr[kk][0] + (pr[kk + 1][0] - pr[kk][0]) * f, yy = pr[kk][1] + (pr[kk + 1][1] - pr[kk][1]) * f;
           var gx = (chaoM(x + 6, zz) - chaoM(x - 6, zz)) / 12, gz = (chaoM(x, zz + 6) - chaoM(x, zz - 6)) / 12, nn = norm([-gx, .7, -gz]), incl = Math.hypot(gx, gz);
-          var forca = sst(.75, 1.5, incl), perto = 1 - sst(9, 26, Math.abs(x - QX)), rug = nP1(x / 95, (yy + zz * .4) / 80) * 9 + Math.abs(nP2(x / 70, yy / 60) - .5) * 9 - 4;
+          var forca = sst(.75, 1.5, incl), perto = 1 - sst(15, 32, Math.abs(x - QX)), rug = nP1(x / 95, (yy + zz * .4) / 80) * 9 + Math.abs(nP2(x / 70, yy / 60) - .5) * 9 - 4;
           var am = -2.2 + forca * (3 + Math.max(-.5, rug) * (1 - perto * .85));
           col.push({ p: [x + nn[0] * am, yy + nn[1] * am * .6, zz + nn[2] * am], m: perto });
         }
@@ -1170,17 +1243,17 @@
       return new Float32Array(arr);
     }
     function topoEm(x) { var m = 0, C = CASCA[Math.max(0, Math.min(NCX, Math.round((x - QX + 200) / 400 * NCX)))]; for (var j = 0; j <= NCZ; j++) m = Math.max(m, C[j].p[1]); return m; }
-    [[QX - 1, -1.2, 7, 13, 2.5, 0, .55, .72], [QX + 2.5, 0, 4, 9, 3, 2.2, .85, .6], [QX - 2.5, 1, 3, 7, 3.6, 4.1, 1.25, .55], [QX + 5, .5, 2, 5, 3.2, 5.3, 1, .5]].forEach(function (l) {
+    [[QX - 1, -1.2, 13, 20, 2.5, 0, .55, .74], [QX + 5, 0, 7, 12, 3, 2.2, .85, .62], [QX - 5, 1, 6, 11, 3.6, 4.1, 1.25, .58], [QX + 8, .5, 4, 8, 3.2, 5.3, 1, .5]].forEach(function (l) {
       A.lotes.push(A.malha(camadaQueda(l[0], l[1], l[2], l[3], l[4], QTOP, 0, l[5]), TX_QUEDA, { a: 'b', queda: l[6], uk: [1, 1, 1, l[7]] }));
     });
     // filetes que escorrem pelos ombros de rocha até embaixo
-    var FIOS = [[QX - 21, 2.2, 4.4, 0, .4], [QX + 22, 1.8, 3.8, 0, 1.1]];
+    var FIOS = [[QX - 36, 4, 7.5, 0, .4], [QX + 37, 3.6, 7, 0, 1.1]];
     FIOS.forEach(function (fi) { A.lotes.push(A.malha(camadaQueda(fi[0], 0, fi[1], fi[2], 2.6, topoEm(fi[0]) - 5, fi[3], fi[4]), TX_QUEDA, { a: 'b', queda: .9 + fi[4] * .2, uk: [1, 1, 1, .6] })); });
     // riacho que corre no platô até a borda (a textura escorre na direção da queda)
     (function () {
       var n = 26, prev = null, zB = frenteRocha(QX, QTOP - 3) + .5;
       for (var k = 0; k <= n; k++) {
-        var f = k / n, z = QZ - 138 + (zB - QZ + 138) * f, fr = Math.min(1, (z - QZ + 138) / 130), x = riachoX(fr), w = f < .15 ? 9 * Math.sqrt(f / .15) : 9 - Math.max(0, f - .85) * 6, y = riachoY(fr);
+        var f = k / n, z = QZ - 138 + (zB - QZ + 138) * f, fr = Math.min(1, (z - QZ + 138) / 130), x = riachoX(fr), w = f < .15 ? 9 * Math.sqrt(f / .15) : 9 + 5.5 * sst(.5, .97, f), y = riachoY(fr);
         var e1 = [x - w, y, z], e2 = [x + w, y, z], c = [1, 1, 1];
         if (prev) { A.push(riacho, prev[0], [0, prev[2]], c); A.push(riacho, prev[1], [1, prev[2]], c); A.push(riacho, e2, [1, f * 6], c); A.push(riacho, prev[0], [0, prev[2]], c); A.push(riacho, e2, [1, f * 6], c); A.push(riacho, e1, [0, f * 6], c); }
         prev = [e1, e2, f * 6];
@@ -1212,6 +1285,33 @@
       var px2 = pa[0] - pdz / pl * off, pz2 = pa[1] + pdx / pl * off, sz = meio ? 1.6 + rq() * 1.6 : 2.5 + rq() * 4;
       pedregulho(px2, rioNivel(ps) - (meio ? .3 : .8), pz2, sz, .55, [1, .95, .88, .9]); if (meio) RIO_PEDRA.push([px2, rioNivel(ps), pz2, sz]);
     }
+    // degraus do braço: parede de rocha, lençol de água em duas camadas, pedras na borda e espuma no pé
+    (function () {
+      var rb = A.rnd(606), parede = [], len = [[], []];
+      BR_D.forEach(function (d, di) {
+        var p = bracoEm(d[0]), w = bracoLarg(d[0]), hi = bracoNivel(d[0] + 1), lo = hi - d[1], NC = 10;
+        var pt = function (l, ds, y) { return [p.x - p.dz * l + p.dx * ds, y, p.z + p.dx * l + p.dz * ds]; }, onda = function (l) { return Math.sin(l * .35 + di * 2) * 1.6 + Math.sin(l * .13 + di) * 1.8; };   // a borda não é reta
+        for (var c = 0; c < NC; c++) {
+          var l0 = (c / NC * 2 - 1) * (w + 3), l1 = ((c + 1) / NC * 2 - 1) * (w + 3), Q = [pt(l0, onda(l0) - 1.4, lo - 2), pt(l1, onda(l1) - 1.4, lo - 2), pt(l1, onda(l1) + .6, hi - .35), pt(l0, onda(l0) + .6, hi - .35), pt(l1, 12, hi - .9), pt(l0, 12, hi - .9)];
+          [[0, 0], [1, 0], [2, 1], [0, 0], [2, 1], [3, 1], [3, 1], [2, 1], [4, 2], [3, 1], [4, 2], [5, 2]].forEach(function (v) { var q = Q[v[0]], t = v[1] ? .8 : .5; A.push(parede, q, [(v[0] === 0 || v[0] === 3 || v[0] === 5 ? l0 : l1) / 14, v[1] * .6], [t, t * .97, t * .9]); });
+          [0, 1].forEach(function (cam) {
+            var N = 7, prev = null, W = w * (cam ? .8 : .98), m0 = (c / NC * 2 - 1) * W, m1 = ((c + 1) / NC * 2 - 1) * W;
+            for (var k = 0; k <= N; k++) {
+              var f = k / N, y = hi + .12 + cam * .1 - (hi - lo + .1) * f * f, r0 = function (m) { return pt(m, onda(m) + 1.6 - (4.4 + cam * .8) * f, y); }, cr = [.84 + f * .16, .93 + f * .07, 1], li = [{ p: r0(m0), u: [c / NC * (3 + cam), f * .8] }, { p: r0(m1), u: [(c + 1) / NC * (3 + cam), f * .8] }];
+              if (prev) [prev[0], prev[1], li[1], prev[0], li[1], li[0]].forEach(function (v) { A.push(len[cam], v.p, v.u, cr); });
+              prev = li;
+            }
+          });
+        }
+        [-1, 1].forEach(function (l) { [[2, 1, 6.5, .5], [5.5, -3, 5, -.5], [4, 6, 5, .8]].forEach(function (q) { var a = pt(l * (w + q[0]), q[1], 0); pedregulho(a[0], lo + d[1] * q[3], a[2], q[2] * (.85 + rb() * .3), .75, [1.02, .95, .86, .9]); }); });
+        for (var k = 0; k < 4; k++) { var m = (rb() * 2 - 1) * w * .8, b = pt(m, onda(m) + 1, 0), t = 1.5 + rb() * 1.6; pedregulho(b[0], hi - .2, b[2], t, .6, [1, .95, .88, .7]); b = pt(m * .9, -5 - rb() * 4, 0); pedregulho(b[0], lo - .2, b[2], t, .55, [1, .95, .88, .7]); }
+        for (k = 0; k < 9; k++) { var e = pt((k / 4 - 1) * w * .85, onda((k / 4 - 1) * w * .85) - 4, 0); RIO_PEDRA.push([e[0], lo + .2, e[2], 4]); }   // espuma
+      });
+      for (var k = 0; k < 34; k++) { var s = BR_S0 + 20 + rb() * (BR_S[BR_S.length - 1] - BR_S0 - 20), p = bracoEm(s), o = (rb() < .5 ? -1 : 1) * (bracoLarg(s) + rb() * 3), z = 2 + rb() * 3.4; if (sdLago(p.x - p.dz * o, p.z + p.dx * o) > 6) pedregulho(p.x - p.dz * o, bracoNivel(s) - .6, p.z + p.dx * o, z, .55, [1, .95, .88, .9]); }
+      var fim = bracoEm(BR_S[BR_S.length - 1] - .01); for (k = 0; k < 9; k++) { var an = Math.atan2(fim.dz, fim.dx) + (k / 8 - .5) * 3; pedregulho(fim.x + Math.cos(an) * 25, bracoNivel(1e9) + .5, fim.z + Math.sin(an) * 25, 5 + rb() * 5, .75, [1.02, .95, .86, 1.1]); }   // nascente
+      A.lotes.push(A.malha(new Float32Array(parede), TX_ROCHA));
+      len.forEach(function (a, i) { A.lotes.push(A.malha(new Float32Array(a), TX_QUEDA, { a: 'b', queda: .5 + i * .3, uk: [1, 1, 1, .85 - i * .2] })); });
+    })();
     A.extras.push(A.malha(new Float32Array(pedras), null, { tx: TX_ROCHA }));
     var c1 = copa.length, t1 = tron.length;
     [[-70, -28, 'jeriva', 13], [-95, -45, 'jequitiba', 14], [-130, -20, 'ipeBranco', 12], [60, -30, 'jequitiba', 15], [90, -50, 'jeriva', 13], [120, -22, 'embauba', 12], [-40, -70, 'paubrasil', 11], [35, -75, 'jequitiba', 13]].forEach(function (a) { arvore(QX + a[0], QZ + a[1], a[3], a[2]); });
@@ -1229,7 +1329,7 @@
     var NEV = []; for (var n2 = 0; n2 < 22; n2++) NEV.push({ ph: r() * 10, dx: (r() - .5) * 40, s: 7 + r() * 9, v: .18 + r() * .14 });
     A.dinamico(function (t, R, U, e, noite) {
       var a = [];
-      NEV.forEach(function (nv) { var k = ((t * nv.v + nv.ph) % 1), x = QX + nv.dx * (.5 + k), y = 1 + k * 26, z = PZ + k * 12, b = Math.sin(k * Math.PI) * (1 - (noite || 0) * .5) * .07; bill(a, [x, y, z], R, U, nv.s * (.6 + k * .9), [b, b, b]); });
+      NEV.forEach(function (nv) { var k = ((t * nv.v + nv.ph) % 1), x = QX + nv.dx * 1.5 * (.5 + k), y = 1 + k * 26, z = PZ + k * 12, b = Math.sin(k * Math.PI) * (1 - (noite || 0) * .5) * .07; bill(a, [x, y, z], R, U, nv.s * (.6 + k * .9), [b, b, b]); });
       // respingos subindo da borda do poço
       for (var k2 = 0; k2 < 16; k2++) { var f2 = ((t * .9 + k2 * .37) % 1), an = k2 * 2.4, rr = 8 + f2 * 10, y2 = Math.sin(f2 * Math.PI) * 9, b2 = (1 - f2) * .35; bill(a, [QX + Math.cos(an) * rr, y2 + .5, PZ + Math.sin(an) * rr * .6], R, U, .8, [b2, b2, b2]); }
       return new Float32Array(a);
@@ -1241,7 +1341,7 @@
     var BATE = FIOS.map(function (fi) { return [fi[0], 1, frenteRocha(fi[0], 2) + 3]; });
     A.dinamico(function (t, R, U, e, noite) {
       var a = [], nb = 1 - (noite || 0) * .4;
-      REV.forEach(function (p) { var k = (t * p.v + p.ph) % 1, rr = p.rr + k * 8, b = Math.sin(k * Math.PI) * .11 * nb; bill(a, [QX + Math.cos(p.an) * rr * 1.3, .6 + Math.sin(k * Math.PI) * (3 + p.s), PZ - 4 + Math.sin(p.an) * rr * .7 + k * 3], R, U, p.s * (.6 + k * .9), [b, b, b]); });
+      REV.forEach(function (p) { var k = (t * p.v + p.ph) % 1, rr = p.rr + k * 8, b = Math.sin(k * Math.PI) * .11 * nb; bill(a, [QX + Math.cos(p.an) * rr * 2, .6 + Math.sin(k * Math.PI) * (3 + p.s), PZ - 4 + Math.sin(p.an) * rr * .7 + k * 3], R, U, p.s * (.6 + k * .9), [b, b, b]); });
       MANCHA.forEach(function (p) { var k = (t * p.v + p.ph) % 1, rr = 12 + k * 60, b = (1 - k) * .3 * nb, x = QX + Math.cos(p.an) * rr * 1.3, z = PZ + Math.sin(p.an) * rr * .8, s = p.s * (1 + k), g = t * .2 + p.ph * 6, cg = Math.cos(g) * s, sg = Math.sin(g) * s;
         [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { A.push(a, [x + q[0] * cg - q[1] * sg, .35, z + q[0] * sg + q[1] * cg], [(q[0] + 1) / 2, (q[1] + 1) / 2], [b, b, b]); }); });
       BATE.forEach(function (bt, i) { for (var k2 = 0; k2 < 4; k2++) { var f = (t * 1.3 + k2 * .25 + i * .4) % 1, b = (1 - f) * .3 * nb; bill(a, [bt[0] + Math.sin(k2 * 2.3 + i) * f * 3, bt[1] + Math.sin(f * Math.PI) * 3, bt[2] + f * 2], R, U, 1.2 + f * 2, [b, b, b]); } });
@@ -1552,6 +1652,7 @@
     function sorteia(n, x0, x1, z0, z1, raio, fn) { for (var i = 0; i < n; i++) { var x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (r() < Math.min(1, raio / Math.max(1, pertoOlho(x, z)))) fn(x, z); } }
     function tufo(x, z, s, arr, tex) {
       var y = altura(x, z) - .2, g = r() * 3, v = 1.2 + r() * .3, cor = [v * (.95 + r() * .15), v, v * (.85 + r() * .1)];   // no tom do gramado (mais escuro vira pontinho)
+      if (noBraco(x, z, 1)) return;
       for (var k = 0; k < 3; k++) { var an = g + k * Math.PI / 3, dx = Math.cos(an) * s, dz = Math.sin(an) * s; cartao(arr || tufos, [x, y + s * .62, z], [dx, 0, dz], [0, s * .62, 0], cor); }
     }
     sorteia(3600, -520, 520, -720, 90, 120, function (x, z) { if (chaoLivre(x, z) && pertoOlho(x, z) < 230) tufo(x, z, 1.5 + r() * 2.2); });   // longe, o tufo vira mancha: só até ~230 das câmeras
@@ -1560,21 +1661,22 @@
     sorteia(170, -480, 480, -680, 60, 160, function (x, z) { if (!chaoLivre(x, z, 8)) return; for (var q = 0; q < 7 + r() * 6; q++) { var fx = x + (r() - .5) * 18, fz = z + (r() - .5) * 18; if (chaoLivre(fx, fz)) cruz(flo2, fx, fz, 1.4 + r() * 1.4); } });
     // arbustos: miolo escuro e muitos cachos de folhas, em grupinhos nas encostas e na volta das árvores
     var cB = copa.length, tB = tron.length;   // arbustos e bosques ganham malhas próprias
-    function arbusto(x, z, s) { var y = altura(x, z) + s * .3; bola(x, y, z, s * 1.15, s * .75, s * 1.05, [.3 + r() * .08, .58, .15]); }
+    function arbusto(x, z, s) { var y = altura(x, z) + s * .3, n = [copa.length, folhas.length]; bola(x, y, z, s * 1.15, s * .75, s * 1.05, [.3 + r() * .08, .58, .15]); if (noBraco(x, z, 3)) { copa.length = n[0]; folhas.length = n[1]; } }
     sorteia(260, -520, 520, -760, 80, 170, function (x, z) { if (chaoLivre(x, z, 10)) { var n = 1 + (r() * 3 | 0); for (var q = 0; q < n; q++) arbusto(x + (r() - .5) * 10, z + (r() - .5) * 10, 2.4 + r() * 3.2); } });
     // samambaias: frondes arqueadas saindo do centro
     function samambaia(x, z, s) {
-      var y = altura(x, z) - .2, n = 6 + (r() * 3 | 0), g = r() * 6.3;
+      var y = altura(x, z) - .2, n = 6 + (r() * 3 | 0), g = r() * 6.3, n0 = samamb.length;
       for (var k = 0; k < n; k++) { var a = g + k / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), incl = .55 + r() * .35;
         var ponta = [x + ca * s * incl, y + s * (1 - incl * .6), z + sa * s * incl], meio = [(x + ponta[0]) / 2, (y + ponta[1]) / 2, (z + ponta[2]) / 2];
         cartao(samamb, meio, [-sa * s * .22, 0, ca * s * .22], [(ponta[0] - x) / 2, (ponta[1] - y) / 2, (ponta[2] - z) / 2], [.95, 1, .9]); }
+      if (noBraco(x, z, 2)) samamb.length = n0;
     }
     sorteia(170, -520, 520, -760, 60, 150, function (x, z) { if (chaoLivre(x, z, 10)) samambaia(x, z, 4 + r() * 4); });
     // margem do lago: juncos com taboas; na água, vitórias-régias (algumas com flor)
     for (var jq = 0; jq < 900 && juncos.length < 260 * 36; jq++) {
       var ang = r() * Math.PI * 2, rr2 = 60 + r() * 220, jx = LCX + Math.cos(ang) * rr2 * 1.5, jz = LCZ + Math.sin(ang) * rr2, dl = sdLago(jx, jz);
       if (dl > -3 && dl < 5 && pertoOlho(jx, jz) > 40 && !(Math.abs(jx - QX) < 120 && jz < -420)) { var hj = 5 + r() * 6, y0j = Math.max(0, altura(jx, jz)) - .3, gj = r() * 3;
-        for (var k2 = 0; k2 < 2; k2++) { var an2 = gj + k2 * Math.PI / 2; cartao(juncos, [jx, y0j + hj / 2, jz], [Math.cos(an2) * hj * .22, 0, Math.sin(an2) * hj * .22], [0, hj / 2, 0], [.95, 1, .92]); } }
+        if (!noBraco(jx, jz, 2)) for (var k2 = 0; k2 < 2; k2++) { var an2 = gj + k2 * Math.PI / 2; cartao(juncos, [jx, y0j + hj / 2, jz], [Math.cos(an2) * hj * .22, 0, Math.sin(an2) * hj * .22], [0, hj / 2, 0], [.95, 1, .92]); } }
     }
     for (var vq = 0; vq < 400 && vitorias.length < 70 * 6; vq++) {
       var av = r() * Math.PI * 2, rv = 40 + r() * 200, vx = LCX + Math.cos(av) * rv * 1.5, vz = LCZ + Math.sin(av) * rv, dv = sdLago(vx, vz);
@@ -1583,9 +1685,20 @@
           cartao(vitorias, [px, y, pz], [Math.cos(ga) * sv, 0, Math.sin(ga) * sv], [-Math.sin(ga) * sv, 0, Math.cos(ga) * sv], [.95 + r() * .1, 1, .95]);
           if (r() < .22) { var sf = .9 + r() * .4; [0, Math.PI / 2].forEach(function (b) { cartao(floresLago, [px + .4, y + sf * .6, pz], [Math.cos(ga + b) * sf, 0, Math.sin(ga + b) * sf], [0, sf * .6, 0], [1, 1, 1]); }); cartao(floresLago, [px + .4, y + .3, pz], [sf, 0, 0], [0, 0, sf], [1, 1, 1]); } } }
     }
+    // margens do braço: juncos, capim e samambaias, num sorteio à parte
+    (function () {
+      var mapa = r; r = A.rnd(777);
+      for (var i = 0; i < 230; i++) {
+        var s = BR_S0 + 12 + r() * (BR_S[BR_S.length - 1] - BR_S0 - 12), p = bracoEm(s), l = r() < .5 ? -1 : 1, t = r(), e = t < .45 ? -1.5 + r() * 2 : 2 + r() * 9, o = l * (bracoLarg(s) + e), x = p.x - p.dz * o, z = p.z + p.dx * o;
+        if (sdLago(x, z) < 3) continue;
+        if (t < .45) { var h = 4 + r() * 5, y = Math.max(bracoNivel(s) - .3, altura(x, z) - .2), g = r() * 3; for (var k = 0; k < 2; k++) cartao(juncos, [x, y + h / 2, z], [Math.cos(g + k * 1.57) * h * .22, 0, Math.sin(g + k * 1.57) * h * .22], [0, h / 2, 0], [.95, 1, .92]); }
+        else if (t < .85) tufo(x, z, 2 + r() * 2); else samambaia(x, z, 4 + r() * 3);
+      }
+      r = mapa;
+    })();
     // pedras com musgo soltas no gramado e na beira do lago
     var pd0 = pedras.length;
-    sorteia(100, -480, 480, -700, 40, 150, function (x, z) { if (chaoLivre(x, z, 2) && r() < .5) { var s = 1.5 + r() * 3.5; pedregulho(x, altura(x, z) - s * .35, z, s, .55 + r() * .3); if (r() < .6) tufo(x + s, z, 1.5 + r()); } });
+    sorteia(100, -480, 480, -700, 40, 150, function (x, z) { if (chaoLivre(x, z, 2) && r() < .5) { var s = 1.5 + r() * 3.5; var ap = .55 + r() * .3; if (!noBraco(x, z, 2)) pedregulho(x, altura(x, z) - s * .35, z, s, ap); if (r() < .6) tufo(x + s, z, 1.5 + r()); } });
     A.extras.push(A.malha(new Float32Array(pedras.slice(pd0)), null, { tx: TX_ROCHA }));
     // bosques: grupos de árvores de verdade a meia distância e silhuetas recortadas cobrindo os morros do fundo
     for (var bq = 0; bq < 16; bq++) {
@@ -1599,10 +1712,10 @@
     var FUNDO = [];
     var MANCHAS = []; for (var mq = 0; mq < 46; mq++) MANCHAS.push([-1500 + r() * 3000, -640 - r() * 880, 50 + r() * 110]);
     for (var lq = 0; lq < 1500; lq++) {
-      var mc = MANCHAS[lq % MANCHAS.length], ra = Math.sqrt(r()) * mc[2], aa = r() * 6.3, lx = mc[0] + Math.cos(aa) * ra * 1.4, lz = mc[1] + Math.sin(aa) * ra * .8, ly = altura(lx, lz);
+      var mc = MANCHAS[lq % MANCHAS.length], ra = Math.sqrt(r()) * mc[2], aa = r() * 6.3, lx = mc[0] + Math.cos(aa) * ra * 1.4, lz = mc[1] + Math.sin(aa) * ra * .8, ly = alturaSem(lx, lz);
       if (ly < 26 || sdAgua(lx, lz) < 60 || (Math.abs(lx - QX) < 180 && lz > -560)) continue;
       var hl = 24 + r() * 24, pin = r() < .08, gl = r() * 3, tl = .78 + r() * .3, cl = pin ? (r() < .25 ? [1.4 * tl, 1.16 * tl, .28] : [1.34 * tl, 1.32 * tl, 1.24 * tl]) : [tl * .92, tl, tl * .9];   // pin: ipê florido
-      FUNDO.push({ x: lx, y: ly, z: lz, h: hl, g: gl, c: cl, pin: pin });
+      if (!noBraco(lx, lz, 14)) FUNDO.push({ x: lx, y: altura(lx, lz), z: lz, h: hl, g: gl, c: cl, pin: pin });
     }
     FUNDO.sort(function (a, b) { return b.pin - a.pin; }).forEach(function (q) {
       var raio = q.h * .42; if (PLANTADAS.some(function (o) { return Math.hypot(o[0] - q.x, o[1] - q.z) < (o[2] + raio) * (q.pin || o[3] ? 1 : .72); })) return;
@@ -1744,6 +1857,9 @@
     }
     function lustro(u, v, u0, v0) { return .75 * Math.exp(-Math.pow((u - u0) / .16, 2) - Math.pow((v - v0) / .2, 2)); }
     function flor(x, z, H, tipo, cc) {
+      var n0 = flg.length; florDe(x, z, H, tipo, cc); if (noBraco(x, z, 1)) flg.length = n0;
+    }
+    function florDe(x, z, H, tipo, cc) {
       simples = longeDe(x, z) > 11 * H;
       var y = chaoM(x, z) - .1, tb = (rl() - .5) * H * .25, tc = (rl() - .5) * H * .25, topo = [x + tb, y + H, z + tc], e = H * .035, s = H * (tipo ? .3 : .24), rot = rl() * 6;
       malhaP(4, 4, function (u, v) { var f = v * v, a = u * Math.PI * 2; return [x + tb * f + Math.cos(a) * e, y + H * v, z + tc * f + Math.sin(a) * e]; }, function (u, v) { return [.25 + v * .1, .7 + v * .15, .18]; });
@@ -1768,6 +1884,7 @@
       var af = rl() * Math.PI * 2, rfl = raioEm(af, 14 + rl() * 26), cx9 = LCX + Math.cos(af) * rfl, cz9 = LCZ + Math.sin(af) * rfl;
       if (Math.abs(cx9 - QX) < 190 && cz9 < LCZ || sdAgua(cx9, cz9) < 9) continue; nc++; canteiro(cx9, cz9, 6, 5.5, 7);
     }
+    [[35, 1], [62, -1], [112, 1], [135, -1], [190, 1], [215, -1], [290, -1]].forEach(function (q) { var s = BR_S0 + q[0], p = bracoEm(s), o = q[1] * (bracoLarg(s) + 9); canteiro(p.x - p.dz * o, p.z + p.dx * o, 7, 6.5, 6); });   // beira do braço
     A.extras.push(A.malha(new Float32Array(flg), null, { vento: .16, freq: 1.2 }));
 
     // ---------- vidro de verdade nas cúpulas ----------
