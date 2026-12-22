@@ -284,7 +284,7 @@
     html+='<div class="proj-summary">';
     var fimTxt=fmtDateBr(toStr(period.fim));
     if(deficit>1&&!proj.prox)html+='<div class="proj-warn">Não é possível '+metaTxt+' até '+fimTxt+' com a saída máxima atual e o limite de 10h por dia. Déficit: '+fmtDur(deficit)+
-      '. Ative “Continuar no próximo período” para ver quando dá.</div>';
+      '.<span class="pw-dica"> Ative “Continuar no próximo período” para ver quando dá.</span><button type="button" class="pw-btn" onclick="projSegueProx()">Continuar no próximo período</button></div>';
     if(proj.prox){
       html+='<div class="proj-final proj-final-sub"><span>Saldo em '+fimTxt+' (fim do período)</span><span class="negative">'+fmtSaldo(Math.round(saldoFimPer))+'</span></div>';
       if(proj.prox.zera) html+='<div class="proj-final proj-final-sub"><span>'+(alvoFinal===0?'Zera':'Atinge '+fmtSaldo(alvoFinal))+' em</span><span class="positive">'+fmtDateBr(proj.prox.zera)+' '+weekDays[fromStr(proj.prox.zera).getDay()]+'</span></div>';
@@ -302,6 +302,7 @@
     if(topo) c.querySelector('.proj-scroll').scrollTop=topo;
     projRendering=false;
   };
+  window.projSegueProx=function(){ $('projProx').checked=true; renderProjection(); save(); };
   window.setProjDay=function(date,field,value){
     if(projRendering)return;
     if(!projOverrides[date])projOverrides[date]={};
