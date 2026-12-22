@@ -10,6 +10,16 @@
   html[data-cena="aero3d"] body { background: linear-gradient(180deg, #0a45c0 0, #2384ea 38%, #a8e2ff 78%, #fff 100%) fixed; }
   html[data-cena="aero3d"][data-modo="escuro"] body { background: linear-gradient(180deg, #020c22 0, #05304e 55%, #0b5e6e 100%) fixed; }
 
+  html:not([data-cena="praia"]) .resort-only { display: none; }
+  /* Resort: atrás dos cards a imagem de TV antiga é desfocada, senão as linhas de varredura passam por dentro das letras.
+     No celular (ponteiro grosso) o desfoque custa caro: um leito claro (ou escuro, à noite) faz esse papel */
+  html:root.tv-antiga[data-cena="praia"][data-aero="classico"] :is(.card:not(.page-back-bar), .bottom-nav) { -webkit-backdrop-filter: blur(9px) saturate(1.2) brightness(1.08); backdrop-filter: blur(9px) saturate(1.2) brightness(1.08); }
+  html:root.tv-antiga[data-cena="praia"][data-aero="classico"][data-modo="escuro"] :is(.card:not(.page-back-bar), .bottom-nav) { -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+  @media (pointer: coarse) {
+    html:root.tv-antiga[data-cena="praia"][data-aero="classico"] :is(.card:not(.page-back-bar), .bottom-nav) { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(236,247,255,.6) !important; }
+    html:root.tv-antiga[data-cena="praia"][data-aero="classico"][data-modo="escuro"] :is(.card:not(.page-back-bar), .bottom-nav) { background-color: rgba(10,24,46,.62) !important; }
+  }
+
   /* ===== Aero 3D: vidro bem mais translúcido. O cenário é a estrela e os cards são lâminas de vidro claras por cima.
      Mesmo desenho do Aero (aro claro no topo, brilho por dentro, sombra embaixo), com bem menos branco: o corpo
      cai de 30% para 10% no máximo da barra "Transparência" (que continua mandando: no mínimo, fica opaco),

@@ -469,10 +469,23 @@
       var n = 6; inclX = inclX || 0; inclZ = inclZ || 0;
       for (var k = 0; k < n; k++) { var a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; A.quadL(tron, [cx + Math.cos(a0) * rr, y, cz + Math.sin(a0) * rr], [cx + Math.cos(a1) * rr, y, cz + Math.sin(a1) * rr], [cx + inclX + Math.cos(a1) * rr * .7, y + h, cz + inclZ + Math.sin(a1) * rr * .7], [cx + inclX + Math.cos(a0) * rr * .7, y + h, cz + inclZ + Math.sin(a0) * rr * .7], 0, 1, 0, 2, cor || [1, 1, 1], .5); }
     }
+    // distância ao enquadramento mais próximo: o que fica longe de todos é montado com menos polígonos
+    var LUGARES_V = Object.keys((A.op && A.op.tomadas) || {}).map(function (k) { return A.op.tomadas[k].e; });
+    function longeDe(x, z) { var d = 1e9; LUGARES_V.forEach(function (e) { d = Math.min(d, Math.hypot(x - e[0], z - e[2])); }); return LUGARES_V.length ? d : 0; }
+    // cartões (6 vértices cada): longe fica um a cada 2 (ou a cada 3), maior, para a copa continuar cheia
+    function rareia(arr, d1, d2) {
+      var o = [], vez = 0;
+      for (var i = 0; i < arr.length; i += 48) {
+        var c = [0, 1, 2].map(function (k) { return (arr[i + k] + arr[i + 16 + k]) / 2; }), d = longeDe(c[0], c[2]), n = d > d2 ? 3 : d > d1 ? 2 : 1, f = n === 3 ? 1.5 : n === 2 ? 1.28 : 1;
+        if (vez++ % n) continue;
+        for (var v = 0; v < 48; v++) o.push(v % 8 < 3 ? c[v % 8] + (arr[i + v] - c[v % 8]) * f : arr[i + v]);
+      }
+      return new Float32Array(o);
+    }
     function bola(cx, cy, cz, rx0, ry0, rz0, verde) {   // miolo facetado (mais escuro) coberto de cachos de folhas
       folhagem(cx, cy, cz, rx0, ry0, rz0, verde);
       var rx = rx0 * .82, ry = ry0 * .82, rz = rz0 * .82;
-      var N = 8, Mv = 5, tom = .55 + r() * .1;
+      var perto = longeDe(cx, cz) < 220, N = perto ? 8 : 6, Mv = perto ? 5 : 4, tom = .55 + r() * .1;
       function P(ii, jj) { var u = ii / N * Math.PI * 2, v = jj / Mv * Math.PI - Math.PI / 2, nx = Math.cos(v) * Math.cos(u), ny = Math.sin(v), nz = Math.cos(v) * Math.sin(u); return { p: [cx + nx * rx, cy + ny * ry, cz + nz * rz], l: Math.max(0, nx * -.4 + ny * .8 + nz * .4) * .7 }; }
       for (var ii = 0; ii < N; ii++) for (var jj = 0; jj < Mv; jj++) {
         var q = [P(ii, jj), P(ii + 1, jj), P(ii + 1, jj + 1), P(ii, jj + 1)];
@@ -539,7 +552,7 @@
     var flo = [];
     function cruz(a, cx, cz, s) { var y = altura(cx, cz), g = r() * 3; [g, g + Math.PI / 2].forEach(function (an) { var dx = Math.cos(an) * s, dz = Math.sin(an) * s; A.quadL(a, [cx - dx, y, cz - dz], [cx + dx, y, cz + dz], [cx + dx, y + s * 1.6, cz + dz], [cx - dx, y + s * 1.6, cz - dz], 0, 1, 0, 1, [1, 1, 1], .85); }); }
     for (var f1 = 0; f1 < 160; f1++) { var fx = -320 + r() * 560, fz = -240 + r() * 300; if (sdAgua(fx, fz) > 12) cruz(flo, fx, fz, 2 + r() * 1.6); }
-    A.extras.push(A.malha(new Float32Array(flo), null, { tx: TX_FLOR, vento: .3, freq: 1.3 }));
+    A.extras.push(A.malha(new Float32Array(flo), null, { miudo: 1, tx: TX_FLOR, vento: .3, freq: 1.3 }));
 
     // ---------- turbinas eólicas na crista, pás girando ----------
     // peça torneada: perfil [[altura, raio]] girado em n lados com luz lisa; leva(x, y, z) põe o eixo y no mundo
@@ -589,6 +602,8 @@
       var f = duplo ? .66 + .38 * d + .1 * ny : .42 + .55 * d + .16 * (.5 + .5 * ny);   // nadadeiras e asas: finas, a luz passa (mais claras)
       return [cor[0] * f + s, cor[1] * f + s, cor[2] * f + s];
     }
+    // para o material de pele brilhante (22c): a luz é por pixel, então vai a cor pura, com a normal no lugar do uv
+    function octN(n, nad) { var l = Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]) || 1, x = n[0] / l, y = n[1] / l; if (n[2] < 0) { var a = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(x)) * (y < 0 ? -1 : 1); x = a; } return [x + (nad ? 4 : 0), y]; }
     function bicho() { return { v: [] }; }
     function vtx(m, p, n, c, duplo, uv, k) { m.v.push({ p: p, n: n, c: c, d: duplo ? 1 : 0, u: uv || [0, 0], g: m.tag || '', k: k || 0 }); }
     function triB(m, a, b, c, cor, uv) {   // triângulo de nadadeira/asa: dos dois lados, normal da face
@@ -680,71 +695,77 @@
       return m;
     }
     var PEIXES_B = PELAGEM.map(peixeB);
-    // nado do Frutiger Aero clássico (23b), agora no lago 3D: espinha de 8 gomos em que cada gomo segue o anterior a
-    // distância fixa (o corpo dobra de verdade nas curvas), onda lateral correndo até a cauda e mais forte quando
-    // acelera, velocidade em impulsos (braçada e planeio), guinada suave que volta para o meio do lago perto da borda,
-    // e arfagem lenta (sobe e desce) sem raspar no fundo
-    var PXS = [];
-    for (var pk = 0; pk < 9; pk++) PXS.push({ cx: -60 + (r() - .5) * 200, cz: -300 + (r() - .5) * 120, rr: 14 + r() * 26, v: (.25 + r() * .3) * (pk % 2 ? 1 : -1), ph: r() * 6, yy: -3.8 - r() * 2.4, k: pk });
-    var LP = 18, NP = 8, SEGP = LP / NP, SP = LP / 7.7;   // comprimento do peixe no mundo, gomos e escala do modelo
+    var PEIXE_L = PEIXES_B.map(function (m) { var a = []; m.v.forEach(function (v) { A.push(a, v.p, octN(v.n, v.d), v.c); }); return A.malha(new Float32Array(a), null); });
+    // o mesmo nado do Frutiger Aero clássico (peixesNaBolha, em 23b), no lago e dentro das bolhas: espinha de 8 gomos em que
+    // cada gomo segue o anterior a distância fixa (o corpo dobra de verdade nas curvas), onda lateral correndo até a cauda
+    // e mais forte quando acelera, velocidade em impulsos (braçada e planeio), guinada suave que volta para o meio perto da
+    // borda, e arfagem lenta. A cauda ainda bate de lado e as peitorais remam (no shader, em 22c)
+    var NP = 8, rp = A.rnd(77); for (var gasta = 0; gasta < 54; gasta++) r();   // sorteio próprio; o do mapa anda o mesmo que antes, para nada mudar de lugar
     function difAng(a, b) { return Math.atan2(Math.sin(a - b), Math.cos(a - b)); }
-    var PEIXES_SIM = PXS.map(function (px) {
-      var x = LCX + (px.k - 4) * 16, z = LCZ + (px.k % 3 - 1) * 24, yaw = px.ph, o = { x: x, y: px.yy, z: z, yaw: yaw, pit: 0, v: LP * .3, w: 0, c: px.ph, ph: px.ph * 3, tt: 0,
-        s1: px.ph * 1.7, s2: px.ph * 2.3 + 1, s3: px.ph * .7 + 2, per: 2.2 + (px.k % 4) * .4, k: px.k, P: [], Q: [], LD: [] };
-      for (var k = 0; k <= NP; k++) { o.P.push([x - Math.cos(yaw) * SEGP * k, px.yy, z - Math.sin(yaw) * SEGP * k]); o.Q.push([0, 0, 0]); o.LD.push([0, 0, 1]); }
+    function novoPeixe(l, L, x, y, z) {
+      var yaw = rp() * 6.283, o = { l: l, L: L, x: x, y: y, z: z, yaw: yaw, pit: 0, v: L * .5, w: 0, c: rp(), per: 2.2 + rp() * 1.4, ph: rp() * 6.283, tt: 0, s1: rp() * 9, s2: rp() * 9, s3: rp() * 9, dy: 0, P: [],
+        Q: new Float32Array(27), D: new Float32Array(27), T: new Float32Array(27) };
+      for (var k = 0; k <= NP; k++) o.P.push([x - Math.cos(yaw) * L / NP * k, y, z - Math.sin(yaw) * L / NP * k]);
       return o;
-    });
-    function andaP(p, dt) {
-      p.tt += dt; p.c += dt / p.per;
-      var pulso = Math.pow(Math.max(0, Math.sin(p.c * 6.283)), 2), vAlvo = LP * (.22 + .7 * pulso);   // braçada e planeio
+    }
+    // volta(p) = [quanto quer virar para o meio (0 a 1), direção do meio, arfagem desejada, arfagem máxima]
+    // max (só nas bolhas): raio da esfera de onde nenhum ponto da espinha pode sair
+    function prende(v, i, max) { var d = Math.hypot(v[i], v[i + 1], v[i + 2]); if (d > max) { d = max / d; v[i] *= d; v[i + 1] *= d; v[i + 2] *= d; } }
+    function andaP(p, dt, volta, max) {
+      var L = p.L, P = p.P, k; p.tt += dt; p.c += dt / p.per;
+      var pulso = Math.pow(Math.max(0, Math.sin(p.c * 6.283)), 2), vAlvo = L * (.4 + pulso), b = volta(p);   // braçada e planeio
       p.v += (vAlvo - p.v) * Math.min(1, dt * 2.5);
-      var wAlvo = .5 * Math.sin(p.tt * .6 + p.s1) + .3 * Math.sin(p.tt * 1.21 + p.s2), d = sdLago(p.x, p.z);
-      if (d > -45) { var f = Math.min(1, (d + 45) / 30); wAlvo += difAng(Math.atan2(LCZ - p.z, LCX - p.x), p.yaw) * 6 * f * f; }   // perto da borda, volta
-      var wMax = p.v / (LP * .45); wAlvo = Math.max(-wMax, Math.min(wMax, wAlvo));
-      p.w += (wAlvo - p.w) * Math.min(1, dt * 2.2); p.yaw += p.w * dt;
-      var fundo = Math.min(-2.5, altura(p.x, p.z) + 2), meio = Math.max(fundo + 1, -4.4), ex = p.y - meio;
-      var pAlvo = .25 * Math.sin(p.tt * .29 + p.s3) - Math.max(-1, Math.min(1, ex / 1.6)) * .5;
-      p.pit += (Math.max(-.35, Math.min(.35, pAlvo)) - p.pit) * Math.min(1, dt * 1.5);
-      var cp = Math.cos(p.pit);
-      p.x += Math.cos(p.yaw) * cp * p.v * dt; p.z += Math.sin(p.yaw) * cp * p.v * dt; p.y = Math.max(fundo, Math.min(-2.2, p.y + Math.sin(p.pit) * p.v * dt));
-      p.ph += dt * (3.2 + 7 * p.v / LP);
-      var P = p.P; P[0] = [p.x, p.y, p.z];
-      for (var k = 1; k <= NP; k++) {   // espinha: cada gomo segue o anterior
-        var ax = P[k][0] - P[k - 1][0], ay = P[k][1] - P[k - 1][1], az = P[k][2] - P[k - 1][2], m = Math.hypot(ax, ay, az) || 1;
-        P[k] = [P[k - 1][0] + ax / m * SEGP, P[k - 1][1] + ay / m * SEGP, P[k - 1][2] + az / m * SEGP];
+      var wAlvo = .5 * Math.sin(p.tt * .6 + p.s1) + .3 * Math.sin(p.tt * 1.21 + p.s2) + difAng(b[1], p.yaw) * 6 * b[0] * b[0], wMax = p.v / (L * .45);
+      p.w += (Math.max(-wMax, Math.min(wMax, wAlvo)) - p.w) * Math.min(1, dt * 2.2); p.yaw += p.w * dt;
+      p.pit += (Math.max(-b[3], Math.min(b[3], b[2])) - p.pit) * Math.min(1, dt * 1.5);
+      var cp = Math.cos(p.pit); p.x += Math.cos(p.yaw) * cp * p.v * dt; p.y += Math.sin(p.pit) * p.v * dt; p.z += Math.sin(p.yaw) * cp * p.v * dt;
+      p.ph += dt * (3.2 + 7 * p.v / L);
+      P[0][0] = p.x; P[0][1] = p.y; P[0][2] = p.z; if (max) { prende(P[0], 0, max); p.x = P[0][0]; p.y = P[0][1]; p.z = P[0][2]; }
+      for (k = 1; k <= NP; k++) {   // espinha: cada gomo segue o anterior
+        var a = P[k - 1], q = P[k], ax = q[0] - a[0], ay = q[1] - a[1], az = q[2] - a[2], m = L / NP / (Math.hypot(ax, ay, az) || 1);
+        q[0] = a[0] + ax * m; q[1] = a[1] + ay * m; q[2] = a[2] + az * m; if (max) prende(q, 0, max);
       }
-      var Am = LP * (.035 + .06 * Math.min(1.2, p.v / LP));   // onda lateral correndo para a cauda
+      var Am = L * (.035 + .06 * Math.min(1.2, p.v / L));   // onda lateral correndo para a cauda
       for (k = 0; k <= NP; k++) {
-        var jj = Math.max(1, k), tx = P[jj - 1][0] - P[jj][0], tz = P[jj - 1][2] - P[jj][2], tm = Math.hypot(tx, tz) || 1, lx = -tz / tm, lz = tx / tm;
-        var o = Am * Math.pow(k / NP, 1.4) * Math.sin(p.ph - k * .62);
-        p.LD[k] = [lx, 0, lz]; p.Q[k] = [P[k][0] + lx * o, P[k][1], P[k][2] + lz * o];
+        var j = Math.max(1, k), tx = P[j - 1][0] - P[j][0], tz = P[j - 1][2] - P[j][2], tm = Math.hypot(tx, tz) || 1, o = Am * Math.pow(k / NP, 1.4) * Math.sin(p.ph - k * .775);   // .62 por gomo com 10 gomos
+        p.D[k * 3] = -tz / tm; p.D[k * 3 + 2] = tx / tm; p.Q[k * 3] = P[k][0] - tz / tm * o; p.Q[k * 3 + 1] = P[k][1]; p.Q[k * 3 + 2] = P[k][2] + tx / tm * o; if (max) prende(p.Q, k * 3, max);
       }
+      for (k = 0; k <= NP; k++) { var i0 = Math.max(0, k - 1) * 3, i1 = Math.min(NP, k + 1) * 3; for (var c = 0; c < 3; c++) p.T[k * 3 + c] = p.Q[i0 + c] - p.Q[i1 + c]; }
     }
-    function emitePeixe(a, p) {   // cada vértice do modelo vai para o ponto da espinha que corresponde ao seu comprimento
-      var m = PEIXES_B[[3, 0, 4, 2, 5, 1, 3, 4, 5][p.k % 9]], Q = p.Q, LD = p.LD;
-      for (var i = 0; i < m.v.length; i++) {
-        var v = m.v[i], q = v.p, n = v.n, s = Math.max(0, Math.min(NP - .001, (3.1 - q[2]) / 7.7 * NP)), i0 = Math.floor(s), f = s - i0;
-        var c = [Q[i0][0] + (Q[i0 + 1][0] - Q[i0][0]) * f, Q[i0][1] + (Q[i0 + 1][1] - Q[i0][1]) * f, Q[i0][2] + (Q[i0 + 1][2] - Q[i0][2]) * f];
-        var fw = n3([Q[i0][0] - Q[i0 + 1][0], Q[i0][1] - Q[i0 + 1][1], Q[i0][2] - Q[i0 + 1][2]]), la = n3([LD[i0][0] + (LD[i0 + 1][0] - LD[i0][0]) * f, 0, LD[i0][2] + (LD[i0 + 1][2] - LD[i0][2]) * f]), up = cr3(la, fw);
-        A.push(a, [c[0] + (la[0] * q[0] + up[0] * q[1]) * SP, c[1] + (la[1] * q[0] + up[1] * q[1]) * SP, c[2] + (la[2] * q[0] + up[2] * q[1]) * SP], v.u,
-          luzB([la[0] * n[0] + up[0] * n[1] + fw[0] * n[2], la[1] * n[0] + up[1] * n[1] + fw[1] * n[2], la[2] * n[0] + up[2] * n[1] + fw[2] * n[2]], v.c, v.d));
-      }
+    function passoT() { var ant = -1; return function (t) { var dt = ant < 0 ? 0 : Math.min(.1, Math.max(0, t - ant)); ant = t; return dt; }; }
+    // no lago: sem raspar no fundo nem sair da água
+    function noLago(p) {
+      var d = sdLago(p.x, p.z), fundo = Math.min(-2.5, altura(p.x, p.z) + 2), ex = p.y - Math.max(fundo + 1, -4.4); p.y = Math.max(fundo, Math.min(-2.2, p.y));
+      return [Math.max(0, Math.min(1, (d + 45) / 30)), Math.atan2(LCZ - p.z, LCX - p.x), .25 * Math.sin(p.tt * .29 + p.s3) - Math.max(-1, Math.min(1, ex / 1.6)) * .5, .35];
     }
-    var tPx = -1;
-    A.dinamico(function (t) {
-      var dt = tPx < 0 ? 0 : Math.min(.1, Math.max(0, t - tPx)), a = []; tPx = t;
-      PEIXES_SIM.forEach(function (p) { andaP(p, dt); emitePeixe(a, p); });
-      return PX_ARR = new Float32Array(a);
-    });
-    var PX_ARR = null;
-    function corDosPeixes(e) {
-      if (!PX_ARR) return null; var b = PX_ARR.slice();
-      for (var i = 0; i < b.length; i += 8) {
-        var dx = e[0] - b[i], dy = e[1] - b[i + 1], dz = e[2] - b[i + 2], l = .35 / (Math.hypot(dx, dy, dz) || 1), m = (b[i + 5] + b[i + 6] + b[i + 7]) / 3;
-        b[i] += dx * l; b[i + 1] += dy * l; b[i + 2] += dz * l;
-        for (var c = 5; c < 8; c++) b[i + c] = Math.max(0, m + (b[i + c] - m) * 1.25) * .25;   // mais saturado
+    var LAGO_P = [3, 0, 4, 2, 5, 1, 3, 4, 5].map(function (cor, k) { return novoPeixe(PEIXE_L[cor], 18, LCX + (k - 4) * 16, -3.8 - rp() * 2.4, LCZ + (k % 3 - 1) * 24); }), dtLago = passoT();
+    for (var aq0 = 0; aq0 < 60; aq0++) LAGO_P.forEach(function (p) { andaP(p, .05, noLago); });   // já começam espalhados e em movimento
+    // segunda camada, por cima da água já desenhada (que lava a cor): meio transparente, puxada um pouco para a câmera
+    A.lotes.push(Object.assign(A.malha(new Float32Array(8), null), { a: 'b', propria: function (PV) { LAGO_P.forEach(function (p) { A.peixe(p, PV, .6, .35); }); } }));
+    A.cardume(function (t) { var dt = dtLago(t); LAGO_P.forEach(function (p) { andaP(p, dt, noLago); }); return LAGO_P; });
+    // dentro de uma bolha de raio 1: n peixes que desviam a altura quando se cruzam. onde(t) = [x, y, z, raio] ou null
+    // a bolha é uma esfera: quanto mais alto ou baixo o peixe está, menos espaço tem para os lados. Ele começa a virar bem
+    // antes da parede, olhando um pouco à frente, e o limite do andaP garante o resto
+    function naBolha(p) {
+      var L = p.L, x = p.x + Math.cos(p.yaw) * L * .35, z = p.z + Math.sin(p.yaw) * L * .35, dh = Math.hypot(x, z), dy = p.y + p.dy, livre = Math.sqrt(Math.max(.01, p.max * p.max - p.y * p.y)), ex = Math.max(0, Math.abs(dy) - p.max * .3) * (dy < 0 ? -1 : 1);
+      return [Math.max(0, Math.min(1, (dh - livre * .4) / (livre * .4))), Math.atan2(-p.z, -p.x), .38 * Math.sin(p.tt * .29 + p.s3) - Math.max(-1, Math.min(1, ex / (p.max * .25))) * .6, .42];
+    }
+    function aquario(n, cores, onde) {
+      var L = [0, .56, .48, .42][n], ps = [], dtB = passoT();
+      for (var i = 0; i < n; i++) ps.push(novoPeixe(PEIXE_L[cores[i] % PEIXE_L.length], L, (rp() - .5) * .4, (i - (n - 1) / 2) * .3, (rp() - .5) * .4));
+      ps.forEach(function (p) { p.max = .87 - L * .26; });   // desconta a altura das nadadeiras e a borda da bolha
+      function anda(dt) {
+        ps.forEach(function (a, i) {
+          a.dy *= Math.max(0, 1 - dt * .5);
+          for (var j = i + 1; j < n; j++) { var b = ps[j], ey = a.y - b.y; if (Math.hypot(a.x - b.x, a.z - b.z) < L * .9 && Math.abs(ey) < L * .5) { var e = (ey >= 0 ? -1 : 1) * L * 1.5 * dt; a.dy += e; b.dy -= e; } }
+        });
+        ps.forEach(function (p) { andaP(p, dt, naBolha, p.max); });
       }
-      return b;
+      for (var k = 0; k < 60; k++) anda(.05);
+      A.cardume(function (t) {
+        var dt = dtB(t), c = onde(t); if (!c) return [];
+        anda(dt); var mt = M(c[0], c[1], c[2], 0, 0, 0, c[3]); ps.forEach(function (p) { p.M = mt; }); return ps;
+      });
     }
 
     // ---------- bolhas subindo do lago, oscilando, sempre de frente para a câmera ----------
@@ -860,43 +881,55 @@
       return .5 - Math.cos(Math.PI * (u - .38) / .62) / 2;
     }
     var BOR = []; for (var q1 = 0; q1 < 18; q1++) BOR.push({ x: -250 + r() * 420, z: -200 + r() * 230, ph: r() * 20, pal: q1 % 5 });
-    var BORB_T = -1, BORB_COR = null, BORB_BRI = null, GX = [-.1, .65, 1.4], GY = [-1, 0, 1];
-    function montaBorb(t, e) {
-      if (t === BORB_T) return; BORB_T = t; var a = [], g = [];
-      BOR.forEach(function (bo) {
-        var tt = t * .35 + bo.ph, x = bo.x + Math.sin(tt) * 30 + Math.sin(tt * 2.3) * 8, z = bo.z + Math.cos(tt * .8) * 25, ab = abreB(t * 12 + bo.ph);
-        for (var it = 0; it < 3; it++) { var dl = sdAgua(x, z); if (dl > 8) break; var gx = sdAgua(x + 1, z) - sdAgua(x - 1, z), gz = sdAgua(x, z + 1) - sdAgua(x, z - 1), gl = Math.hypot(gx, gz) || 1; x += gx / gl * (9 - dl); z += gz / gl * (9 - dl); }   // ficam sobre a terra: a rota que entra no lago é empurrada para a margem
-        var y = Math.max(altura(x, z), 0) + 6 + Math.sin(t * 2 + bo.ph) * 2 + (ab - .5) * .5;   // sobe a cada batida
-        var yaw = Math.atan2(Math.cos(tt) * 30, -Math.sin(tt * .8) * 20), S = 4.2, pit = .3;
-        var F = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit)], Rt = [Math.cos(yaw), 0, -Math.sin(yaw)], Up = [-Math.sin(yaw) * Math.sin(pit), Math.cos(pit), -Math.cos(yaw) * Math.sin(pit)];
-        function W(X, Y, Z) { return [x + (Rt[0] * X + F[0] * Y + Up[0] * Z) * S, y + (Rt[1] * X + F[1] * Y + Up[1] * Z) * S, z + (Rt[2] * X + F[2] * Y + Up[2] * Z) * S]; }
-        function Wn(n) { return n3([Rt[0] * n[0] + F[0] * n[1] + Up[0] * n[2], Rt[1] * n[0] + F[1] * n[1] + Up[1] * n[2], Rt[2] * n[0] + F[2] * n[1] + Up[2] * n[2]]); }
-        var corpoC = bo.pal * 5 + 4;
-        CORPO_B.forEach(function (v) { A.push(a, W(v.p[0], v.p[1], v.p[2]), uvB(corpoC, -.05 + v.u * 1.4, 0), luzB(Wn(v.n), [1.05, 1.05, 1.05], 0, 0)); });
-        [[1, 0], [1, 1], [-1, 0], [-1, 1]].forEach(function (w) {   // [lado, 0 = anterior / 1 = posterior]
-          var L = w[0], tipo = w[1], ang = (1 - abreB(t * 12 + bo.ph - tipo * .35)) * 1.3 - .12, ca = Math.cos(ang), sa = Math.sin(ang);
-          var cel = bo.pal * 5 + (L > 0 ? 0 : 2) + tipo, mas = 25 + tipo, P = [], N = [];
-          for (var iy = 0; iy < 3; iy++) for (var ix = 0; ix < 3; ix++) {
-            var X = GX[ix], Y = GY[iy], xl = X + .045, zc = -.09 * (xl * xl + Y * Y), nx = .18 * xl, ny = .18 * Y;
-            P.push(W(L * (xl * ca - zc * sa), Y, xl * sa + zc * ca)); N.push(Wn([L * (nx * ca - sa), ny, nx * sa + ca]));
-          }
-          var cx = P[4], V = n3([e[0] - cx[0], e[1] - cx[1], e[2] - cx[2]]), lado = (N[4][0] * V[0] + N[4][1] * V[1] + N[4][2] * V[2]) < 0 ? -1 : 1;
-          for (iy = 0; iy < 2; iy++) for (ix = 0; ix < 2; ix++) {
-            [[ix, iy], [ix + 1, iy], [ix + 1, iy + 1], [ix, iy], [ix + 1, iy + 1], [ix, iy + 1]].forEach(function (q) {
-              var k = q[1] * 3 + q[0], pp = P[k], nn = N[k], cor = luzB(nn, [1.08, 1.08, 1.08], 1, 0);
-              A.push(a, pp, uvB(cel, GX[q[0]], GY[q[1]]), cor);
-              // brilho: especular do sol visto da câmera + borda acesa, sobre a máscara de gel; um fio à frente da asa
-              var vv = n3([e[0] - pp[0], e[1] - pp[1], e[2] - pp[2]]), nf = [nn[0] * lado, nn[1] * lado, nn[2] * lado], hh = n3([SOLA[0] + vv[0], SOLA[1] + vv[1], SOLA[2] + vv[2]]);
-              var sp = Math.pow(Math.max(0, nf[0] * hh[0] + nf[1] * hh[1] + nf[2] * hh[2]), 30) * 1.3, fr = Math.pow(1 - Math.abs(nf[0] * vv[0] + nf[1] * vv[1] + nf[2] * vv[2]), 3) * .35, b = .38 + sp + fr;
-              A.push(g, [pp[0] + nf[0] * .05, pp[1] + nf[1] * .05, pp[2] + nf[2] * .05], uvB(mas, GX[q[0]], GY[q[1]]), [b, b, b]);
-            });
-          }
+    // ---- bichos animados na placa (shader pA, em 22c): aqui só se calcula a posição e o ângulo de cada parte ----
+    // vértice: posição, uv, cor, normal, [osso, pescoço, asa, luz]
+    function vert(a, p, uv, c, n, x) { a.push(p[0], p[1], p[2], uv[0], uv[1], c[0], c[1], c[2], n[0], n[1], n[2], x[0], x[1], x[2], x[3]); }
+    // osso k de B: corpo na posição, giro (yaw), inclinação (pitch), escala e balanço (rol), na mesma convenção do emiteB
+    function osso(B, k, x, y, z, yaw, pitch, s, rol) {
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(rol || 0), sr = Math.sin(rol || 0), i = k * 12;
+      B[i] = (cy * cr - sy * sp * sr) * s; B[i + 1] = (-cy * sr - sy * sp * cr) * s; B[i + 2] = sy * cp * s; B[i + 3] = x;
+      B[i + 4] = cp * sr * s; B[i + 5] = cp * cr * s; B[i + 6] = sp * s; B[i + 7] = y;
+      B[i + 8] = (-sy * cr - cy * sp * sr) * s; B[i + 9] = (sy * sr - cy * sp * cr) * s; B[i + 10] = cy * cp * s; B[i + 11] = z;
+    }
+    // osso k = osso 'pai' vezes a matriz local m (12 números, em linhas)
+    function filho(B, k, pai, m) {
+      for (var l = 0; l < 3; l++) { var o = pai * 12 + l * 4, d = k * 12 + l * 4, a = B[o], b = B[o + 1], c = B[o + 2]; for (var j = 0; j < 4; j++) B[d + j] = a * m[j] + b * m[4 + j] + c * m[8 + j] + (j === 3 ? B[o + 3] : 0); }
+    }
+    function viva(a, extra) { return A.malhaViva(a, Object.assign({ sol: SOLA, meio: BH }, extra || {})); }
+    // borboletas: corpo (osso 0) e quatro asas curvas; uma malha por paleta, e uma só com a máscara para o brilho
+    var ASAS_B = [[1, 0], [1, 1], [-1, 0], [-1, 1]];   // [lado, 0 = anterior / 1 = posterior]
+    function asasB(a, celDe) {
+      var GX = [-.1, .65, 1.4], GY = [-1, 0, 1];
+      ASAS_B.forEach(function (w, k) {
+        for (var iy = 0; iy < 2; iy++) for (var ix = 0; ix < 2; ix++) [[ix, iy], [ix + 1, iy], [ix + 1, iy + 1], [ix, iy], [ix + 1, iy + 1], [ix, iy + 1]].forEach(function (q) {
+          var X = GX[q[0]], Y = GY[q[1]], xl = X + .045; vert(a, [xl, Y, -.09 * (xl * xl + Y * Y)], uvB(celDe(w), X, Y), [1.08, 1.08, 1.08], [.18 * xl, .18 * Y, 1], [k + 1, 0, 0, 1]);
         });
       });
-      BORB_COR = new Float32Array(a); BORB_BRI = new Float32Array(g);
+      return a;
     }
-    A.dinamico(function (t, R, U, e) { montaBorb(t, e); return BORB_COR; }, { tx: TX_BORB });
-    A.dinamico(function (t, R, U, e) { montaBorb(t, e); return BORB_BRI; }, { tx: TX_BORB, a: 'add' });
+    var BORB_L = PAL_BORB.map(function (P, pal) {
+      var a = []; CORPO_B.forEach(function (v) { vert(a, v.p, uvB(pal * 5 + 4, -.05 + v.u * 1.4, 0), [1.05, 1.05, 1.05], v.n, [0, 0, 0, 0]); });
+      return viva(asasB(a, function (w) { return pal * 5 + (w[0] > 0 ? 0 : 2) + w[1]; }), { tx: TX_BORB, bs: 0 });
+    }), BORB_G = viva(asasB([], function (w) { return 25 + w[1]; }), { tx: TX_BORB }), BORB_V = [];
+    BOR.forEach(function (bo) { bo.B = new Float32Array(60); });
+    function poeBorb(bo, t) {
+      var tt = t * .35 + bo.ph, x = bo.x + Math.sin(tt) * 30 + Math.sin(tt * 2.3) * 8, z = bo.z + Math.cos(tt * .8) * 25, ab = abreB(t * 12 + bo.ph);
+      if (!A.ve(x, 40, z, 90)) return false;
+      for (var it = 0; it < 3; it++) { var dl = sdAgua(x, z); if (dl > 8) break; var gx = sdAgua(x + 1, z) - sdAgua(x - 1, z), gz = sdAgua(x, z + 1) - sdAgua(x, z - 1), gl = Math.hypot(gx, gz) || 1; x += gx / gl * (9 - dl); z += gz / gl * (9 - dl); }   // ficam sobre a terra: a rota que entra no lago é empurrada para a margem
+      var y = Math.max(altura(x, z), 0) + 6 + Math.sin(t * 2 + bo.ph) * 2 + (ab - .5) * .5;   // sobe a cada batida
+      if (!A.ve(x, y, z, 7)) return false;
+      var yaw = Math.atan2(Math.cos(tt) * 30, -Math.sin(tt * .8) * 20), S = 4.2, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(.3), sp = Math.sin(.3), B = bo.B;
+      B.set([cy * S, sy * cp * S, -sy * sp * S, x, 0, sp * S, cp * S, y, -sy * S, cy * cp * S, -cy * sp * S, z]);   // colunas: lado, cabeça, dorso
+      ASAS_B.forEach(function (w, k) {
+        var ang = (1 - abreB(t * 12 + bo.ph - w[1] * .35)) * 1.3 - .12, ca = Math.cos(ang), sa = Math.sin(ang);
+        filho(B, k + 1, 0, [w[0] * ca, 0, -w[0] * sa, 0, 0, 1, 0, 0, sa, 0, ca, 0]);
+      });
+      return true;
+    }
+    PAL_BORB.forEach(function (P, pal) {
+      A.vivos(BORB_L[pal], function (t) { if (!pal) BORB_V = BOR.filter(function (bo) { return poeBorb(bo, t); }); return BORB_V.filter(function (bo) { return bo.pal === pal; }); });
+    });
+    A.lotes.push(Object.assign(A.malha(new Float32Array(8), null), { a: 'add', propria: function (PV) { A.desenhaVivos(BORB_G, BORB_V, PV, 1); } }));
 
     // ========== mais Aero: brilhos no ar, aquários de bolha, golfinho, grama em macro com orvalho, globo de vidro,
     // esferas cromadas, cristais e faixas de luz perto da câmera ==========
@@ -920,19 +953,12 @@
     }, { a: 'add', tx: TX_FAISCA, ue: 1 });
 
     // 8. aquários de bolha: bolhas de tamanhos diferentes à deriva sobre o lago, com 1 a 3 peixinhos nadando dentro
-    // ([x, y, z, raio, peixes]); cada peixe gira no seu sentido, na sua altura e no seu ritmo, sem sair da bolha
-    var PEIXE_L = PEIXES_B.map(function (m) { var a = []; assaB(m, a); return A.malha(new Float32Array(a), null); });
+    // ([x, y, z, raio, peixes]); nadam como os do clássico (aquario), sem sair da bolha
     var AQ = [[-120, 26, -250, 8.5, 1], [20, 34, -330, 12.5, 2], [-40, 24, -200, 16, 3], [-150, 32, -330, 7, 1]];
     AQ.forEach(function (q, k) {
-      var rb = q[3], esc = rb < 9 ? 1.05 : rb < 13 ? .95 : .9;
+      var rb = q[3];
       function pos(t) { return [q[0] + Math.sin(t * .11 + k) * 30, q[1] + Math.sin(t * .4 + k * 2) * 3, q[2] + Math.cos(t * .09 + k) * 20]; }
-      for (var n = 0; n < q[4]; n++) (function (n) {
-        var sent = n % 2 ? -1 : 1, vel = 1.2 - n * .18, raio = q[4] > 1 ? rb * (.28 + n * .1) : 2.2, alt = q[4] > 1 ? (n - (q[4] - 1) / 2) * rb * .32 : 0;
-        A.movel(PEIXE_L[(k + n) % 3], function (t) {
-          var c = pos(t), an = (t * vel + k + n * 2.1) * sent;
-          return M(c[0] + Math.cos(an) * raio, c[1] + alt + Math.sin(t * 2 + k + n) * .5, c[2] + Math.sin(an) * raio, -an + (sent < 0 ? Math.PI : 0), 0, 0, esc);
-        });
-      })(n);
+      aquario(q[4], [k, k + 1, k + 2].map(function (x) { return x % 3; }), function (t) { return pos(t).concat(rb); });
       A.dinamico(function (t, R, U) { var a = []; bill(a, pos(t), R, U, rb, [1, 1, 1]); return new Float32Array(a); }, { a: 'add', tx: TX_BOLHA, ue: 1 });
     });
 
@@ -995,7 +1021,7 @@
     // folha de grama em macro: nervura clara no meio, bordas mais escuras e brilho de cera
     var TX_LAMINA = pixels(32, 64, function (u, v) { var c = Math.abs(u - .5) * 2, k = 1 - c * .45; return [Math.min(255, (120 + 60 * (1 - c)) * k + (c < .08 ? 60 : 0)), Math.min(255, (220 + 30 * (1 - c)) * k + (c < .08 ? 30 : 0)), Math.min(255, (110 + 40 * (1 - c)) * k)]; }, true,
       function (x, w, h) { for (var i = 0; i < 18; i++) { x.fillStyle = 'rgba(255,255,255,' + (.1 + r() * .25).toFixed(2) + ')'; x.fillRect(4 + r() * 8, r() * h, 1, 6 + r() * 10); } });
-    A.extras.push(A.malha(new Float32Array(mac), null, { tx: TX_LAMINA, vento: .12, freq: 1.8 }));
+    A.extras.push(A.malha(new Float32Array(mac), null, { miudo: 1, tx: TX_LAMINA, vento: .12, freq: 1.8 }));
     A.dinamico(function (t, R, U) {
       var a = [];
       gotas.forEach(function (g) { var tw = .55 + .45 * Math.max(0, Math.sin(t * 2.2 + g.ph * 4)); bill(a, g.p, R, U, .32 + tw * .18, [tw, tw, tw]); });
@@ -1355,31 +1381,23 @@
       var abre = asas * (.55 + .35 * Math.sin(t * 13));                                  // sacode as asas
       return { yaw: yaw, pitch: pitch, abre: abre, inclina: -mergulho * .16 };
     }
-    var PIV = [0, 1.3, 2.6];
-    function giraX(v, a, o) { var y = v[1] - o[1], z = v[2] - o[2], c = Math.cos(a), s = Math.sin(a); return [v[0], o[1] + y * c - z * s, o[2] + y * s + z * c]; }
-    function giraY(v, a, o) { var x = v[0] - o[0], z = v[2] - o[2], c = Math.cos(a), s = Math.sin(a); return [o[0] + x * c + z * s, v[1], o[2] - x * s + z * c]; }
-    function giraZ(v, a, o) { var x = v[0] - o[0], y = v[1] - o[1], c = Math.cos(a), s = Math.sin(a); return [o[0] + x * c - y * s, o[1] + x * s + y * c, v[2]]; }
-    A.dinamico(function (t) {
-      var a = [], O = [0, 0, 0];
+    // o pescoço dobra mais perto da cabeça, e a cabeça acompanha a ponta (no shader)
+    var CISNE_L = (function () {
+      var a = []; CISNE.v.forEach(function (v) {
+        var s = v.g === 'cab' ? 1 : v.k, sd = v.g === 'asaD' ? 1 : v.g === 'asaE' ? -1 : 0;
+        vert(a, v.p, v.u, v.c, v.n, [0, v.g === 'pesc' || v.g === 'cab' ? s * s * (3 - 2 * s) * .85 + s * .15 : 0, sd * Math.min(1, Math.abs(v.p[0]) / 1.2 + .3), v.d]);
+      }); return viva(a);
+    })();
+    CIS.forEach(function (c) { c.v = { B: new Float32Array(12), dob: [0, 0, 0, 0] }; });
+    A.vivos(CISNE_L, function (t) {
+      var lista = [];
       CIS.forEach(function (c, k) {
-        var P = posCis(c, k, t), ps = poseCis(t, k), yaw = Math.atan2(-Math.sin(P.an) * c[3], Math.cos(P.an) * c[3] * .55);
-        var S = 1.3, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(ps.inclina), sp = Math.sin(ps.inclina), y0 = .1 + Math.sin(t * 3.4 + k) * .06, rol = Math.sin(t * 1.7 + k) * .035;
-        CISNE.v.forEach(function (v) {
-          var q = v.p, n = v.n, g = v.g;
-          if (g === 'pesc' || g === 'cab') {   // o pescoço dobra mais perto da cabeça; a cabeça acompanha a ponta
-            var s = g === 'cab' ? 1 : v.k, f = s * s * (3 - 2 * s) * .85 + s * .15;
-            q = giraY(giraX(q, ps.pitch * f, PIV), ps.yaw * f, PIV); n = giraY(giraX(n, ps.pitch * f, O), ps.yaw * f, O);
-          } else if ((g === 'asaE' || g === 'asaD') && ps.abre > .01) {
-            var sd = g === 'asaD' ? 1 : -1, piv = [sd * .7, 1.55, 0], ab = ps.abre * sd * Math.min(1, Math.abs(q[0]) / 1.2 + .3);
-            q = giraZ(q, ab, piv); n = giraZ(n, ab, O);
-          }
-          if (q[2] < -2.6) q = [q[0] + Math.sin(t * 2.6 + k) * .12 * (-2.6 - q[2]), q[1], q[2]];   // rabinho balançando
-          q = giraZ(q, rol, O); n = giraZ(n, rol, O);
-          var y1 = q[1] * cp + q[2] * sp, z1 = -q[1] * sp + q[2] * cp, ny = n[1] * cp + n[2] * sp, nz = -n[1] * sp + n[2] * cp;
-          A.push(a, [P.x + (q[0] * cy + z1 * sy) * S, y0 + y1 * S, P.z + (-q[0] * sy + z1 * cy) * S], v.u, luzB([n[0] * cy + nz * sy, ny, -n[0] * sy + nz * cy], v.c, v.d));
-        });
+        var P = posCis(c, k, t); if (!A.ve(P.x, 5, P.z, 12)) return;
+        var ps = poseCis(t, k);
+        osso(c.v.B, 0, P.x, .1 + Math.sin(t * 3.4 + k) * .06, P.z, Math.atan2(-Math.sin(P.an) * c[3], Math.cos(P.an) * c[3] * .55), ps.inclina, 1.3, Math.sin(t * 1.7 + k) * .035);
+        c.v.dob = [ps.pitch, ps.yaw, ps.abre, Math.sin(t * 2.6 + k) * .12]; lista.push(c.v);   // por último, o rabinho balançando
       });
-      return new Float32Array(a);
+      return lista;
     });
     A.dinamico(function (t) {
       var a = [];
@@ -1400,28 +1418,36 @@
       [-1, 1].forEach(function (sd) { olhoB(m, [sd * .25, .26, 1.15], sd, .06); });
       return m;
     })();
-    A.dinamico(function (t, R, U, e, noite) {
-      if (noite > .5) return null; var a = [], ciclo = 38, k = (t % ciclo) / ciclo;
-      if (k > .7) return null; var x0 = -700 + k / .7 * 1400, y0 = 150 + Math.sin(k * 6) * 10, z0 = -520, S = 1.7;
-      for (var i = 0; i < 9; i++) {
-        var lin = Math.ceil(i / 2), lado = i % 2 ? 1 : -1, x = x0 - lin * 9, y = y0 + (i ? lado * lin * .6 : 0), z = z0 + (i ? lado * lin * 7 : 0), bat = Math.sin(t * 9 + i) * .8;
-        emiteB(a, POMBA, x, y, z, Math.PI / 2, .05, S);
-        [-1, 1].forEach(function (sd) {   // asa: 4 gomos do ombro à ponta, cada um dobrando um pouco mais
-          var px = [], py = [], cx = .3, cyy = .2, ang = bat;
-          for (var g = 0; g <= 4; g++) { px.push(cx); py.push(cyy); var ln = [.8, .8, .75, .7][Math.min(3, g)]; cx += Math.cos(ang) * ln; cyy += Math.sin(ang) * ln; ang += bat * .35 - .05; }
-          for (g = 0; g < 4; g++) {
-            var fr0 = g / 4, fr1 = (g + 1) / 4, fz0 = .55 - fr0 * .25, fz1 = .55 - fr1 * .25, bz0 = -.55 + fr0 * .1 - (g === 3 ? .2 : 0), bz1 = -.55 + fr1 * .1 - (g >= 2 ? .35 : 0);
-            var Q = [[px[g], py[g], fz0], [px[g + 1], py[g + 1], fz1], [px[g + 1], py[g + 1] - .05, bz1], [px[g], py[g] - .05, bz0]].map(function (q) { var lx = q[0] * sd; return [x + q[2] * S, y + q[1] * S, z + lx * S]; });
-            var nn = n3(cr3([Q[1][0] - Q[0][0], Q[1][1] - Q[0][1], Q[1][2] - Q[0][2]], [Q[3][0] - Q[0][0], Q[3][1] - Q[0][1], Q[3][2] - Q[0][2]])), cc = luzB(nn, mixC([1, 1, 1], [.84, .87, .93], fr1), 1);
-            [0, 1, 2, 0, 2, 3].forEach(function (j) { A.push(a, Q[j], [0, 0], cc); });
-            if (g >= 2) for (var pn = 0; pn < 3; pn++) {   // penas primárias soltas na ponta
-              var f0 = pn / 3, pq = [[px[g + 1], py[g + 1], fz1 + (bz1 - fz1) * f0], [px[g + 1] + Math.cos(bat) * .45, py[g + 1] + Math.sin(bat * 1.6) * .45, fz1 + (bz1 - fz1) * (f0 + .17)], [px[g + 1], py[g + 1], fz1 + (bz1 - fz1) * (f0 + .33)]].map(function (q) { return [x + q[2] * S, y + q[1] * S, z + q[0] * sd * S]; });
-              pq.forEach(function (q) { A.push(a, q, [0, 0], cc); });
-            }
+    // cada asa: 4 gomos do ombro à ponta, cada um dobrando um pouco mais, e penas primárias soltas nos dois últimos.
+    // ossos: 0 = corpo; por lado, 4 gomos e 2 grupos de penas
+    var GOMO = [.8, .8, .75, .7], POMBA_L = (function () {
+      var a = []; POMBA.v.forEach(function (v) { vert(a, v.p, v.u, v.c, v.n, [0, 0, 0, v.d]); });
+      for (var sd = 0; sd < 2; sd++) for (var g = 0; g < 4; g++) {
+        var fr0 = g / 4, fr1 = (g + 1) / 4, fz0 = .55 - fr0 * .25, fz1 = .55 - fr1 * .25, bz0 = -.55 + fr0 * .1 - (g === 3 ? .2 : 0), bz1 = -.55 + fr1 * .1 - (g >= 2 ? .35 : 0), cor = mixC([1, 1, 1], [.84, .87, .93], fr1), k = 1 + sd * 6;
+        var Q = [[0, 0, fz0], [GOMO[g], 0, fz1], [GOMO[g], -.05, bz1], [0, -.05, bz0]]; [0, 1, 2, 0, 2, 3].forEach(function (j) { vert(a, Q[j], [0, 0], cor, [0, 1, 0], [k + g, 0, 0, 1]); });
+        if (g >= 2) for (var pn = 0; pn < 3; pn++) [0, .17, .33].forEach(function (f, j) { vert(a, [j === 1 ? 1 : 0, 0, fz1 + (bz1 - fz1) * (pn / 3 + f)], [0, 0], cor, [0, 1, 0], [k + 2 + g, 0, 0, 1]); });
+      }
+      return viva(a);
+    })();
+    var BANDO = []; for (var pb = 0; pb < 9; pb++) BANDO.push({ B: new Float32Array(156) });
+    A.vivos(POMBA_L, function (t, noite) {
+      var ciclo = 38, k = (t % ciclo) / ciclo; if (noite > .5 || k > .7) return [];
+      var x0 = -700 + k / .7 * 1400, y0 = 150 + Math.sin(k * 6) * 10, z0 = -520, S = 1.7;
+      return BANDO.filter(function (o, i) {
+        var lin = Math.ceil(i / 2), lado = i % 2 ? 1 : -1, x = x0 - lin * 9, y = y0 + (i ? lado * lin * .6 : 0), z = z0 + (i ? lado * lin * 7 : 0), bat = Math.sin(t * 9 + i) * .8, B = o.B;
+        if (!A.ve(x, y, z, 8)) return false;
+        osso(B, 0, x, y, z, Math.PI / 2, .05, S);
+        [-1, 1].forEach(function (sd, n) {
+          var cx = .3, cy = .2, ang = bat, b0 = 1 + n * 6, pc = Math.cos(bat) * .45, ps = Math.sin(bat * 1.6) * .45;
+          function poe(j, ax, ay, ca, sa) { B.set([0, 0, S, x, ay * S, ca * S, 0, y + cy * S, sd * ax * S, -sd * sa * S, 0, z + sd * cx * S], (b0 + j) * 12); }   // o voo é para +x: o lado da asa é o z do mundo
+          for (var g = 0; g < 4; g++) {
+            var ca = Math.cos(ang), sa = Math.sin(ang); poe(g, ca, sa, ca, sa); cx += ca * GOMO[g]; cy += sa * GOMO[g];
+            if (g >= 2) poe(2 + g, pc, ps, ca, sa);
+            ang += bat * .35 - .05;
           }
         });
-      }
-      return new Float32Array(a);
+        return true;
+      });
     });
 
     // ---------- sementes de dente-de-leão flutuando e libélulas sobre a água ----------
@@ -1451,23 +1477,33 @@
       tuboB(m, K.map(function (s) { return { c: [0, 0, s[0]], w: s[1], h: s[2] }; }), 5, function () { return [1.1, 1.1, 1.1]; }, [.75, .5]);
       return m;
     })();
-    A.dinamico(function (t) {
-      var a = [];
-      LIB.forEach(function (lb) {
+    // ossos: 0 = corpo; 1 a 4 = asas (par da frente e de trás de cada lado), batendo defasadas
+    var LIB_L = (function () {
+      var a = [], c = [1.05, 1.05, 1.05]; CORPO_LIB.v.forEach(function (v) { vert(a, v.p, v.u, v.c, v.n, [0, 0, 0, v.d]); });
+      [-1, 1].forEach(function (sd, n) { [.9, .25].forEach(function (ex, w) {
+        var px = ex - .25 - w * .2, Q = [[sd * .2, 0, ex + .32, 0, .25], [sd * .2, 0, ex - .32, 0, .75], [sd * 2.9, 0, px - .3, .5, .75], [sd * 2.9, 0, px + .3, .5, .25]];
+        [0, 1, 2, 0, 2, 3].forEach(function (j) { vert(a, Q[j], [Q[j][3], Q[j][4]], c, [0, 1, 0], [1 + n * 2 + w, 0, 0, 2]); });
+      }); });
+      return viva(a, { tx: TX_LIBEL });
+    })();
+    LIB.forEach(function (lb) {   // pousos sorteados (sempre os mesmos para o mesmo número)
+      lb.B = new Float32Array(60); lb.n = null;
+      lb.pouso = function (n) { return lb.an + A.rnd(((n * 7919 + (lb.ph * 1000 | 0) * 131) % 233280 + 233280) % 233280)() * 1.1; };
+    });
+    A.vivos(LIB_L, function (t) {
+      return LIB.filter(function (lb) {
         var tt = t * .5 + lb.ph, salto = Math.floor(tt), fr = tt - salto;
-        var pouso = function (n) { return lb.an + A.rnd(((n * 7919 + (lb.ph * 1000 | 0) * 131) % 233280 + 233280) % 233280)() * 1.1; };
-        var an0 = pouso(salto), an1 = pouso(salto + 1), g = Math.min(1, fr * 2.2), an = an0 + (an1 - an0) * g * g * (3 - 2 * g), dist = raioEm(an, -6), x = LCX + Math.cos(an) * dist, z = LCZ + Math.sin(an) * dist, y = 3 + Math.sin(g * Math.PI) * 2.5 + Math.sin(t * 3 + lb.ph) * .5;
-        var sg = an1 > an0 ? 1 : -1, rumo = Math.atan2(-Math.sin(an) * 1.5 * sg, Math.cos(an) * sg), cr = Math.cos(rumo), sr = Math.sin(rumo);   // tangente à margem
-        emiteB(a, CORPO_LIB, x, y, z, rumo, 0, .85);
-        var bat = Math.sin(t * 40 + lb.ph) * .4;
-        [-1, 1].forEach(function (sd) { [[.9, 0], [.25, 1.3]].forEach(function (o, w) {   // quatro asas: par da frente e de trás, batendo defasadas
-          var b = w ? -bat : bat, ex = o[0], ey = y + .15, tipx = ex - .25 - w * .2, tipy = ey + b * 1.6, tipz = sd * 2.9, c = [1.05, 1.05, 1.05];
-          var Q = [[ex + .32, ey, sd * .2, 0, .25], [ex - .32, ey, sd * .2, 0, .75], [tipx - .3, tipy, tipz, .5, .75], [tipx + .3, tipy, tipz, .5, .25]];
-          [0, 1, 2, 0, 2, 3].forEach(function (j) { var q = Q[j]; A.push(a, [x + q[0] * sr + q[2] * cr, q[1], z + q[0] * cr - q[2] * sr], [q[3], q[4]], c); });
-        }); });
+        if (salto !== lb.n) { lb.n = salto; lb.a0 = lb.pouso(salto); lb.a1 = lb.pouso(salto + 1); }
+        var g = Math.min(1, fr * 2.2), an = lb.a0 + (lb.a1 - lb.a0) * g * g * (3 - 2 * g); if (an !== lb.am) { lb.am = an; lb.dist = raioEm(an, -6); }
+        var x = LCX + Math.cos(an) * lb.dist, z = LCZ + Math.sin(an) * lb.dist, y = 3 + Math.sin(g * Math.PI) * 2.5 + Math.sin(t * 3 + lb.ph) * .5;
+        if (!A.ve(x, y, z, 5)) return false;
+        var sg = lb.a1 > lb.a0 ? 1 : -1, rumo = Math.atan2(-Math.sin(an) * 1.5 * sg, Math.cos(an) * sg), bat = Math.sin(t * 40 + lb.ph) * .4 * 1.6 / 2.7;   // tangente à margem
+        osso(lb.B, 0, x, y, z, rumo, 0, 1);
+        for (var k = 0; k < 4; k++) { var sd = k < 2 ? -1 : 1, b = k % 2 ? -bat : bat; filho(lb.B, k + 1, 0, [1, 0, 0, 0, sd * b, 1, 0, .15 - .2 * b, 0, 0, 1, 0]); }
+        osso(lb.B, 0, x, y, z, rumo, 0, .85);
+        return true;
       });
-      return new Float32Array(a);
-    }, { tx: TX_LIBEL });
+    });
 
     // folhas e pétalas atravessando a tela com o vento, girando
     var TX_VOO = A.texCanvas(64, 32, function (x, w, h) {
@@ -1553,16 +1589,16 @@
       var hl = 24 + r() * 24, pin = r() < .08, gl = r() * 3, tl = .78 + r() * .3, cl = pin ? (r() < .25 ? [1.2 * tl, 1 * tl, .3] : [1.6 * tl, 1.58 * tl, 1.42 * tl]) : [tl * .92, tl, tl * .9];   // pin: ipê florido
       for (var k4 = 0; k4 < 2; k4++) { var an4 = gl + k4 * Math.PI / 2; cartao(longe, [lx, ly - 2 + hl / 2, lz], [Math.cos(an4) * hl * .38, 0, Math.sin(an4) * hl * .38], [0, hl / 2, 0], cl, pin ? .5 : 0, pin ? 1 : .5); }
     }
-    A.extras.push(A.malha(new Float32Array(folhas), null, { tx: TX_RAMO, vento: .22, freq: 1.1 }));
-    A.extras.push(A.malha(new Float32Array(floradas), null, { tx: TX_FLORADA, vento: .22, freq: 1.1 }));
+    A.extras.push(A.malha(rareia(folhas, 200, 380), null, { tx: TX_RAMO, vento: .22, freq: 1.1 }));
+    A.extras.push(A.malha(rareia(floradas, 200, 380), null, { tx: TX_FLORADA, vento: .22, freq: 1.1 }));
     A.extras.push(A.malha(new Float32Array(copa.slice(cB)), null, { tx: TX_COPA, vento: .25, freq: 1 }));
     A.extras.push(A.malha(new Float32Array(tron.slice(tB)), null, { tx: TX_CASCA }));
-    A.extras.push(A.malha(new Float32Array(tufos), null, { tx: TX_TUFO, vento: .32, freq: 1.6 }));
-    A.extras.push(A.malha(new Float32Array(flo2), null, { tx: TX_FLOR, vento: .3, freq: 1.3 }));
-    A.extras.push(A.malha(new Float32Array(samamb), null, { tx: TX_SAMAMBAIA, vento: .2, freq: 1.2 }));
+    A.extras.push(A.malha(new Float32Array(tufos), null, { miudo: 1, tx: TX_TUFO, vento: .32, freq: 1.6 }));
+    A.extras.push(A.malha(new Float32Array(flo2), null, { miudo: 1, tx: TX_FLOR, vento: .3, freq: 1.3 }));
+    A.extras.push(A.malha(new Float32Array(samamb), null, { miudo: 1, tx: TX_SAMAMBAIA, vento: .2, freq: 1.2 }));
     A.extras.push(A.malha(new Float32Array(juncos), null, { tx: TX_JUNCO, vento: .4, freq: 1.4 }));
-    A.extras.push(A.malha(new Float32Array(vitorias), null, { tx: TX_VITORIA }));
-    A.extras.push(A.malha(new Float32Array(floresLago), null, { tx: TX_FLORLAGO }));
+    A.extras.push(A.malha(new Float32Array(vitorias), null, { miudo: 1, tx: TX_VITORIA }));
+    A.extras.push(A.malha(new Float32Array(floresLago), null, { miudo: 1, tx: TX_FLORLAGO }));
     A.extras.push(A.malha(new Float32Array(longe), null, { tx: TX_LONGE, vento: .1, freq: .8 }));
     // ---------- bolhas glossy que nascem no mapa: brotam da água e da grama, crescem, se soltam e sobem até o céu. Os pontos
     // de onde saem ficam mais para os lados de cada enquadramento, deixando o meio livre; as com peixe saem do lago ----------
@@ -1604,17 +1640,9 @@
         .forEach(function (q) { if (q[0] > q[1][3] * 3.5) bill(a, q[1], R, U, q[1][3], c); });   // colada na câmera: não desenha
       return a.length ? new Float32Array(a) : new Float32Array(8);
     }, { a: 'b', tx: TX_BOLHAG, ue: 1 });
-    SOBEM.forEach(function (b, k) {                            // peixes nadando em círculo dentro das que saíram do lago
-      for (var i = 0; i < b.n; i++) (function (i) {
-        var sent = i % 2 ? -1 : 1, vel = 1.25 - i * .18, raio = b.n > 1 ? .28 + i * .1 : .26, alt = b.n > 1 ? (i - (b.n - 1) / 2) * .34 : 0, esc = [0, .115, .078, .058][b.n];
-        A.movel(PEIXE_L[(k * 2 + i) % PEIXE_L.length], function (t) {
-          var p = bolhaEm(b, t), s = p[3], an = (t * vel + k + i * 2.1) * sent; if (s < b.s * .2) return null;
-          return M(p[0] + Math.cos(an) * raio * s, p[1] + (alt + Math.sin(t * 2 + k + i) * .05) * s, p[2] + Math.sin(an) * raio * s, -an + (sent < 0 ? Math.PI : 0), 0, 0, esc * s);
-        });
-      })(i);
+    SOBEM.forEach(function (b, k) {                            // peixes dentro das que saíram do lago
+      if (b.n) aquario(b.n, [k * 2, k * 2 + 1, k * 2 + 2], function (t) { var p = bolhaEm(b, t); return p[3] < b.s * .2 ? null : p; });
     });
-
-    A.dinamico(function (t, R, U, e) { return corDosPeixes(e); }, { a: 'add', ue: .4 });
 
     // ---------- cidade de vidro no horizonte: torres brancas e curvas atrás dos morros, janelas acesas à noite ----------
     var rc = A.rnd(2012), cid = [];
@@ -1687,13 +1715,16 @@
 
     // ---------- flores grandes de pétala lustrosa: tulipas e margaridas em canteiros ----------
     var flg = [], rl = A.rnd(321), PETC = [[[1.05, 1.08, 1.02], [1.25, 1.25, 1.25]], [[1.1, 1.12, 1.1], [1.25, 1.25, 1.22]], [[.3, .68, 1.1], [.85, 1.1, 1.3]], [[1.05, 1.08, 1.1], [1.2, 1.25, 1.3]], [[1.15, .85, .2], [1.3, 1.15, .55]], [[.45, .78, 1.12], [1, 1.18, 1.3]]];
-    function malhaP(nu, nv, fn, cor) {                       // superfície: normal pelas diferenças, dos dois lados
+    var simples = false;   // canteiro longe das câmeras: metade dos gomos
+    function malhaP(nu, nv, fn, cor) {
+      if (simples) { nu = nu > 2 ? Math.max(3, Math.ceil(nu / 2)) : nu; nv = Math.max(2, Math.ceil(nv / 2)); }                       // superfície: normal pelas diferenças, dos dois lados
       var g = [], i, j; for (i = 0; i <= nu; i++) { g.push([]); for (j = 0; j <= nv; j++) g[i].push(fn(i / nu, j / nv)); }
       var V = function (i, j) { var a = g[Math.min(nu, i + 1)][j], b = g[Math.max(0, i - 1)][j], c = g[i][Math.min(nv, j + 1)], d = g[i][Math.max(0, j - 1)], n = n3(cr3([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [c[0] - d[0], c[1] - d[1], c[2] - d[2]])); A.push(flg, g[i][j], [0, 0], luzB(n, cor(i / nu, j / nv), 1)); };
       for (i = 0; i < nu; i++) for (j = 0; j < nv; j++) { V(i, j); V(i + 1, j); V(i + 1, j + 1); V(i, j); V(i + 1, j + 1); V(i, j + 1); }
     }
     function lustro(u, v, u0, v0) { return .75 * Math.exp(-Math.pow((u - u0) / .16, 2) - Math.pow((v - v0) / .2, 2)); }
     function flor(x, z, H, tipo, cc) {
+      simples = longeDe(x, z) > 11 * H;
       var y = chaoM(x, z) - .1, tb = (rl() - .5) * H * .25, tc = (rl() - .5) * H * .25, topo = [x + tb, y + H, z + tc], e = H * .035, s = H * (tipo ? .3 : .24), rot = rl() * 6;
       malhaP(4, 4, function (u, v) { var f = v * v, a = u * Math.PI * 2; return [x + tb * f + Math.cos(a) * e, y + H * v, z + tc * f + Math.sin(a) * e]; }, function (u, v) { return [.25 + v * .1, .7 + v * .15, .18]; });
       [0, 2.6].forEach(function (q) { var a = rot + q, ca = Math.cos(a), sa = Math.sin(a); malhaP(2, 4, function (u, v) { var o = (u - .5) * H * .13 * Math.sin(Math.PI * Math.min(1, v * .9 + .1)), rr = H * .34 * v * v + .05, yy = y + H * .72 * Math.sin(v * 1.7); return [x + ca * rr - sa * o, yy, z + sa * rr + ca * o]; }, function (u, v) { var b = lustro(u, v, .5, .6) * .5; return [.2 + b, .75 + b, .22 + b]; }); });

@@ -10,7 +10,7 @@
   // sempre verdadeiro e a espera acontece em confere(), já com o app na tela
   function praiaPrepara(cv, op) {
     op = op || {};
-    var gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: !!op.preserve });
+    var gl = cv.getContext('webgl', { antialias: !op.retro, alpha: false, preserveDrawingBuffer: !!op.preserve });
     if (!gl) return null;
     // vento: uw = (tempo, amplitude, frequência). Amplitude > 0 balança tudo junto (folhas); < 0 balança em
     // proporção ao u da textura (bandeiras: u 0 preso no mastro, 1 na ponta)
@@ -47,6 +47,85 @@
         'c+=max(bl-vec3(.72),0.)*k.w;gl_FragColor=vec4(c,1.);}';
       o.pB = pede(vq, fB); o.pC = pede(vq, fC);
     }
+    // TV de tubo (op.retro). A imagem pequena é "desenhada" por um feixe: cada linha tem o centro forte e as bordas
+    // suaves, e engrossa onde é clara (nas partes brancas quase fecha o vão). Contas em luz linear, como no fósforo.
+    // u: ponto da tela já com a curva do vidro; r: tamanho da imagem pequena; b: a mesma imagem desfocada (halo)
+    if (op.retro) {
+      var vT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', prec = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+      o.pH = pede(vT, prec + 'uniform sampler2D s;uniform vec2 d,tela;uniform float corte;void main(){vec2 v=gl_FragCoord.xy/tela;vec3 c=vec3(0.);float n=0.;' +
+        'for(int i=-4;i<=4;i++){float x=float(i),w=exp(-x*x*.14);vec3 a=texture2D(s,v+d*x).rgb;a=mix(a,a*a,corte);c+=a*w;n+=w;}gl_FragColor=vec4(c/n,1.);}');
+      // primeira parte, só nas linhas da imagem pequena (largura cheia): pontilhado, sinal de vídeo e os três canhões
+      o.pL = pede(vT, prec + 'uniform sampler2D s;uniform vec2 r;uniform float t,larg;' +
+        'float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}' +
+        'float ac(vec2 a){vec3 q=fract(vec3(a.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}' +
+        // um ponto da imagem pequena: 32 tons por cor com pontilhado, em luz linear
+        'vec3 pt(vec2 q){vec3 c=texture2D(s,(q+.5)/r).rgb;c=floor(c*31.+b2(q*.5)*.25+b2(q))/31.;return c*c;}' +
+        // uma linha: o brilho é nítido e a cor é borrada e atrasada (vídeo composto); os três canhões não batem exatamente
+        'vec3 linha(float y,float x,float de){x+=(ac(vec2(y,floor(t*30.)))-.5)*.09;float x0=floor(x);vec3 l=vec3(0.),n=vec3(0.),m=vec3(0.);float k=0.;' +
+        'for(int i=-2;i<=2;i++){float q=x0+float(i),d=q+.5-x;vec3 c=pt(vec2(q,y)),e=vec3(d-de,d,d+de),w=exp(-e*e*2.6);l+=c*w;n+=w;float z=exp(-(d+.7)*(d+.7)*.45);m+=c*z;k+=z;}' +
+        'l/=n;m/=k;vec3 g=vec3(.299,.587,.114);float Y=dot(l,g);return max(mix(l,m+Y-dot(m,g),.55),0.);}' +
+        'void main(){float x=gl_FragCoord.x/larg,p=x*2.-1.;gl_FragColor=vec4(sqrt(linha(floor(gl_FragCoord.y),x*r.x,.16+.3*p*p)),1.);}');
+      // segunda parte, em tamanho cheio: vidro curvo, feixe, halo e fósforo
+      o.pT = pede(vT, prec + 'uniform sampler2D s,b;uniform vec2 r,tela;uniform float t;' +
+        'float ac(vec2 a){vec3 q=fract(vec3(a.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}' +
+        'vec3 linha(float y,float x){vec3 c=texture2D(s,vec2(x,(y+.5)/r.y)).rgb;return c*c;}' +
+        'vec3 feixe(vec3 c,float d){vec3 g=mix(vec3(.32),vec3(.55),sqrt(clamp(c,0.,1.)));return c*exp(-d*d/(g*g));}' +
+        'void main(){vec2 p=gl_FragCoord.xy/tela*2.-1.,c0=p;p*=1.+p.yx*p.yx*vec2(.014,.022);' +
+        'vec2 u=p*.5+.5;float yl=u.y*r.y-.5,y0=floor(yl),f=yl-y0;' +
+        'vec3 c=feixe(linha(y0,u.x),f)+feixe(linha(y0+1.,u.x),1.-f);' +
+        // halo da luz se espalhando no vidro
+        'vec3 h=texture2D(b,u).rgb;c+=h*.06+max(h-.5,0.)*.34;' +
+        // fósforo: trios vermelho/verde/azul, cada trio meio passo acima do vizinho; aparece mais no claro
+        'vec2 F=floor(gl_FragCoord.xy);float m=mod(F.x,3.),tr=mod(floor(F.x/3.),2.),Y=clamp(dot(c,vec3(.33)),0.,1.),fo=mix(.2,.42,Y);' +
+        'vec3 M=1.-fo*(1.-vec3(m<.5?1.:0.,m>.5&&m<1.5?1.:0.,m>1.5?1.:0.));if(mod(F.y+tr*3.,6.)<1.)M*=1.-fo*.4;c*=M*1.45;' +
+        'c+=(ac(F+mod(floor(t*30.),61.)*17.)-.5)*.012;' +
+        // vidro: cantos mais escuros, reflexo leve no alto e a borda arredondada do tubo
+        'c*=1.-dot(c0,c0)*.13;c=sqrt(max(c,0.));c+=.05*smoothstep(.55,0.,length((c0-vec2(-.55,.78))*vec2(.75,1.7)));' +
+        'vec2 px=2./tela;float R=.05*min(tela.x,tela.y);vec2 a=abs(p)*tela*.5-(tela*.5-R);float bo=length(max(a,0.))+min(max(a.x,a.y),0.)-R;' +
+        'c*=1.-smoothstep(-1.5,.5,bo);gl_FragColor=vec4(c,1.);}');
+    }
+    // gel translúcido (losangos das horas no Aero 3D), por pixel: desenhado em duas camadas, o fundo por dentro e depois a
+    // frente. Borda mais densa (Fresnel), luz que atravessa e acende o lado de baixo, reflexo do céu cortado e brilho vivo
+    if (op.orbe) o.pG = pede('attribute vec3 p,n;uniform mat4 m,mm;varying vec3 N,W,O;void main(){N=mat3(mm)*n;W=(mm*vec4(p,1.)).xyz;O=p;gl_Position=m*vec4(p,1.);}',
+      'precision mediump float;uniform vec3 olho,luz,sol;uniform float dentro;varying vec3 N,W,O;void main(){vec3 n=normalize(N),v=normalize(olho-W);float y=O.y/6.4;' +
+      'if(dentro>.5){float q=max(dot(-n,-sol),0.);vec3 c=mix(vec3(.86,.34,.02),vec3(1.,.72,.16),.5-.5*y)+vec3(1.,.8,.35)*pow(q,3.)*.45;gl_FragColor=vec4(c*luz,.5);return;}' +
+      'float nv=max(dot(n,v),0.),fr=pow(1.-nv,2.2);vec3 r=reflect(-v,n);' +
+      'vec3 c=mix(vec3(1.,.5,.0),vec3(1.,.84,.2),smoothstep(.45,-.9,y));c=mix(c,vec3(.8,.3,.01),fr*.55);' +
+      'c+=vec3(1.,.85,.4)*pow(max(dot(n,-sol),0.),2.)*.4;' +
+      'float ceu=smoothstep(.2,.26,r.y)*(.2+.4*smoothstep(.2,1.,r.y)),sp=smoothstep(.93,.975,dot(r,sol)),aro=smoothstep(.62,.95,1.-nv)*.5;' +
+      'float a=.4+.42*fr;vec3 k=c*luz*a;float b=min(1.,ceu*.42+sp+aro*.5);k=mix(k,vec3(1.,1.,.97)*(.45+.55*luz),b);a=mix(a,1.,b);gl_FragColor=vec4(k,a);}');
+    // pele molhada e brilhante (peixes do Aero 3D), por pixel: cor viva com luz suave, borda com o azul do céu, faixa de
+    // reflexo no dorso e um ponto de brilho. A normal vem no lugar do uv (octaédrica); u somado de 4 marca nadadeira,
+    // que é fina e só recebe um brilho leve. forca = opacidade: abaixo de 1 é a camada por cima da água, em que o brilho aparece inteiro e a cor fica meio submersa
+    if (op.orbe) o.pP = pede('attribute vec3 p,c;attribute vec2 t;uniform mat4 m,mm;uniform vec3 Q[9],D[9],T[9],olho;uniform vec4 nado;varying vec3 N,W,C;varying float F;void main(){F=step(2.,t.x);vec2 q=vec2(t.x-4.*F,t.y);vec3 n=vec3(q,1.-abs(q.x)-abs(q.y));' +
+      'if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);vec3 o=p;' +
+      // cauda batendo para os lados além da onda do corpo, e peitorais remando
+      'if(o.z<-2.35){float k=-2.35-o.z,x=o.x,a=.55*sin(nado.y-5.86),ca=cos(a),sa=sin(a);o.x=x*ca+k*sa;o.z=-2.35-k*ca+x*sa;n.xz=vec2(n.x*ca-n.z*sa,n.z*ca+n.x*sa);}' +
+      'o.y+=F*max(abs(o.x)-.55,0.)*sin(nado.y*.8)*.55;' +
+      // cada ponto vai para o lugar da espinha que corresponde ao seu comprimento
+      'float g=clamp((3.1-o.z)/7.7*8.,0.,7.999);int i=int(g);float f=g-float(i);vec3 e,la,fw;for(int j=0;j<8;j++)if(j==i){e=mix(Q[j],Q[j+1],f);la=mix(D[j],D[j+1],f);fw=mix(T[j],T[j+1],f);}' +
+      'fw=normalize(fw);la=normalize(la-fw*dot(la,fw));vec3 up=cross(la,fw),w=e+(la*o.x+up*o.y)*nado.x-fw*max(-4.6-o.z,0.)*nado.x;' +
+      'vec4 P=mm*vec4(w,1.);P.xyz+=normalize(olho-P.xyz)*nado.z;N=mat3(mm)*(la*n.x+up*n.y+fw*n.z);W=P.xyz;C=c;gl_Position=m*P;}',
+      'precision mediump float;uniform vec3 olho2,luz,sol,nc;uniform vec2 nf;uniform float forca;varying vec3 N,W,C;varying float F;void main(){vec3 n=normalize(N),d=olho2-W,v=normalize(d);if(dot(n,v)<0.)n=-n;' +
+      'float nv=dot(n,v),fr=pow(1.-nv,3.),di=dot(n,sol)*.5+.5,m=dot(C,vec3(.333));vec3 b=max(vec3(m)+(C-m)*1.18,0.),r=reflect(-v,n);' +
+      'b*=mix(.5+.62*di*di,.92,F);b+=C*C*pow(1.-di,2.)*.22;' +
+      'float faixa=smoothstep(.42,.6,r.y)*(1.-smoothstep(.86,.98,r.y))*.34,sp=smoothstep(.9,.965,dot(r,sol))*.95,l=mix(1.,.22,F);' +
+      'vec3 g=vec3(.72,.9,1.)*(fr*.6+faixa)*l+vec3(1.,1.,.97)*sp*l;' +
+      'vec3 k=b*luz+g*(.3+.7*luz);float f=clamp((length(d)-nf.x)/(nf.y-nf.x),0.,1.);gl_FragColor=vec4(mix(k,nc,f*f),min(1.,forca+dot(g,vec3(.2))));}');
+    // bichos (borboletas, cisnes, pombas e libélulas do Aero 3D): a malha fica parada na placa e cada parte do corpo segue um
+    // "osso" (3 linhas de matriz em B). x = (osso, quanto dobra com o pescoço, quanto abre com a asa, luz: 0 corpo,
+    // 1 asa fina que deixa passar luz, 2 sem luz). dob = (pescoço para baixo, para o lado, asas abertas, rabo). A luz é a
+    // mesma conta do luzB (22f); modo 1 é a segunda passada das borboletas, só com o brilho de gel visto da câmera
+    if (op.orbe) o.pA = pede('attribute vec3 p,c,n;attribute vec2 t;attribute vec4 x;uniform mat4 m;uniform vec4 B[39],dob;uniform vec3 olhoA,sA,bA;uniform float modo,bs;varying vec2 vt;varying vec3 vc,vw;varying float vd,vy;' +
+      'void main(){vec3 q=p,N=n;' +
+      'if(x.y>0.){float a=dob.x*x.y,b=dob.y*x.y,ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b);vec3 o=vec3(0.,1.3,2.6);q-=o;' +
+      'q=vec3(q.x,q.y*ca-q.z*sa,q.y*sa+q.z*ca);q=vec3(q.x*cb+q.z*sb,q.y,-q.x*sb+q.z*cb)+o;N=vec3(N.x,N.y*ca-N.z*sa,N.y*sa+N.z*ca);N=vec3(N.x*cb+N.z*sb,N.y,-N.x*sb+N.z*cb);}' +
+      'if(x.z!=0.){float a=dob.z*x.z,ca=cos(a),sa=sin(a);vec2 o=vec2(sign(x.z)*.7,1.55);q.xy-=o;q.xy=vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca)+o;N.xy=vec2(N.x*ca-N.y*sa,N.x*sa+N.y*ca);}' +
+      'q.x+=dob.w*max(-2.6-q.z,0.);int i=int(x.x+.5)*3;vec4 l0=B[i],l1=B[i+1],l2=B[i+2],h=vec4(q,1.);vec3 P=vec3(dot(l0,h),dot(l1,h),dot(l2,h));' +
+      'N=normalize(vec3(dot(l0.xyz,N),dot(l1.xyz,N),dot(l2.xyz,N)));' +
+      'if(modo>.5){vec3 V=normalize(olhoA-P);if(dot(N,V)<0.)N=-N;P+=N*.05;vc=vec3(.38+pow(max(dot(N,normalize(sA+V)),0.),30.)*1.3+pow(1.-abs(dot(N,V)),3.)*.35);}' +
+      'else if(x.w>1.5)vc=c;else{float d=dot(N,sA),f=x.w>.5?.66+.38*abs(d)+.1*abs(N.y):.42+.55*max(d,0.)+.16*(.5+.5*N.y);vc=c*f+pow(max(dot(N,bA),0.),22.)*bs;}' +
+      'gl_Position=m*vec4(P,1.);vt=t;vw=P;vy=P.y;vd=gl_Position.w;}', fs);
     o.pronto = function () { return !ext || pedidos.every(function (q) { return gl.getProgramParameter(q.p, ext.COMPLETION_STATUS_KHR); }); };
     o.confere = function () {
       pedidos.forEach(function (q) {
@@ -96,11 +175,83 @@
 
     // ---- malhas: [x,y,z,u,v,r,g,b] por vértice ----
     var lotes = [], texCache = {};
-    function malha(arr, tex, extra) {
-      var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, extra && extra.dinamica ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
-      var l = { buf: b, n: arr.length / 8, tex: tex || null, a: 'o', agua: 0, mat: null }; for (var k in extra || {}) l[k] = extra[k]; return l;
+    // no Aero 3D o mapa inteiro mora numa placa só: as malhas paradas e opacas são repartidas em blocos vizinhos (metades
+    // sucessivas em x ou z), cada um com a sua caixa, e desenha() só manda os que estão no campo de visão. As transparentes
+    // dependem da ordem dos triângulos: ficam inteiras, com uma caixa só. bl: [início, vértices, mínimos, máximos] por bloco
+    function caixaDe(arr, i0, n, fol, bl) {
+      var a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+      for (var i = i0; i < i0 + n; i++) for (var k = 0; k < 3; k++) { var v = arr[i * 8 + k]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; }
+      bl.push(i0, n, a[0] - fol, a[1] - fol, a[2] - fol, b[0] + fol, b[1] + fol, b[2] + fol);
     }
-    function atualiza(l, arr) { gl.bindBuffer(gl.ARRAY_BUFFER, l.buf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); l.n = arr.length / 8; }
+    function reparte(arr, fol, bl) {
+      var T = arr.length / 24, ids = new Uint32Array(T), tmp = new Uint32Array(T), cx = new Float32Array(T), cz = new Float32Array(T), novo = new Float32Array(arr.length), fins = [];
+      for (var i = 0; i < T; i++) { var o = i * 24; ids[i] = i; cx[i] = (arr[o] + arr[o + 8] + arr[o + 16]) / 3; cz[i] = (arr[o + 2] + arr[o + 10] + arr[o + 18]) / 3; }
+      (function parte(a, b, fundo) {
+        if (b - a <= 300 || fundo > 16) { fins.push([a, b]); return; }
+        var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, i, k;
+        for (i = a; i < b; i++) { k = ids[i]; x0 = Math.min(x0, cx[k]); x1 = Math.max(x1, cx[k]); z0 = Math.min(z0, cz[k]); z1 = Math.max(z1, cz[k]); }
+        var c = x1 - x0 > z1 - z0 ? cx : cz, meio = c === cx ? (x0 + x1) / 2 : (z0 + z1) / 2, e = a, d = 0;
+        for (i = a; i < b; i++) { k = ids[i]; if (c[k] < meio) ids[e++] = k; else tmp[d++] = k; }
+        ids.set(tmp.subarray(0, d), e);
+        if (e === a || e === b) { fins.push([a, b]); return; }
+        parte(a, e, fundo + 1); parte(e, b, fundo + 1);
+      })(0, T, 0);
+      for (i = 0; i < T; i++) novo.set(arr.subarray(ids[i] * 24, ids[i] * 24 + 24), i * 24);
+      fins.forEach(function (f) { caixaDe(novo, f[0] * 3, (f[1] - f[0]) * 3, fol, bl); });
+      return novo;
+    }
+    function malha(arr, tex, extra) {
+      var ex = extra || {}, bl = null;
+      if (op.pos && !ex.dinamica && !ex.ceu && arr.length >= 24) {
+        var fol = Math.abs(ex.vento || 0) * 1.1 + .05; bl = [];
+        if (ex.refl) for (var i = 0, nv = arr.length / 8; i < nv; i += 60) caixaDe(arr, i, Math.min(60, nv - i), fol, bl);   // o lago: caixas pequenas, para saber onde ele aparece na tela
+        else if (!ex.a && arr.length / 8 > 1500) arr = reparte(arr, fol, bl);
+        else caixaDe(arr, 0, arr.length / 8, fol, bl);
+      }
+      var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, ex.dinamica ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+      var l = { buf: b, n: arr.length / 8, tex: tex || null, a: 'o', agua: 0, mat: null, bl: bl }; for (var k in ex) l[k] = ex[k]; return l;
+    }
+    // malha dos bichos: 15 números por vértice (posição, uv, cor, normal e x do shader pA)
+    function malhaViva(arr, extra) {
+      var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      return Object.assign({ buf: b, n: arr.length / 15 }, extra || {});
+    }
+    // campo de visão: 6 planos tirados da matriz (no espaço da própria malha). recorte = pedaço da tela que interessa,
+    // usado no reflexo (só onde há lago), que também dispensa o que está abaixo da água
+    var recorte = null, plM = null, plR = null, plV = null;
+    function planos(m) {
+      if (m === plM && recorte === plR) return plV;
+      var r = recorte || [-1, 1, -1, 1], o = [], lin = function (k) { return [m[k], m[4 + k], m[8 + k], m[12 + k]]; }, X = lin(0), Y = lin(1), Z = lin(2), Q = lin(3);
+      function poe(a, fa, fb) { var v = [0, 1, 2, 3].map(function (i) { return a[i] * fa + Q[i] * fb; }), l = Math.hypot(v[0], v[1], v[2]) || 1; o.push(v[0] / l, v[1] / l, v[2] / l, v[3] / l); }
+      poe(X, 1, -r[0]); poe(X, -1, r[1]); poe(Y, 1, -r[2]); poe(Y, -1, r[3]); poe(Z, 1, 1); poe(Z, -1, 1);
+      if (recorte) o.push(0, 1, 0, .3);
+      plM = m; plR = recorte; return (plV = o);
+    }
+    function caixaVe(pl, bl, i) {
+      for (var k = 0; k < pl.length; k += 4) if (pl[k] * bl[pl[k] > 0 ? i + 5 : i + 2] + pl[k + 1] * bl[pl[k + 1] > 0 ? i + 6 : i + 3] + pl[k + 2] * bl[pl[k + 2] > 0 ? i + 7 : i + 4] + pl[k + 3] < 0) return false;
+      return true;
+    }
+    var vista = null;   // planos da câmera no quadro atual
+    function ve(x, y, z, r) { if (vista) for (var k = 0; k < 24; k += 4) if (vista[k] * x + vista[k + 1] * y + vista[k + 2] * z + vista[k + 3] < -r) return false; return true; }
+    // onde a água do lago aparece na tela: [x0, x1, y0, y1] com folga para as ondinhas, ou null se não aparece
+    function telaLago(PV) {
+      var r = null, pl = planos(PV);
+      lotes.forEach(function (l) {
+        if (!l.refl || !l.bl) return;
+        for (var i = 0; i < l.bl.length; i += 8) {
+          if (!caixaVe(pl, l.bl, i)) continue;
+          r = r || [1, -1, 1, -1];
+          for (var q = 0; q < 8; q++) {
+            var x = l.bl[i + (q & 1 ? 5 : 2)], y = l.bl[i + (q & 2 ? 6 : 3)], z = l.bl[i + (q & 4 ? 7 : 4)], w = PV[3] * x + PV[7] * y + PV[11] * z + PV[15];
+            if (w < 2) { r[0] = -1; r[1] = 1; r[2] = -1; continue; }   // passa por baixo da câmera: vai até o pé da tela
+            var sx = (PV[0] * x + PV[4] * y + PV[8] * z + PV[12]) / w, sy = (PV[1] * x + PV[5] * y + PV[9] * z + PV[13]) / w;
+            r[0] = Math.min(r[0], sx); r[1] = Math.max(r[1], sx); r[2] = Math.min(r[2], sy); r[3] = Math.max(r[3], sy);
+          }
+        }
+      });
+      return r && [Math.max(-1, r[0] - .03), Math.min(1, r[1] + .03), Math.max(-1, r[2] - .03), Math.min(1, r[3] + .03)];
+    }
+    function atualiza(l, arr) { gl.bindBuffer(gl.ARRAY_BUFFER, l.buf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); l.n = arr.length / 8; l.bl = null; }
     function textura(url, cb) {
       if (texCache[url]) return texCache[url];
       var tx = gl.createTexture(); texCache[url] = tx;
@@ -131,12 +282,24 @@
       triL(a, p00, p10, p11, [u0, v0], [u1, v0], [u1, v1], cor, amb); triL(a, p00, p11, p01, [u0, v0], [u1, v1], [u0, v1], cor, amb);
     }
     function rnd(seed) { return function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }; }
+    // textura de console antigo: no máximo 128 (céu 256) de largura e 16 tons por cor, com pontilhado nas passagens
+    function epoca(c) {
+      var w = c.width, h = c.height, d = w >= 512 || w > 128 ? 2 : 1, n = document.createElement('canvas'); n.width = w / d; n.height = h / d;
+      var x = n.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, n.width, n.height);
+      var im = x.getImageData(0, 0, n.width, n.height), a = im.data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], N = w >= 512 ? 31 : 15;
+      for (var i = 0; i < a.length; i += 4) {
+        var q = i / 4, b = (B[(q % n.width & 3) + ((q / n.width | 0) & 3) * 4] + .5) / 16;
+        for (var k = 0; k < 3; k++) a[i + k] = Math.min(N, Math.floor(a[i + k] / 255 * N + b)) * 255 / N;
+      }
+      x.putImageData(im, 0, 0); return n;
+    }
     function texCanvas(w, h, pinta, repete) {
       var c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d', { willReadFrequently: true }), w, h);
+      if (op.retro && repete) c = epoca(c);
       var tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
       var wr = repete ? gl.REPEAT : gl.CLAMP_TO_EDGE;   // repete 'x': ladrilha só na horizontal
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repete === 'x' ? gl.CLAMP_TO_EDGE : wr);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, op.retro && repete && w < 512 ? gl.NEAREST : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.generateMipmap(gl.TEXTURE_2D); return tx;
     }
     // casca do coqueiro: anéis escuros e fibras, ladrilhável na vertical
@@ -208,8 +371,11 @@
         var P = [[cc[0] + rr, cc[1], cc[2]], [cc[0], cc[1], cc[2] + rr], [cc[0] - rr, cc[1], cc[2]], [cc[0], cc[1], cc[2] - rr]], T = [cc[0], cc[1] + rr, cc[2]], B = [cc[0], cc[1] - rr * 1.2, cc[2]];
         for (var m = 0; m < 4; m++) { triL(tr, P[m], P[(m + 1) % 4], T, [.1, .1], [.2, .1], [.15, .2], cor, .4); triL(tr, P[(m + 1) % 4], P[m], B, [.1, .1], [.2, .1], [.15, .2], cor, .4); }
       }
-      extras.push(malha(new Float32Array(tr), null, { tx: TX_TRONCO }));
-      extras.push(malha(new Float32Array(fo), null, { tx: TX_FOLHA, vento: .45, freq: 1.4 }));
+      if (op.pos) { tr.forEach(function (v) { palT.push(v); }); fo.forEach(function (v) { palF.push(v); }); }   // no Aero 3D todas as palmeiras viram duas malhas só
+      else {
+        extras.push(malha(new Float32Array(tr), null, { tx: TX_TRONCO }));
+        extras.push(malha(new Float32Array(fo), null, { tx: TX_FOLHA, vento: .45, freq: 1.4 }));
+      }
       sombra(x + dirx * incl * alt * .6, y, z + dirz * incl * alt * .6, alt * .32);
     }
     function guardaSol(p) {                 // p: [x, y, z, altura, cores: 0 vermelho/branco/azul, 1 azul/branco]
@@ -258,12 +424,12 @@
         sombras.push(a); return;
       }
       [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { push(a, [x + q[0] * r, y + .35, z + q[1] * r * .8], [(q[0] + 1) / 2, (q[1] + 1) / 2], c); }); sombras.push(a); }
-    function anel(R, r) {                    // toro dourado com brilho assado; gira inteiro
+    function anel(R, r, prata) {             // toro dourado (ou prateado) com brilho assado; gira inteiro
       var a = [], N = 20, M = 8;
       function pt(i, j) {
         var u = i / N * Math.PI * 2, v = j / M * Math.PI * 2, nx = Math.cos(u) * Math.cos(v), ny = Math.sin(u) * Math.cos(v), nz = Math.sin(v);
         var l = Math.max(0, nx * .25 + ny * .75 + nz * .6), sp = Math.pow(l, 10) * .9;
-        return { p: [(R + r * Math.cos(v)) * Math.cos(u), (R + r * Math.cos(v)) * Math.sin(u), r * Math.sin(v)], c: [.6 + .4 * l + sp, .45 + .38 * l + sp, .05 + .08 * l + sp * .7] };
+        return { p: [(R + r * Math.cos(v)) * Math.cos(u), (R + r * Math.cos(v)) * Math.sin(u), r * Math.sin(v)], c: prata ? [.5 + .3 * l + sp, .56 + .32 * l + sp, .66 + .34 * l + sp] : [.6 + .4 * l + sp, .45 + .38 * l + sp, .05 + .08 * l + sp * .7] };
       }
       for (var i = 0; i < N; i++) for (var j = 0; j < M; j++) {
         var A = pt(i, j), B = pt(i + 1, j), C = pt(i + 1, j + 1), D = pt(i, j + 1);
@@ -367,7 +533,7 @@
 
     // ---- câmera: enquadramento por aba, transição suave, balanço e parallax do mouse ----
     var cam = op.cam || { e: [150, 40, 350], c: [600, 30, 100] };
-    var tomadas = op.tomadas || {}, camDe = { e: cam.e.slice(), c: cam.c.slice() }, camPara = camDe, camT0 = -1e9, camAgora = camDe, camArco = 0;
+    var aneisAte = op.aneisAte, tomadas = op.tomadas || {}, camDe = { e: cam.e.slice(), c: cam.c.slice() }, camPara = camDe, camT0 = -1e9, camAgora = camDe, camArco = 0;
     // a câmera não atravessa o relevo: o voo entre abas sobe em arco o bastante para passar por cima dos morros,
     // e em todo quadro o olho fica pelo menos FOLGA acima do chão (balanço e mouse incluídos)
     var FOLGA = 4;
@@ -380,18 +546,38 @@
       [[6, 0], [12, 0], [3, 5], [3, -5]].forEach(function (d) { h = Math.max(h, chao(x + fx * d[0] - fz * d[1], z + fz * d[0] + fx * d[1]) - d[0] * .25); });
       return h;
     }
+    // enquadramento já apoiado no chão: se o olho ficaria enterrado ou submerso, sobe olho e alvo juntos
+    function assenta(p) {
+      var y = Math.max(chaoPerto(p.e[0], p.e[2], p.c[0] - p.e[0], p.c[2] - p.e[2]), AGUA) + FOLGA, d = Math.max(0, y - p.e[1]);
+      return { e: [p.e[0], p.e[1] + d, p.e[2]], c: [p.c[0], p.c[1] + d, p.c[2]] };
+    }
+    // só o miolo do trajeto conta: perto das pontas o seno é quase zero e a divisão jogaria a câmera lá no alto
+    // (ali quem segura é o piso, conferido a cada quadro)
     function arcoVoo(a, b) {
       var lift = 0;
-      for (var k = 1; k < 24; k++) {
-        var s = k / 24, f = s * s * (3 - 2 * s), x = a[0] + (b[0] - a[0]) * f, z = a[2] + (b[2] - a[2]) * f, y = a[1] + (b[1] - a[1]) * f;
-        var falta = Math.max(chaoPerto(x, z, b[0] - a[0], b[2] - a[2]), AGUA) + FOLGA + 4 - y; if (falta > 0) lift = Math.max(lift, falta / Math.sin(Math.PI * s));
+      if (Math.hypot(b[0] - a[0], b[2] - a[2]) < 1) return 0;
+      for (var f = .15; f <= .851; f += .025) {
+        var q = lerp(a, b, f), falta = Math.max(chaoPerto(q[0], q[2], b[0] - a[0], b[2] - a[2]), AGUA) + FOLGA + 2 - q[1];
+        if (falta > 0) lift = Math.max(lift, falta / Math.sin(Math.PI * f));
       }
       return lift;
     }
-    var mouse = [0, 0], mouseS = [0, 0];
-    function tomada(nome) {
-      var t = tomadas[nome]; if (!t) return;
-      camDe = { e: camAgora.e.slice(), c: camAgora.c.slice() }; camPara = t; camT0 = performance.now() / 1000; camArco = arcoVoo(camDe.e, t.e);
+    // direção do olhar em ângulos: interpolar o ponto olhado em linha reta podia passar por cima do próprio olho e
+    // a câmera dava um giro brusco no meio do caminho
+    function olhar(p) { var x = p.c[0] - p.e[0], y = p.c[1] - p.e[1], z = p.c[2] - p.e[2], h = Math.hypot(x, z); return [Math.atan2(x, z), Math.atan2(y, h), Math.hypot(h, y)]; }
+    function entre(a, b, f) {
+      var e = lerp(a.e, b.e, f), u = olhar(a), v = olhar(b), g = v[0] - u[0];
+      g = Math.atan2(Math.sin(g), Math.cos(g));   // pelo lado mais curto
+      var an = u[0] + g * f, in_ = u[1] + (v[1] - u[1]) * f, d = u[2] + (v[2] - u[2]) * f, h = Math.cos(in_) * d;
+      return { e: e, c: [e[0] + Math.sin(an) * h, e[1] + Math.sin(in_) * d, e[2] + Math.cos(an) * h] };
+    }
+    var mouse = [0, 0], mouseS = [0, 0], tomadaAtual = null;
+    // seco: vai direto, sem voo (animação parada)
+    function tomada(nome, seco) {
+      var t = tomadas[nome]; if (!t || (nome === tomadaAtual && !seco)) return;
+      tomadaAtual = nome; camPara = assenta(t);
+      camDe = seco ? camPara : { e: camAgora.e.slice(), c: camAgora.c.slice() };
+      camT0 = seco ? -1e9 : performance.now() / 1000; camArco = seco ? 0 : arcoVoo(camDe.e, camPara.e);
     }
     var hdir = (function () { var d = [cam.c[0] - cam.e[0], cam.c[2] - cam.e[2]], l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; })();
     // sol e lua um pouco à esquerda do enquadramento principal, para o brilho de lente e o reflexo aparecerem
@@ -409,7 +595,7 @@
       return o;
     }
     var ceuL = malha(ceu(4000), null, { ceu: 1 });
-    var extras = [], moveis = [], dinamicos = [], luzes = [], fachos = [];
+    var extras = [], moveis = [], dinamicos = [], cardumes = [], bichos = [], palT = [], palF = [], luzes = [], fachos = [];
     var anelL = op.orbe ? malha(op.orbe(), null) : malha(anel(3.8, .85), null), anelPos = op.anel || [cam.c[0] * .2 + cam.e[0] * .8, cam.e[1] - 2, cam.c[2] * .2 + cam.e[2] * .8];
     (op.palmeiras || []).forEach(palmeira);
     (op.guardasois || []).forEach(guardaSol);
@@ -419,16 +605,21 @@
     // cenário autoral: um gerador (22e) monta terreno, água, prédios e bichos aqui mesmo, sem baixar nada
     if (op.gerar) mundo = op.gerar({ malha: malha, atualiza: atualiza, texCanvas: texCanvas, triL: triL, quadL: quadL, push: push, rnd: rnd, tint: tint, lotes: lotes, extras: extras,
       palmeira: palmeira, guardaSol: guardaSol, espreguicadeira: espreguicadeira, sombra: sombra, caixa: caixa, modelo: modelo, gl: gl, op: op,
+      cardume: function (fn) { cardumes.push(fn); }, peixe: function (o, PV, forca, puxa) { peixe(o, PV, forca, puxa); },   // fn(t) devolve os peixes do quadro
+      malhaViva: malhaViva, ve: ve, vivos: function (l, fn) { bichos.push({ l: l, fn: fn }); }, desenhaVivos: function (l, lista, PV, modo) { desenhaVivos(l, lista, PV, modo); },   // fn(t, noite) devolve os bichos do quadro; ve(x, y, z, raio) diz se aparece
       movel: function (l, fn) { moveis.push({ l: l, fn: fn }); },
       dinamico: function (fn, extra) { var l = malha(new Float32Array(8), null, Object.assign({ dinamica: 1 }, extra || {})); dinamicos.push({ l: l, fn: fn }); return l; },
       luz: function (p, cor, tam) { luzes.push({ p: p, cor: cor || [1, .85, .5], tam: tam || 6 }); },
       farol: function (p, alcance) { fachos.push({ p: p, r: alcance || 420 }); } }) || null;
+    if (palT.length) { extras.push(malha(new Float32Array(palT), null, { tx: TX_TRONCO })); extras.push(malha(new Float32Array(palF), null, { tx: TX_FOLHA, vento: .45, freq: 1.4 })); palT = palF = null; }
     // alturas relativas ao chão: a câmera e os enquadramentos ficam a tantas unidades acima do relevo gerado
     if (op.relativo && mundo && mundo.altura) {
       var sobe = function (v) { return [v[0], v[1] + mundo.altura(v[0], v[2]), v[2]]; };
-      Object.keys(tomadas).forEach(function (k) { tomadas[k] = { e: sobe(tomadas[k].e), c: sobe(tomadas[k].c) }; });
+      // em cópias: 'op' é reaproveitado quando o cenário é montado de novo, e somar o relevo nele outra vez subia tudo
+      var tomadas0 = tomadas; tomadas = {};
+      Object.keys(tomadas0).forEach(function (k) { tomadas[k] = { e: sobe(tomadas0[k].e), c: sobe(tomadas0[k].c) }; });
       cam = { e: sobe(cam.e), c: sobe(cam.c) }; camDe = camPara = camAgora = { e: cam.e.slice(), c: cam.c.slice() };
-      anelPos = sobe(anelPos); if (op.aneisAte) op.aneisAte = sobe(op.aneisAte);
+      anelPos = sobe(anelPos); if (aneisAte) aneisAte = sobe(aneisAte);
     }
     var sombraL = sombras.length ? malha(new Float32Array([].concat.apply([], sombras)), null, { tx: TX_SOMBRA, a: 'b' }) : null;
     var spriteL = malha(new Float32Array(8), null, { dinamica: 1 });   // reaproveitado para sol, lua, reflexo, brilhos e lente
@@ -439,6 +630,60 @@
       var n = tipo === 'jornada' ? 26 : 12; anelGiro += tipo === 'jornada' ? 40 : 22; anelPulo = 1;
       var t = performance.now() / 1000;
       for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2; faiscas.push({ t0: t, a: a, v: 8 + Math.random() * 10, s: tipo === 'jornada' ? 1.6 : 1 }); }
+    }
+    // horas trabalhadas hoje: um anel dourado (no Aero 3D, um losango) por hora cheia, espalhados pelo mapa. Os lugares são
+    // [x, y na tela da aba Hoje (-1 a 1), distância], para todos caberem no enquadramento em qualquer formato de tela;
+    // se houver morro no caminho, o ponto sobe até aparecer. Quanto mais longe, maior, para não sumir
+    var LUGARES = [[-.86, .1, 110], [.86, -.05, 150], [.22, .8, 190], [.5, .74, 250], [-.83, -.5, 65], [.84, .5, 300], [-.9, .6, 340], [.8, -.62, 75], [-.25, -.62, 95], [.3, .42, 320], [-.6, .32, 270], [.58, .2, 200]];
+    // losango de cantos macios, como bala de gel: octaedro arredondado, com a normal de cada ponto (posição + normal)
+    function losango() {
+      var a = [], N = 14, E = 1.22, X = 3.7, Y = 6.4;
+      function pt(d) {
+        var q = d.map(Math.abs), r = Math.pow(Math.pow(q[0], E) + Math.pow(q[1], E) + Math.pow(q[2], E), -1 / E), v = d.map(function (c) { return c * r; });
+        var n = v.map(function (c, i) { return (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), E - 1) / (i === 1 ? Y : X) * (Math.abs(c) < 1e-6 ? 0 : 1); }), l = Math.hypot(n[0], n[1], n[2]);
+        return [v[0] * X, v[1] * Y, v[2] * X, n[0] / l, n[1] / l, n[2] / l];
+      }
+      [1, -1].forEach(function (sx) { [1, -1].forEach(function (sy) { [1, -1].forEach(function (sz) {
+        function g(i, j) { return pt([sx * i / N, sy * j / N, sz * (N - i - j) / N]); }
+        function tri(p, q, r) { if (sx * sy * sz > 0) a.push.apply(a, p.concat(q, r)); else a.push.apply(a, p.concat(r, q)); }
+        for (var i = 0; i < N; i++) for (var j = 0; i + j < N; j++) { tri(g(i, j), g(i + 1, j), g(i, j + 1)); if (i + j < N - 1) tri(g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)); }
+      }); }); });
+      return new Float32Array(a);
+    }
+    var gel = op.orbe ? (function () {
+      var pG = prep.pG, l = {}, b = gl.createBuffer(), v = losango();
+      ['m', 'mm', 'olho', 'luz', 'sol', 'dentro'].forEach(function (n) { l[n] = gl.getUniformLocation(pG, n); }); l.p = gl.getAttribLocation(pG, 'p'); l.n = gl.getAttribLocation(pG, 'n');
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+      // lista = [{ M, d }]: do mais longe para o mais perto. A frente grava profundidade, para o desfoque do longe não borrar o gel
+      return function (lista, PV, e, luz, sol) {
+        gl.useProgram(pG); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.enableVertexAttribArray(l.p); gl.vertexAttribPointer(l.p, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(l.n); gl.vertexAttribPointer(l.n, 3, gl.FLOAT, false, 24, 12);
+        gl.uniform3fv(l.olho, e); gl.uniform3fv(l.luz, luz.map(function (c) { return .35 + .65 * Math.min(1.1, c); })); gl.uniform3fv(l.sol, sol);
+        gl.enable(gl.CULL_FACE);
+        lista.sort(function (x, y) { return y.d - x.d; }).forEach(function (o) {
+          gl.uniformMatrix4fv(l.m, false, mul(PV, o.M)); gl.uniformMatrix4fv(l.mm, false, o.M);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(l.dentro, 1); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, 0, v.length / 6);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(l.dentro, 0); gl.cullFace(gl.BACK); gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, 0, v.length / 6); gl.depthMask(false);
+        });
+        gl.disable(gl.CULL_FACE); gl.useProgram(pr);
+      };
+    })() : null;
+    var horaL = op.orbe ? null : malha(anel(3.8, .85), null, { ue: .35 }), saldoL = op.orbe ? anelL : malha(anel(3.8, .85, true), null);
+    var horasN = 0, horasP = LUGARES.map(function (l, i) {
+      var h = assenta(tomadas.hoje || cam), u = olhar(h), tg = Math.tan((op.fov || 55) * Math.PI / 360), asp = Math.min(2, cv.width / cv.height || 1.6);
+      var d = l[2] * (op.orbe ? .8 : 1), sx = l[0] * tg * asp * d, sy = l[1] * tg * d, sa = Math.sin(u[0]), ca = Math.cos(u[0]), sp = Math.sin(u[1]), cp = Math.cos(u[1]);
+      var f = cp * d - sp * sy, p = [h.e[0] + sa * f - ca * sx, h.e[1] + sp * d + cp * sy, h.e[2] + ca * f + sa * sx], esc = .6 + d / 110, sobe = Math.max(chao(p[0], p[2]), op.nivelAgua || 0) + esc * 6.5 - p[1];
+      for (var k = 1; k < 12; k++) { var g = k / 12, q = lerp(h.e, p, g), falta = chao(q[0], q[2]) + 3 - q[1]; if (falta > 0) sobe = Math.max(sobe, falta / g + esc * 4); }
+      if (sobe > 0) p[1] += sobe;
+      return { p: p, s: esc, v: 0, t0: 0 };
+    });
+    // seco: sem animação (movimento reduzido), já aparecem no lugar
+    function horas(n, seco) {
+      n = Math.max(0, Math.min(LUGARES.length, Math.floor(n || 0))); if (n === horasN && (!seco || horasP.every(function (h, i) { return h.v === (i < n ? 1 : 0); }))) return false;
+      var t = performance.now() / 1000;
+      for (var i = horasN; i < n; i++) horasP[i].t0 = t + (i - horasN) * .18;   // vários de uma vez entram em fila
+      horasN = n; if (seco) horasP.forEach(function (h, i) { h.v = i < n ? 1 : 0; h.t0 = 0; });
+      return true;
     }
     function saldo(min) { aneisAlvo = Math.max(0, Math.min(10, Math.floor((min || 0) / 60))); }
 
@@ -472,7 +717,23 @@
 
     // ---- desenho ----
     var BRANCO = [1, 1, 1, 1];
+    // peixes: o corpo é dobrado no shader ao longo de uma espinha de 9 pontos calculada aqui fora. o = { l: malha, Q, D, T:
+    // pontos, lados e direções da espinha (27 números cada), L: comprimento, ph: fase do nado, M: matriz ou nada }
+    var peleU = null, peleQ = null;   // peleQ: o que muda por quadro (olho, luz, névoa)
+    function peixe(o, PV, forca, puxa) {
+      var p = prep.pP, Mo = o.M || IDENT;
+      if (!ve(Mo[0] * o.Q[12] + Mo[12], Mo[5] * o.Q[13] + Mo[13], Mo[10] * o.Q[14] + Mo[14], o.L * Mo[0])) return;   // fora da tela (M só move e escala)
+      gl.useProgram(p);
+      if (!peleU) { peleU = {}; ['m', 'mm', 'olho', 'olho2', 'luz', 'sol', 'nc', 'nf', 'forca', 'nado', 'Q', 'D', 'T'].forEach(function (n) { peleU[n] = gl.getUniformLocation(p, n); }); ['p', 't', 'c'].forEach(function (n) { peleU['a' + n] = gl.getAttribLocation(p, n); }); }
+      var u = peleU, q = peleQ; gl.bindBuffer(gl.ARRAY_BUFFER, o.l.buf);
+      [['ap', 3, 0], ['at', 2, 12], ['ac', 3, 20]].forEach(function (a) { gl.enableVertexAttribArray(u[a[0]]); gl.vertexAttribPointer(u[a[0]], a[1], gl.FLOAT, false, 32, a[2]); });
+      gl.uniformMatrix4fv(u.m, false, PV); gl.uniformMatrix4fv(u.mm, false, o.M || IDENT); gl.uniform3fv(u.Q, o.Q); gl.uniform3fv(u.D, o.D); gl.uniform3fv(u.T, o.T); gl.uniform4f(u.nado, o.L / 7.7, o.ph % 6283.1853, puxa || 0, 0);
+      gl.uniform3fv(u.olho, q.e); gl.uniform3fv(u.olho2, q.e); gl.uniform3fv(u.luz, q.luz); gl.uniform3fv(u.sol, q.sol); gl.uniform3fv(u.nc, q.nc); gl.uniform2fv(u.nf, q.nf); gl.uniform1f(u.forca, forca || 1);
+      gl.drawArrays(gl.TRIANGLES, 0, o.l.n); gl.useProgram(pr);
+    }
+    var IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     function desenha(l, m, t, uo, cor, tx) {
+      if (l.propria) return l.propria(m);
       gl.bindBuffer(gl.ARRAY_BUFFER, l.buf);
       gl.enableVertexAttribArray(L.p); gl.vertexAttribPointer(L.p, 3, gl.FLOAT, false, 32, 0);
       gl.enableVertexAttribArray(L.t); gl.vertexAttribPointer(L.t, 2, gl.FLOAT, false, 32, 12);
@@ -486,7 +747,30 @@
       gl.uniform1f(L.ue, l.ue || 0);
       var refl = l.refl && pos && pos.tx.r; gl.uniform1f(L.ur, refl ? 1 : 0);
       if (refl) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pos.tx.r); gl.activeTexture(gl.TEXTURE0); gl.uniform2fv(L.ures, [cv.width, cv.height]); }
-      gl.drawArrays(gl.TRIANGLES, 0, l.n);
+      if (!l.bl) { gl.drawArrays(gl.TRIANGLES, 0, l.n); return; }
+      var pl = planos(m), bl = l.bl, ini = -1, fim = 0;
+      if (l.refl) { gl.drawArrays(gl.TRIANGLES, 0, l.n); return; }
+      for (var i = 0; i < bl.length; i += 8) {
+        if (!caixaVe(pl, bl, i)) continue;
+        if (ini >= 0 && bl[i] - fim > 600) { gl.drawArrays(gl.TRIANGLES, ini, fim - ini); ini = -1; }   // vão pequeno: sai mais barato desenhar junto
+        if (ini < 0) ini = bl[i];
+        fim = bl[i] + bl[i + 1];
+      }
+      if (ini >= 0) gl.drawArrays(gl.TRIANGLES, ini, fim - ini);
+    }
+    // bichos: lista de { B: ossos (12 números cada), dob } com a mesma malha. modo 1 = passada do brilho das borboletas
+    var vivaU = null, SEM_DOB = [0, 0, 0, 0];
+    function desenhaVivos(l, lista, PV, modo) {
+      if (!lista.length) return;
+      var p = prep.pA, q = peleQ; gl.useProgram(p);
+      if (!vivaU) { vivaU = {}; ['m', 'B', 'dob', 'olhoA', 'sA', 'bA', 'modo', 'bs', 's', 's2', 'ut', 'ua', 'ue', 'uy', 'ur', 'nc', 'ul', 'nf', 'uk'].forEach(function (n) { vivaU[n] = gl.getUniformLocation(p, n); }); ['p', 't', 'c', 'n', 'x'].forEach(function (n) { vivaU['a' + n] = gl.getAttribLocation(p, n); }); }
+      var u = vivaU; gl.bindBuffer(gl.ARRAY_BUFFER, l.buf);
+      [['ap', 3, 0], ['at', 2, 12], ['ac', 3, 20], ['an', 3, 32], ['ax', 4, 44]].forEach(function (a) { gl.enableVertexAttribArray(u[a[0]]); gl.vertexAttribPointer(u[a[0]], a[1], gl.FLOAT, false, 60, a[2]); });
+      gl.uniformMatrix4fv(u.m, false, PV); gl.uniform3fv(u.olhoA, q.e); gl.uniform3fv(u.sA, l.sol); gl.uniform3fv(u.bA, l.meio); gl.uniform1f(u.modo, modo || 0); gl.uniform1f(u.bs, l.bs == null ? .5 : l.bs);
+      gl.uniform1i(u.s, 0); gl.uniform1i(u.s2, 1); gl.uniform1f(u.ut, l.tx ? 1 : 0); if (l.tx) gl.bindTexture(gl.TEXTURE_2D, l.tx);
+      gl.uniform1f(u.ua, modo ? .01 : .5); gl.uniform1f(u.ue, 0); gl.uniform1f(u.uy, 0); gl.uniform1f(u.ur, 0); gl.uniform3fv(u.nc, q.nc); gl.uniform3fv(u.ul, q.ul); gl.uniform2fv(u.nf, q.nf); gl.uniform4fv(u.uk, BRANCO);
+      lista.forEach(function (o) { gl.uniform4fv(u.B, o.B); gl.uniform4fv(u.dob, o.dob || SEM_DOB); gl.drawArrays(gl.TRIANGLES, 0, l.n); });
+      gl.useProgram(pr);
     }
     var sprBuf = [];
     function sprite(c, rx, ux, s, sy) {      // quadrado centrado em c, nos eixos rx/ux (já em mundo)
@@ -505,6 +789,7 @@
 
     function quadro(ms) {
       var t = ms / 1000, agora = performance.now() / 1000, W = cv.width, H = cv.height;
+      if (retro && !op.topo) { retro.ajusta(W, H); W = retro.w; H = retro.h; retro.alvo(); }   // daqui em diante tudo é desenhado pequeno
       // hora: fixa (testes) ou do relógio; a textura do céu é refeita a cada ~5 min de diferença
       var d0 = new Date(), hora = horaFixa != null ? horaFixa : d0.getHours() + d0.getMinutes() / 60 + d0.getSeconds() / 3600;
       if (mapaHora && horaFixa == null) hora = mapaHora(hora);
@@ -520,7 +805,7 @@
       if (op.topo) { var bb = op.topo; P = ortho(bb[2], bb[2] * H / W, 1, 5000); V = look([bb[0], 3000, bb[1]], [bb[0], 0, bb[1] + .001]); e = [bb[0], 3000, bb[1]]; c = [bb[0], 0, bb[1]]; }
       else {
         var f = sstep(0, 1, (agora - camT0) / 2.2);
-        camAgora = { e: lerp(camDe.e, camPara.e, f), c: lerp(camDe.c, camPara.c, f) };
+        camAgora = entre(camDe, camPara, f);
         if (camArco && f < 1) { var sa = Math.sin(Math.PI * f) * camArco; camAgora.e[1] += sa; camAgora.c[1] += sa * .5; }
         mouseS[0] += (mouse[0] - mouseS[0]) * .04; mouseS[1] += (mouse[1] - mouseS[1]) * .04;
         var dv = [camAgora.c[0] - camAgora.e[0], camAgora.c[2] - camAgora.e[2]], dl = Math.hypot(dv[0], dv[1]) || 1, dir = [-dv[1] / dl, 0, dv[0] / dl];
@@ -528,25 +813,30 @@
         e = [camAgora.e[0] + Math.sin(t * .13) * 3 * sw + dir[0] * mouseS[0] * 9, camAgora.e[1] + Math.sin(t * .21) * .8 * sw - mouseS[1] * 3, camAgora.e[2] + Math.cos(t * .11) * 3 * sw + dir[2] * mouseS[0] * 9];
         c = [camAgora.c[0] + dir[0] * mouseS[0] * 25, camAgora.c[1] - mouseS[1] * 12, camAgora.c[2] + dir[2] * mouseS[0] * 25];
         var piso = Math.max(chaoPerto(e[0], e[2], c[0] - e[0], c[2] - e[2]), AGUA) + FOLGA; if (e[1] < piso) { c[1] += piso - e[1]; e[1] = piso; }
-        P = persp((op.fov || 55) * Math.PI / 180, W / H, 2, 6000); V = look(e, c);
+        P = persp((op.fov || 55) * Math.PI / 180, retro ? retro.aspecto() : W / H, 2, 6000); V = look(e, c);
       }
       var PV = mul(P, V), R = [V[0], V[4], V[8]], U = [V[1], V[5], V[9]];
       var NF = op.topo ? [1e5, 2e5] : [op.nevoa || 900, 4200];
       gl.uniform3fv(L.nc, nevoa); gl.uniform3fv(L.ucam, e);
+      recorte = null; vista = op.pos ? planos(PV) : null;
       if (pos) {
         pos.ajusta(W, H);
-        if (op.espelho && !op.topo) pos.espelho(function () {   // a cena refletida no plano da água (y 0), sem o que fica embaixo dela
+        var lagoT = op.espelho && !op.topo ? telaLago(PV) : null;
+        if (lagoT) pos.espelho(function (rw, rh) {   // a cena refletida no plano da água (y 0), sem o que fica embaixo dela
           var S = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), Vm = mul(V, S), Vsm = V.slice(); Vsm[12] = Vsm[13] = Vsm[14] = 0; Vsm = mul(Vsm, S);
+          // só o pedaço da tela em que o lago aparece
+          var sx0 = Math.floor((lagoT[0] + 1) / 2 * rw), sy0 = Math.floor((lagoT[2] + 1) / 2 * rh);
+          gl.enable(gl.SCISSOR_TEST); gl.scissor(sx0, sy0, Math.ceil((lagoT[1] + 1) / 2 * rw) - sx0, Math.ceil((lagoT[3] + 1) / 2 * rh) - sy0);
           gl.clearColor(nevoa[0], nevoa[1], nevoa[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
           gl.depthMask(false); gl.uniform2fv(L.nf, [1e5, 2e5]); ceuL.ue = 1; desenha(ceuL, mul(P, Vsm), t, [t * .002, 0], null, ceuTx); gl.depthMask(true);
           gl.uniform2fv(L.nf, NF); gl.uniform1f(L.uy, 1);
-          var PVm = mul(P, Vm);
+          var PVm = mul(P, Vm); recorte = lagoT;
           lotes.forEach(function (l) { if (l.a !== 'b' && l.a !== 'add' && !l.refl) desenha(l, PVm, t); });
-          extras.forEach(function (l) { desenha(l, PVm, t); });
-          gl.uniform1f(L.uy, 0);
+          extras.forEach(function (l) { if (!l.miudo) desenha(l, PVm, t); });   // plantinhas do chão não fazem falta no reflexo
+          recorte = null; gl.uniform1f(L.uy, 0);
           gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
           dinamicos.forEach(function (d) { if (d.l.espelhar && d.l.n > 1) desenha(d.l, PVm, t); });
-          gl.disable(gl.BLEND); gl.depthMask(true);
+          gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.SCISSOR_TEST);
         });
         pos.alvo();
       }
@@ -581,18 +871,33 @@
         var tx = acesa && l.txNoite ? l.txNoite : null, ue0 = l.ue; if (tx || (acesa && l.neon)) l.ue = 1;
         desenha(l, PV, t, null, null, tx); l.ue = ue0;
       });
+      // luz dos materiais brilhantes (gel e peixes): sempre do alto, à esquerda de quem olha, para o brilho nunca sumir
+      var luzOlho = (function () { var v = [R[0] * -.45 + U[0] * .75 - (c[0] - e[0]) * .002, R[1] * -.45 + U[1] * .75 + .1, R[2] * -.45 + U[2] * .75 - (c[2] - e[2]) * .002], l = Math.hypot(v[0], v[1], v[2]); return v.map(function (x) { return x / l; }); })();
+      peleQ = { e: e, luz: luzCena.map(function (x) { return Math.min(1.15, x); }), sol: luzOlho, nc: nevoa, nf: NF, ul: luzCena };
       moveis.forEach(function (m) { var M = m.fn(t); if (M) desenha(m.l, mul(PV, M), t); });
+      cardumes.forEach(function (fn) { fn(t).forEach(function (o) { peixe(o, PV); }); });
+      bichos.forEach(function (b) { desenhaVivos(b.l, b.fn(t, noite), PV); });
       dinamicos.forEach(function (d) { var arr = d.fn(t, R, U, e, noite); if (arr && arr.length) { atualiza(d.l, arr); if (d.l.a === 'b' || d.l.a === 'add') blendL.push(d.l); else desenha(d.l, PV, t); } });
       // anel principal e os extras do banco de horas, girando
       anelGiro *= .965; anelPulo *= .94;
       var giro = (op.orbe ? t * .5 : t * 2.6) + anelGiro * .05, ay = anelPos[1] + Math.sin(t * 2.2) * .6 + Math.sin(Math.min(1, anelPulo) * Math.PI) * 4;
       desenha(anelL, mul(PV, modelo(anelPos[0], ay, anelPos[2], giro)), t);
       aneisExtra += (aneisAlvo - aneisExtra) * .03;
-      var nE = Math.round(aneisExtra), ex = op.aneisAte || [anelPos[0] - 60, anelPos[1], anelPos[2] - 80];
+      var nE = Math.round(aneisExtra), ex = aneisAte || [anelPos[0] - 60, anelPos[1], anelPos[2] - 80];
       for (var i = 1; i <= nE; i++) {
         var fr = i / (nE + 1), px = anelPos[0] + (ex[0] - anelPos[0]) * fr, pz = anelPos[2] + (ex[2] - anelPos[2]) * fr, py = anelPos[1] + 3 + Math.sin(fr * Math.PI) * 10 + Math.sin(t * 2.2 + i) * .6;
-        desenha(anelL, mul(PV, modelo(px, py, pz, giro + i * .4)), t);
+        desenha(saldoL, mul(PV, modelo(px, py, pz, giro + i * .4)), t);
       }
+      var gelado = [];
+      horasP.forEach(function (h, i) {
+        var quer = i < horasN && agora >= h.t0 ? 1 : 0;
+        if (quer && h.t0) { h.t0 = 0; for (var k = 0; k < 10; k++) faiscas.push({ t0: agora, a: k / 10 * Math.PI * 2, v: (8 + Math.random() * 8) * h.s, s: h.s, p: h.p }); }
+        h.v += (quer - h.v) * .07; if (h.v < .01) return;
+        // de perto encolhe: em outras abas a câmera pode passar ao lado de um deles, e ele taparia a tela
+        var perto = Math.hypot(h.p[0] - e[0], h.p[1] - e[1], h.p[2] - e[2]) / 48, esc = Math.min(h.s, perto) * h.v * (1 + Math.sin(h.v * Math.PI) * .35);   // passa um pouco do tamanho e volta
+        var Mh = modelo(h.p[0], h.p[1] + Math.sin(t * 1.4 + i * 1.7) * h.s * .8, h.p[2], t * (op.orbe ? .9 : 1.8) + i * .9, 0, 0, esc);
+        if (gel) gelado.push({ M: Mh, d: perto }); else desenha(horaL, mul(PV, Mh), t);
+      });
 
       // transparentes: sombras, espuma da orla e respingos
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -601,6 +906,7 @@
         if (l.a === 'add') gl.blendFunc(gl.SRC_ALPHA, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         desenha(l, PV, t, l.queda ? [0, t * l.queda] : l.onda ? [t * .01, -.1 + Math.sin(t * .7) * .13] : (l.agua ? [Math.sin(t * .5) * .03 + t * .02, Math.cos(t * .4) * .03] : null), l.onda ? [1, 1, 1, .9 - noite * .4] : null);
       });
+      if (gelado.length) gel(gelado, PV, e, luzCena, luzOlho);   // luz sempre do alto, à esquerda de quem olha
       gl.disable(gl.BLEND);
 
       // reflexo do sol (ou da lua) na água: faixa cintilante do pé da câmera até o horizonte, na direção do astro
@@ -632,7 +938,7 @@
       faiscas = faiscas.filter(function (fz) { return agora - fz.t0 < 1.1; });
       if (faiscas.length) {
         var al2 = 1;
-        faiscas.forEach(function (fz) { var k = agora - fz.t0; al2 = Math.min(al2, 1 - k); sprite([anelPos[0] + Math.cos(fz.a) * fz.v * k * 1.4, ay + Math.sin(fz.a) * fz.v * k * 1.4, anelPos[2]], R, U, 1.6 * fz.s * (1 - k * .6)); });
+        faiscas.forEach(function (fz) { var k = agora - fz.t0; al2 = Math.min(al2, 1 - k); var fp = fz.p || [anelPos[0], ay, anelPos[2]], fr2 = fz.v * k * 1.4, fc = Math.cos(fz.a) * fr2, fs2 = Math.sin(fz.a) * fr2; sprite([fp[0] + R[0] * fc + U[0] * fs2, fp[1] + R[1] * fc + U[1] * fs2, fp[2] + R[2] * fc + U[2] * fs2], R, U, 1.6 * fz.s * (1 - k * .6)); });
         desenhaSprites(PV, TX_DISCO, [1, .9, .4, 1], 'add');
       }
       if (pos) { pos.compoe([2, 6000], op.dof || [200, 900, .55], (op.bloom == null ? 1.4 : op.bloom) * (1 - noite * .5)); gl.useProgram(pr); gl.viewport(0, 0, W, H); }
@@ -644,7 +950,7 @@
         if (cl[3] > 0) {
           var sx = cl[0] / cl[3], sy2 = cl[1] / cl[3], vis = (1 - sstep(.85, 1.15, Math.max(Math.abs(sx), Math.abs(sy2)))) * (1 - noite * 1.6) * (.55 + baixo * .45);
           if (vis > .02) {
-            var asp = W / H, I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+            var asp = retro ? retro.aspecto() : W / H, I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
             gl.disable(gl.DEPTH_TEST); gl.uniform2fv(L.nf, [1e5, 2e5]);
             var EL = [[0, .5, TX_ARO, [1, .9, .7]], [.35, .05, TX_DISCO, [.6, .8, 1]], [.6, .09, TX_ARO, [.5, 1, .7]], [.85, .03, TX_DISCO, [1, .7, .4]], [1.2, .12, TX_ARO, [.7, .6, 1]], [1.5, .06, TX_DISCO, [.5, .9, 1]], [1.8, .2, TX_ARO, [1, .8, .6]]];
             EL.forEach(function (el2) {
@@ -657,7 +963,50 @@
         }
       }
       gl.depthMask(true);
+      if (retro && !op.topo) retro.mostra(t);
     }
+    // ---- imagem de TV antiga (op.retro = linhas da imagem): a cena é desenhada pequena e sem antisserrilhado; dela sai
+    // uma cópia desfocada (halo) e as duas passam pelo shader da TV, em tamanho cheio. A linha tem pelo menos 3 pontos
+    // de altura, senão o vão entre elas não aparece; na horizontal a imagem pode ser mais fina ----
+    var retro = op.retro ? (function () {
+      var pT = prep.pT, pH = prep.pH, pL = prep.pL, l = {}, lh = {}, ll = {}, o = { w: 0, h: 0 }, W = 0, H = 0, hw = 0, hh = 0, quad = gl.createBuffer(), rb = gl.createRenderbuffer();
+      function alvo() { return { t: gl.createTexture(), f: gl.createFramebuffer() }; }
+      var C = alvo(), A = alvo(), B = alvo(), D = alvo();
+      ['s', 'b', 'r', 'tela', 't'].forEach(function (n) { l[n] = gl.getUniformLocation(pT, n); }); l.p = gl.getAttribLocation(pT, 'p');
+      ['s', 'r', 't', 'larg'].forEach(function (n) { ll[n] = gl.getUniformLocation(pL, n); }); ll.p = gl.getAttribLocation(pL, 'p');
+      ['s', 'd', 'tela', 'corte'].forEach(function (n) { lh[n] = gl.getUniformLocation(pH, n); }); lh.p = gl.getAttribLocation(pH, 'p');
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      function mede(a, w, h) {
+        gl.bindTexture(gl.TEXTURE_2D, a.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (n) { gl.texParameteri(gl.TEXTURE_2D, n, gl.LINEAR); });
+        [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (n) { gl.texParameteri(gl.TEXTURE_2D, n, gl.CLAMP_TO_EDGE); });
+        gl.bindFramebuffer(gl.FRAMEBUFFER, a.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, a.t, 0);
+      }
+      o.ajusta = function (W1, H1) {
+        if (W1 === W && H1 === H) return;
+        W = W1; H = H1; var k = Math.min(W, H) / op.retro;
+        o.w = Math.ceil(W / Math.max(2, Math.round(k))); o.h = Math.ceil(H / Math.max(3, Math.round(k))); hw = Math.ceil(o.w / 2); hh = Math.ceil(o.h / 2);
+        mede(A, hw, hh); mede(B, hw, hh); mede(D, W, o.h); mede(C, o.w, o.h);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, o.w, o.h);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+      };
+      o.aspecto = function () { return W / H; };
+      o.alvo = function () { gl.bindFramebuffer(gl.FRAMEBUFFER, C.f); };
+      function passa(loc) { gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+      o.mostra = function (t) {
+        gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disableVertexAttribArray(L.t); gl.disableVertexAttribArray(L.c);
+        gl.useProgram(pH); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(lh.s, 0); gl.uniform2f(lh.tela, hw, hh); gl.viewport(0, 0, hw, hh);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, A.f); gl.bindTexture(gl.TEXTURE_2D, C.t); gl.uniform2f(lh.d, 1.3 / hw, 0); gl.uniform1f(lh.corte, 1); passa(lh.p);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, B.f); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform2f(lh.d, 0, 1.3 / hh); gl.uniform1f(lh.corte, 0); passa(lh.p);
+        gl.useProgram(pL); gl.bindFramebuffer(gl.FRAMEBUFFER, D.f); gl.viewport(0, 0, W, o.h); gl.bindTexture(gl.TEXTURE_2D, C.t);
+        gl.uniform1i(ll.s, 0); gl.uniform2f(ll.r, o.w, o.h); gl.uniform1f(ll.t, t % 60); gl.uniform1f(ll.larg, W); passa(ll.p);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(pT);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, D.t);
+        gl.uniform1i(l.s, 0); gl.uniform1i(l.b, 1); gl.uniform2f(l.r, o.w, o.h); gl.uniform2f(l.tela, W, H); gl.uniform1f(l.t, t % 60); passa(l.p);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.enable(gl.DEPTH_TEST);
+      };
+      return o;
+    })() : null;
     // ---- pós-processamento (op.pos): a cena vai para um framebuffer com textura de profundidade; um desfoque em 1/4
     // da tela alimenta o glow (só o que é claro) e a profundidade de campo (o longe vai para o desfocado). Com
     // op.espelho, uma passada espelhada em meia resolução vira o reflexo do lago. Sem a extensão de textura de
@@ -695,7 +1044,7 @@
         if (op.espelho) { o.tx.r = tex(rw, rh); F.r = fb(o.tx.r, null, rw, rh); }
         o.q = [qw, qh]; o.r = [rw, rh];
       };
-      o.espelho = function (desenhaEspelho) { gl.bindFramebuffer(gl.FRAMEBUFFER, F.r); gl.viewport(0, 0, o.r[0], o.r[1]); desenhaEspelho(); };
+      o.espelho = function (desenhaEspelho) { gl.bindFramebuffer(gl.FRAMEBUFFER, F.r); gl.viewport(0, 0, o.r[0], o.r[1]); desenhaEspelho(o.r[0], o.r[1]); };
       o.alvo = function () { gl.bindFramebuffer(gl.FRAMEBUFFER, F.c); };
       function passa(p, loc) { gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 6); }
       o.compoe = function (nf, dof, bloom) {
@@ -754,7 +1103,7 @@
     }
     return {
       quadro: quadro, pronto: function () { return pronto; }, carregou: ok, cam: cam, gl: gl, mundo: mundo,
-      tomada: tomada, evento: evento, saldo: saldo,
+      tomada: tomada, evento: evento, saldo: saldo, horas: horas,
       mouse: function (x, y) { mouse[0] = Math.max(-1, Math.min(1, x)); mouse[1] = Math.max(-1, Math.min(1, y)); },
       hora: function (h) { horaFixa = h; F = null; },
       mapaHora: function (fn) { mapaHora = fn; F = null; },

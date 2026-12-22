@@ -8,6 +8,7 @@
     segundos: true,              // segundos no relógio do topo
     densidade: 'normal',         // normal | compacta
     movimento: 'sistema',        // sistema | reduzir
+    tvAntiga: true,              // Resort 3D com imagem de jogo antigo em TV de tubo
     confete: true,               // comemoração ao completar a jornada
     // jornada e regras (minutos)
     jornada: 480, tol: 10, maxDia: 600,
@@ -46,6 +47,7 @@
     r.setAttribute('data-densidade', pref('densidade'));
     r.classList.toggle('mov-reduzido', m === 'reduzir');
     r.classList.toggle('sem-segundos', !pref('segundos'));
+    r.classList.toggle('tv-antiga', !!pref('tvAntiga'));
     r.classList.toggle('sem-aniver', !pref('aniver'));
   }
   aplicaPrefsHtml();

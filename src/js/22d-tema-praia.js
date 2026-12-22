@@ -13,7 +13,7 @@
     var CENAS = {
       praia: {
         gerar: gerarResort, tomadas: TOMADAS,
-        cam: TOMADAS.hoje, fov: 62,
+        cam: TOMADAS.hoje, fov: 62, retro: 270,   // retro: imagem de jogo antigo em TV de tubo, com ~270 linhas (menos = mais serrilhado)
         anel: [-2, 10, -48], aneisAte: [-70, 10, -150],
         palmeiras: [[-32, 2.5, -58, 64, .16, 3.6]]
       },
@@ -33,12 +33,13 @@
         anel: [48, 9, -85], aneisAte: [-10, 14, -170]
       }
     };
-    var cv = null, cena = null, raf = 0, ult = 0, tipo = null, prep = null, vez = 0, abaPedida = null;
+    var cv = null, cena = null, raf = 0, ult = 0, tipo = null, prep = null, vez = 0, ultAba = 'hoje', opc = null, refaz = false;
+    // opções do cenário; no resort a imagem de TV antiga pode ser desligada em Preferências
+    function opcoes(t) { var o = Object.assign({}, CENAS[t]); if (!pref('tvAntiga')) delete o.retro; return o; }
     function ativo() { return !!CENAS[html.getAttribute('data-cena')]; }
-    function tomadasAtuais() { return (CENAS[tipo] || {}).tomadas || {}; }
     function tamanho() {
       if (!cv) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, window.aeroLeve ? 1 : 1.5);
+      var dpr = Math.min(window.devicePixelRatio || 1, window.aeroLeve ? 1 : (opc || {}).retro ? 2 : 1.5);   // na TV antiga a cena é pequena: dá para ter a grade de fósforo no tamanho real
       var w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; if (cena && !raf) cena.quadro(performance.now()); }
     }
@@ -49,6 +50,8 @@
     }
     // Carregamento sem segurar o app: 1) deixa a página pintar; 2) pede os shaders, que compilam em segundo plano; 3) com
     // eles prontos e a página à toa, monta o mapa e desenha; 4) o cenário surge por cima do céu provisório
+    // horas cheias trabalhadas hoje (sem os intervalos), contando a que está em curso
+    function horasHoje() { var s = punchSummary(nowMins()); return s ? Math.floor(s.worked / 60) : 0; }
     function depoisDePintar(fn) { if (document.hidden) setTimeout(fn, 0); else requestAnimationFrame(function () { setTimeout(fn, 0); }); }
     // espera o app aparecer de verdade na tela (não só ser desenhado): antes disso a placa está ocupada com ele
     function depoisDeAparecer(fn) {
@@ -66,28 +69,28 @@
         aToa(monta);
       });
       var monta = etapa(function () {
-        cena = praiaCena(meu, './local-assets/', CENAS[tipo], prep); aplicaModoCor();
-        if (abaPedida && tomadasAtuais()[abaPedida]) cena.tomada(abaPedida);
-        abaPedida = null; cena.quadro(performance.now());
+        cena = praiaCena(meu, './local-assets/', opc, prep); aplicaModoCor(); cena.horas(horasHoje(), reduz.matches);
+        cena.tomada(ultAba, true);   // já nasce no enquadramento da aba
+        cena.quadro(performance.now());
         cena.carregou.then(function () { if (minha === vez && !raf && ativo()) cena.quadro(performance.now()); });
         depoisDePintar(function () { meu.classList.add('pronto'); });
         sync();
       });
       depoisDeAparecer(etapa(function () {
-        prep = praiaPrepara(meu, CENAS[tipo]); if (!prep) return;
+        prep = praiaPrepara(meu, opc); if (!prep) return;
         espera();
       }));
     }
     function sync() {
       var on = ativo(), quer = html.getAttribute('data-cena');
-      if (cv && on && quer !== tipo) {   // trocou de cenário: descarta o anterior e libera o contexto WebGL
+      if (cv && on && (quer !== tipo || refaz)) {   // trocou de cenário (ou ligou/desligou a TV antiga): descarta o anterior e libera o contexto WebGL
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
         vez++;   // cancela um carregamento em andamento
         try { var ext = prep && prep.gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); } catch (e) {}
         cv.remove(); cv = null; cena = null; prep = null;
       }
       if (on && !cv) {
-        tipo = quer;
+        tipo = quer; opc = opcoes(quer); refaz = false;
         cv = document.createElement('canvas'); cv.className = 'praia-cv'; cv.setAttribute('aria-hidden', 'true');
         document.body.insertBefore(cv, document.body.firstChild); tamanho();
         carrega(++vez);
@@ -100,7 +103,13 @@
     }
     // aba atual: a câmera desliza para o enquadramento dela (conta e preferências ficam no último)
     var trocaAba = window.switchPage;
-    if (trocaAba) window.switchPage = function (p) { trocaAba.apply(this, arguments); if (!cena) abaPedida = p; else if (tomadasAtuais()[p]) cena.tomada(p); };
+    if (trocaAba) window.switchPage = function (p) { trocaAba.apply(this, arguments); 
+      if (!TOMADAS[p]) return;   // conta, preferências: fica onde está
+      ultAba = p;
+      if (!cena) return;
+      cena.tomada(p, !raf);   // sem animação rodando (reduzir movimento, outro estilo) vai direto
+      if (!raf && ativo() && !document.hidden) cena.quadro(performance.now());
+    };
     // parallax: a câmera acompanha um pouco o mouse
     window.addEventListener('pointermove', function (e) { if (cena && ativo()) cena.mouse(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true });
     // o anel reage ao app: batida nova (gira e pula, sem som), jornada completa (festa maior) e banco de horas
@@ -115,6 +124,7 @@
       if (celebrado !== null && c !== celebrado) { cena.evento('jornada'); }
       celebrado = c || '';
       var sv = document.getElementById('saldoIcarus'), m = sv && /^\s*([+-])?\s*(\d+):(\d{2})/.exec(sv.value);
+      if (cena.horas(horasHoje(), !raf) && !raf && !document.hidden) cena.quadro(performance.now());
       cena.saldo(m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0);
     }, 1500);
     // modo e cor do tema dentro do cenário: claro = dia (o sol segue o relógio entre 7h30 e 16h30), escuro = noite
@@ -134,6 +144,8 @@
     }
     new MutationObserver(aplicaModoCor).observe(html, { attributes: true, attributeFilter: ['data-modo', 'data-accent'] });
     new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['data-cena'] });
+    // o filtro muda texturas, shaders e o próprio canvas: o resort é montado de novo (se estiver escondido, quando voltar)
+    document.addEventListener('prefs', function (e) { if (e.detail === 'tvAntiga' && tipo === 'praia') { refaz = !!opc.retro !== !!pref('tvAntiga'); sync(); } });
     document.addEventListener('visibilitychange', sync);
     if (reduz.addEventListener) reduz.addEventListener('change', sync);
     window.addEventListener('resize', tamanho);
