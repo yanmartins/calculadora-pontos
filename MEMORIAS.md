@@ -143,6 +143,7 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
   (excluído em `.git/info/exclude`) e nunca deve ser publicado. Não versionar nem distribuir esses assets.
 - **Praça 3D** (`feature/tema-praca`, desde 23/12/2026; ideia do Yan: praça com personagens inspirada no Wii, mas autoral, sem som): motor WebGL2 próprio e cenário em
   `22h`, moradores em `22i` (rosto em canvas, juntas em mola, comportamento), câmera por aba, "Ver a praça" e editor em `22j`, visual em `22-praca.css`.
+  `22b-praca-cards.css`: cards como canais (placa com linhas finas, moldura cinza, contorno azul que acende, botões em cápsula); fica fora no alto contraste.
   Usa os cards do Material em branco, encostados à esquerda, para a praça aparecer à direita. Moradores em `calc-praca` (até 12), criados em
   Configurações > Moradores, com o escolhido na frente da câmera. Eles andam, sentam, acenam e conversam; "Este sou eu" pula a cada batida e todos
   comemoram a jornada completa. Ainda não feitos: amizades, almoço, bolo de aniversário, sono no limite do dia.

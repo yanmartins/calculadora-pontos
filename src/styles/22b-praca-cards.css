@@ -1,0 +1,103 @@
+  /* ===== PRAÇA 3D: cards no espírito dos menus de videogame de 2006. Cada card é um "canal": placa branca com linhas finas, moldura cinza
+     arredondada e um contorno azul-claro que acende sob o mouse. Botões em cápsula branca com aro azul. Só CSS, desenho próprio.
+     --azul: o aro que acende; --aro: moldura em repouso; --placa: fundo dos cards; --peca: fundo das peças menores ===== */
+  html[data-cena="praca"] { --azul: #34beed; --aro: #b3bfc6; --aro-2: #c9d3d8; --risco: rgba(90,120,138,.055); --luz: #fff; --alto: #fff; --baixo: #edf1f3; --peca-a: #fff; --peca-b: #e9eef1; }
+  html[data-cena="praca"]:not([data-accent="teal"]) { --azul: var(--accent); }
+  html[data-cena="praca"][data-theme="dark"] { --aro: #56677f; --aro-2: #485970; --risco: rgba(190,220,255,.03); --luz: rgba(255,255,255,.09); --alto: #2a384e; --baixo: #1b2738; --peca-a: #33435b; --peca-b: #253349; }
+  html:root[data-cena="praca"][data-theme="light"] { --text: #46525a; --text-2: #62717a; }
+
+  @media (min-width: 840px) {
+  html:root:root[data-cena="praca"]:not(.alto-contraste) {
+    --placa: repeating-linear-gradient(180deg, var(--risco) 0 1px, transparent 1px 4px), linear-gradient(180deg, var(--alto) 0, var(--alto) 45%, var(--baixo) 100%);
+    --peca: linear-gradient(180deg, var(--peca-a) 0, color-mix(in srgb, var(--peca-a) 65%, var(--peca-b)) 48%, var(--peca-b) 52%, color-mix(in srgb, var(--peca-a) 45%, var(--peca-b)) 100%);
+    --aceso: 0 0 0 3px var(--azul), 0 0 14px 3px color-mix(in srgb, var(--azul) 55%, transparent);
+    & :is(h2, h3, .card-title, .topo-titulo, .nav-lbl) { letter-spacing: 0; }
+
+    /* ---- a placa do card ---- */
+    & .card:not(.page-back-bar), &[data-pagina="hoje"] .header::before {
+      background: var(--placa); border: 3px solid var(--aro); border-radius: 34px;
+      box-shadow: inset 0 0 0 2px var(--luz), inset 0 -10px 18px -10px rgba(60,90,110,.16), 0 3px 0 color-mix(in srgb, var(--aro) 55%, transparent), 0 12px 24px rgba(30,60,85,.2);
+      transition: border-color .15s, box-shadow .2s;
+    }
+    & .card-grid .card:hover { border-color: var(--azul); box-shadow: inset 0 0 0 2px var(--luz), 0 0 0 3px color-mix(in srgb, var(--azul) 45%, transparent), 0 12px 26px rgba(30,60,85,.24); }
+    & .card:hover::before { content: none; }
+    /* título: linha fina embaixo, como uma aba de menu */
+    & .card.collapsible.open > .card-head { margin: 0 22px; padding: 13px 0 11px; border-bottom: 2px solid var(--aro-2); }
+    & .card.collapsible.open > .card-body { padding-top: 16px; }
+    & .card-head h2 { font-weight: 700; }
+    & .card-ico { color: var(--accent); }
+    & .card-ico::before { background: var(--peca); border-radius: 50%; clip-path: none; box-shadow: 0 0 0 2px var(--aro), inset 0 0 0 2px var(--luz); }
+    & .card:hover .card-ico::before { box-shadow: 0 0 0 2px var(--azul), inset 0 0 0 2px var(--luz); }
+    & .card-caret { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--accent); background: var(--peca); box-shadow: 0 0 0 2px var(--aro-2); }
+    & .card-head:hover .card-caret { box-shadow: 0 0 0 2px var(--azul); }
+
+    /* ---- peças: batidas, painel, números do período ---- */
+    & :is(.punch-row .punch-slot, .dash-hero .dash-tile, .cal-stat) {
+      background: var(--peca); border: 2px solid var(--aro-2); border-radius: 22px; outline: 0; box-shadow: inset 0 0 0 2px var(--luz), 0 2px 3px rgba(40,70,90,.12); transition: border-color .12s, box-shadow .15s, transform .25s var(--spring);
+    }
+    & :is(.punch-row .punch-slot, .dash-hero .dash-tile, .cal-stat):hover { border-color: var(--azul); box-shadow: inset 0 0 0 2px var(--luz), var(--aceso); transform: scale(1.025); z-index: 1; }
+    & .punch-row .punch-slot.manual { border-style: dashed; }
+    & .punch-row .punch-slot.next { border: 2px solid var(--azul); background: linear-gradient(180deg, color-mix(in srgb, var(--azul) 10%, var(--peca-a)), color-mix(in srgb, var(--azul) 30%, var(--peca-a))); animation: praca-pisca 2.2s ease-in-out infinite; }
+    & .cal-stat.cd-holiday { background: linear-gradient(180deg, color-mix(in srgb, var(--orange-soft) 45%, var(--peca-a)), var(--orange-soft)); border-color: color-mix(in srgb, var(--orange) 45%, var(--aro-2)); }
+    & .cal-stat.cd-ferias { background: linear-gradient(180deg, color-mix(in srgb, var(--blue-soft) 45%, var(--peca-a)), var(--blue-soft)); border-color: color-mix(in srgb, var(--blue) 35%, var(--aro-2)); }
+
+    /* ---- botões em cápsula ---- */
+    & :is(.btn-config, .btn-add, .btn-primary, .theme-btn, .mor-chip, .praca-ver) {
+      background: var(--peca); color: var(--text); border: 2px solid var(--azul); border-radius: 999px; font-weight: 700; opacity: 1; box-shadow: inset 0 0 0 2px var(--luz), 0 2px 4px rgba(40,70,90,.18); transition: box-shadow .15s, transform .25s var(--spring), background .15s;
+    }
+    & :is(.btn-config, .btn-add, .btn-primary, .theme-btn, .mor-chip, .praca-ver):is(:hover, :focus-visible):not(:disabled) { box-shadow: inset 0 0 0 2px var(--luz), var(--aceso); transform: scale(1.04); outline: 0; }
+    & :is(.btn-config, .btn-add, .btn-primary, .theme-btn, .mor-chip, .praca-ver):active:not(:disabled) { transform: scale(.97); border-radius: 999px; }
+    & :is(.btn-config, .btn-add, .btn-primary, .theme-btn, .mor-chip, .praca-ver)::after { content: none; }
+    & :is(.btn-primary, .theme-btn.active, .btn-config.active, .mor-chip.active) { background: linear-gradient(180deg, color-mix(in srgb, var(--azul) 30%, var(--peca-a)), color-mix(in srgb, var(--azul) 62%, var(--peca-a))); color: color-mix(in srgb, var(--accent) 45%, var(--text)); }
+    & .theme-switcher { background: none; gap: 8px; padding: 2px; }
+    & .theme-btn:not(.active) { border-color: var(--aro-2); }
+    & .punch-actions .btn-add { border-color: transparent; background: none; box-shadow: none; }
+    & .chip:not(:empty) { background: var(--peca); color: var(--text-2); box-shadow: 0 0 0 2px var(--aro-2); font-weight: 700; }
+
+    /* ---- campos, dias e listas ---- */
+    & :is(input[type="text"], input[type="time"], input[type="date"], input[type="password"], select):not(.punch-slot input, .dash-tile input) { background-color: var(--peca-a); border: 2px solid var(--aro-2); border-radius: 14px; }
+    & :is(input, select):not(.punch-slot input, .dash-tile input, [type="checkbox"], [type="range"]):focus { border-color: var(--azul); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 40%, transparent); }
+    & .tl-item.next { background: linear-gradient(180deg, color-mix(in srgb, var(--azul) 10%, var(--peca-a)), color-mix(in srgb, var(--azul) 30%, var(--peca-a))); box-shadow: 0 0 0 2px var(--azul), inset 0 0 0 2px var(--luz); }
+    & .tl-badge { background: var(--peca); color: var(--text-2); box-shadow: 0 0 0 2px var(--aro-2); font-weight: 700; }
+    & .tl-item.next .tl-badge { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 2px var(--luz); }
+    & .tl-item.passed .tl-badge { background: var(--green-soft); color: var(--on-green-c); box-shadow: none; }
+
+    /* dias do período: plaquinhas com brilho; a cor do estado continua no fundo */
+    & .cal-day:not(.blank, .t-wkd) { border-radius: 14px; background-image: linear-gradient(180deg, color-mix(in srgb, var(--luz) 75%, transparent) 0, transparent 48%); box-shadow: 0 0 0 2px var(--aro-2), inset 0 0 0 1px var(--luz); }
+    & .cal-day.t-rest { background-color: var(--peca-a); background-image: var(--peca); }
+    & .cal-day:is(:hover, .today):not(.blank, .t-wkd) { box-shadow: 0 0 0 3px var(--azul); outline: 0; }
+    & :is(.holiday-item, .abono-item, .ferias-slot) { background: var(--peca); border-radius: 16px; box-shadow: inset 0 0 0 2px var(--aro-2); }
+    & .dash-hero .dash-tile { padding-top: 38px; }
+    & .hdr-bubble.hdr-cd > * { box-shadow: 0 0 0 2px color-mix(in srgb, var(--orange) 45%, var(--aro-2)), inset 0 0 0 2px var(--luz); }
+
+    /* ---- topo: o relógio é um mostrador branco com aro ---- */
+    &[data-pagina="hoje"] .topo-forma { width: 172px; height: 172px; background: var(--peca); clip-path: none; border-radius: 50%; border: 4px solid var(--azul); box-shadow: inset 0 0 0 5px var(--luz), inset 0 -14px 24px -12px rgba(60,100,125,.28), 0 3px 8px rgba(40,70,90,.2); }
+    &[data-pagina="hoje"] :is(.clock, .clock-sec, .timer) { color: var(--text-2); }
+    /* nas outras abas, título e hora ficam numa placa, para ler por cima da praça */
+    &:not([data-pagina="hoje"]) :is(.topo-titulo, .clock) { text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 10px var(--surface), 0 0 18px var(--surface); }
+    &:not([data-pagina="hoje"]) .clock { color: var(--text); }
+    & .topo-curto { background: var(--peca); color: var(--text); box-shadow: 0 0 0 2px var(--azul); }
+
+    /* ---- menu lateral: faixa cinza-clara com a borda curva azul ---- */
+    & .bottom-nav { background: repeating-linear-gradient(180deg, var(--risco) 0 1px, transparent 1px 4px), linear-gradient(90deg, var(--baixo), var(--alto)); border-right: 4px solid var(--azul); border-radius: 0 46px 46px 0; box-shadow: 5px 0 18px rgba(30,60,85,.2); }
+    & .nav-item .nav-pill { width: 62px; height: 42px; border-radius: 16px; background: var(--peca); box-shadow: 0 0 0 2px var(--aro-2), inset 0 0 0 2px var(--luz); overflow: visible; }
+    & .nav-item .nav-pill::after { content: none; }
+    & .nav-item:hover .nav-pill { box-shadow: var(--aceso); }
+    & .nav-item.active .nav-pill { background: linear-gradient(180deg, color-mix(in srgb, var(--azul) 15%, var(--peca-a)), color-mix(in srgb, var(--azul) 45%, var(--peca-a))); box-shadow: 0 0 0 3px var(--azul), inset 0 0 0 2px var(--luz); color: var(--accent); }
+    & .nav-item.active { color: var(--accent); }
+    & .bottom-nav .acct-punch.acct-punch { color: var(--accent); border-radius: 50%; background: var(--peca); box-shadow: 0 0 0 3px var(--azul), inset 0 0 0 3px var(--luz), 0 3px 7px rgba(40,70,90,.25); }
+    & .bottom-nav .acct-punch::before { content: none; }
+    & .bottom-nav .acct-punch.acct-punch:hover { box-shadow: 0 0 0 4px var(--azul), 0 0 16px 4px color-mix(in srgb, var(--azul) 55%, transparent); }
+
+    /* ---- painéis, por cima de tudo ---- */
+    & .card.tv-painel { border-color: var(--azul); }
+    & .tv-item { border-radius: 20px; border: 2px solid transparent; }
+    & .tv-item:is(:hover, :focus-visible) { background: var(--peca); border-color: var(--azul); outline: 0; }
+    & .mor-chip:not(.active) { border-color: var(--aro-2); }
+    & .mor-passo { background: var(--peca); box-shadow: 0 0 0 2px var(--aro-2); }
+  }
+  }
+  /* o canal escolhido "respira": só enquanto falta registrar a próxima batida */
+  @keyframes praca-pisca { 0%, 100% { box-shadow: inset 0 0 0 2px var(--luz), 0 0 0 0 color-mix(in srgb, var(--azul) 60%, transparent); } 50% { box-shadow: inset 0 0 0 2px var(--luz), 0 0 0 4px color-mix(in srgb, var(--azul) 45%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { html:root:root[data-cena="praca"] .punch-row .punch-slot.next { animation: none; } }
+  html:root:root.mov-reduzido[data-cena="praca"] .punch-row .punch-slot.next { animation: none; }
