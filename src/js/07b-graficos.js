@@ -22,48 +22,50 @@
   }
 
   // ---- gauge semicircular divergente: v em [-lim, +lim], zero no topo ----
-  // ---- linha/área ao longo de dias (pts: [{v, t (tooltip), cls (marcador), lbl (rótulo do marcador)}]) ----
-  // o.ref = linha de referência (ex.: 0 / saldo-alvo); o.refLbl; o.fmt para os rótulos do eixo
-  function chLine(pts, o) {
-    o = o || {};
-    if (pts.length < 2) return '';
-    var vs = pts.map(function (p) { return p.v; }), ref = o.ref || 0, ref2 = o.ref2;
-    var lo = Math.min(ref, Math.min.apply(null, vs)), hi = Math.max(ref, Math.max.apply(null, vs));
-    if (ref2 != null) { lo = Math.min(lo, ref2); hi = Math.max(hi, ref2); }   // 2ª linha (ex.: limite da PLR) sempre à vista
-    if (hi - lo < 1) { hi += 30; lo -= 30; }
-    var pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
-    var n = pts.length;
-    function X(i) { return (i + 0.5) / n * 100; }
-    function Y(v) { return (1 - (v - lo) / (hi - lo)) * 100; }
-    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + chN(X(i)) + ' ' + chN(Y(p.v)); }).join(' ');
-    var yr = chN(Y(ref));
-    var area = d + ' L' + chN(X(n - 1)) + ' ' + yr + ' L' + chN(X(0)) + ' ' + yr + ' Z';
-    var fmt = o.fmt || function (v) { return v; };
-    var html = '<div class="ch-line" role="img" aria-label="' + chA(o.label || '') + '">' +
-      '<div class="ch-line-plot">' +
-        '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
-          '<defs><clipPath id="' + o.id + 'Up"><rect x="0" y="0" width="100" height="' + yr + '"/></clipPath>' +
-          '<clipPath id="' + o.id + 'Dn"><rect x="0" y="' + yr + '" width="100" height="' + chN(100 - yr) + '"/></clipPath></defs>' +
-          '<path class="ch-area pos" d="' + area + '" clip-path="url(#' + o.id + 'Up)"/>' +
-          '<path class="ch-area neg" d="' + area + '" clip-path="url(#' + o.id + 'Dn)"/>' +
-          '<path class="ch-stroke" d="' + d + '" vector-effect="non-scaling-stroke"/>' +
-        '</svg>' +
-        '<div class="ch-ref" style="top:' + yr + '%"><span>' + chA(o.refLbl || fmt(ref)) + '</span></div>' +
-        (ref2 != null ? '<div class="ch-ref ch-ref2" style="top:' + chN(Y(ref2)) + '%"><span>' + chA(o.ref2Lbl || fmt(ref2)) + '</span></div>' : '') +
-        '<span class="ch-ax ch-ax-hi">' + chA(fmt(Math.round(hi))) + '</span>' +
-        '<span class="ch-ax ch-ax-lo">' + chA(fmt(Math.round(lo))) + '</span>';
-    pts.forEach(function (p, i) {
-      if (p.cls) html += '<span class="ch-mark ' + p.cls + '" style="left:' + chN(X(i)) + '%;top:' + chN(Y(p.v)) + '%;--i:' + i + '">' +
-        (p.lbl ? '<em>' + p.lbl + '</em>' : '') + '</span>';
+  // ---- escada: em cada coluna, o corpo é a distância que ainda resta até o alvo e a ponta colorida é o que o dia mudou ----
+  // dias: [{k (data), de, ate, dia, num, sai, t (tooltip), off (folga), hoje, zera, sep (começa outro período)}]
+  // o: {ini, iniT, alvo, alvoLbl, plr (ou null), plrLbl, falta (minutos que faltam para o alvo, ou 0), usa (gastar saldo não é ruim)}
+  function chSeta(v) { return '<svg class="ch-seta" viewBox="0 0 12 14" aria-hidden="true"><path d="' + (v > 0 ? 'M6 13V2M1.5 6.5 6 2l4.5 4.5' : 'M6 1v11M1.5 7.5 6 12l4.5-4.5') + '"/></svg>'; }
+  function chEscada(dias, o) {
+    var fim = dias.length ? dias[dias.length - 1].ate : o.ini, vs = [o.ini, o.alvo], denso = dias.filter(function (d) { return !d.off; }).length > 24;
+    dias.forEach(function (d) { vs.push(d.ate); });
+    if (o.plr != null) vs.push(o.plr);
+    var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), folga = Math.max(hi - lo, 60) * .17;
+    lo -= folga; hi += folga;
+    function Y(v) { return chN((hi - v) / (hi - lo) * 100); }
+    function barra(cls, a, b, k, i, lbl) {   // de a até b; o rótulo fica do lado para onde a barra vai
+      var topo = Y(Math.max(a, b)), alt = chN(Math.abs(a - b) / (hi - lo) * 100), sobe = b >= a, d = (o.alvo - b) / (hi - lo), pe = sobe && k !== 'resta' && d > -.001 && d < .1;   // pe: colado na linha do alvo, o rótulo desce
+      return '<i class="pjs-barra ' + cls + (sobe ? ' sobe' : ' desce') + (pe ? ' pe' : '') + (/^<svg/.test(lbl) && alt > 17 ? ' alta' : '') + '" data-k="' + k + '" style="top:' + topo + '%;height:' + alt + '%;--i:' + i + '">' +
+        (lbl ? '<em>' + lbl + '</em>' : '') + '</i>';
+    }
+    function corpo(v) { return '<s style="top:' + Y(Math.max(o.alvo, v)) + '%;height:' + chN(Math.abs(o.alvo - v) / (hi - lo) * 100) + '%"></s>'; }
+    function sinal(v) { return chSeta(v) + fmtDur(Math.abs(v)); }   // em barra alta (classe "alta") seta e valor vão para dentro dela
+    var h = '<div class="pjs' + (denso ? ' denso' : '') + '" role="img" aria-label="' + chA(o.label) + '" style="--n:' + (dias.length + 1 + (o.falta ? 1 : 0)) + '"><div class="pjs-cols">';
+    h += '<div class="pjs-col ini" data-cht="' + chA(o.iniT) + '"><div class="pjs-area">' + barra('saldo', o.alvo, o.ini, 'ini', 0, fmtSaldo(o.ini)) +
+      '<u class="sai" style="top:' + Y(o.ini) + '%"></u></div><div class="pjs-x">' + (denso ? '' : '<b>agora</b>') + '</div></div>';
+    dias.forEach(function (d, i) {
+      var dif = d.ate - d.de, cls = dif > 0 ? 'bom' : dif < 0 ? (o.usa && d.ate >= o.alvo - 1 ? 'usa' : 'ruim') : 'igual', mostra = !denso || i % 5 === 0 || d.zera || d.hoje;
+      h += '<div class="pjs-col' + (d.off ? ' off' : '') + (d.hoje ? ' hoje' : '') + (d.zera ? ' zera' : '') + (d.sep ? ' sep' : '') + '" data-cht="' + chA(d.t) + '"><div class="pjs-area">' +
+        '<u class="' + (d.off ? 'reto' : 'entra') + '" style="top:' + Y(d.de) + '%"></u>' +
+        (d.off ? '' : corpo(d.ate) + barra(cls, d.de, d.ate, d.k, i + 1, denso || !dif ? '' : sinal(dif)) + '<u class="sai" style="top:' + Y(d.ate) + '%"></u>') +
+        '</div><div class="pjs-x">' + (d.off || !mostra ? '' : '<b>' + (d.hoje ? 'hoje' : d.dia + ' ' + d.num) + '</b>' + (denso ? '' : '<span>' + d.sai + '</span>')) + '</div></div>';
     });
-    // colunas de hover: guia vertical + ponto + tooltip (área de toque = coluna inteira)
-    html += '<div class="ch-cols">';
-    pts.forEach(function (p, i) {
-      html += '<span class="ch-col" data-cht="' + chA(p.t) + '"><i class="ch-guide"></i><b class="ch-pt" style="top:' + chN(Y(p.v)) + '%"></b></span>';
+    if (o.falta) h += '<div class="pjs-col resta" data-cht="' + chA('Ainda faltam <b>' + fmtDur(o.falta) + '</b>') + '"><div class="pjs-area"><u class="entra" style="top:' + Y(fim) + '%"></u>' +
+      barra('resta', fim, o.alvo, 'resta', dias.length + 1, fmtDur(o.falta)) + '</div><div class="pjs-x"><b>falta</b></div></div>';
+    h += '</div><div class="pjs-refs"><div class="pjs-ref' + (o.ini > o.alvo ? ' baixo' : '') + '" style="top:' + Y(o.alvo) + '%"><span>' + o.alvoLbl + '</span></div>' +
+      (o.plr != null ? '<div class="pjs-ref plr" style="top:' + Y(o.plr) + '%"><span>' + o.plrLbl + '</span></div>' : '') + '</div>';
+    return h + '</div>';
+  }
+  // mudou o plano: cada degrau vai com mola de onde estava para o lugar novo
+  function chEscadaPos(el) {
+    var m = {}; [].forEach.call(el.querySelectorAll('.pjs-barra'), function (b) { m[b.getAttribute('data-k')] = [b.style.top, b.style.height]; }); return m;
+  }
+  function chEscadaMove(el, antes) {
+    if (movimentoReduzido() || !el.animate) return;
+    [].forEach.call(el.querySelectorAll('.pjs-barra'), function (b) {
+      var a = antes[b.getAttribute('data-k')]; if (!a || (a[0] === b.style.top && a[1] === b.style.height)) return;
+      b.animate([{ top: a[0], height: a[1] }, { top: b.style.top, height: b.style.height }], { duration: 700, easing: MOLA });
     });
-    html += '</div></div>';
-    if (o.xs) html += '<div class="ch-xs">' + o.xs.map(function (x) { return '<span style="left:' + chN(X(x.i)) + '%">' + x.l + '</span>'; }).join('') + '</div>';
-    return html + '</div>';
   }
 
   // ---- barras verticais (items: [{v, cls, t, l (rótulo do eixo)}]), o.ref = linha de referência ----

@@ -23,8 +23,8 @@
     text-shadow: 1px 0 0 var(--hc-halo), -1px 0 0 var(--hc-halo), 0 1px 0 var(--hc-halo), 0 -1px 0 var(--hc-halo),
       1px 1px 0 var(--hc-halo), -1px -1px 0 var(--hc-halo), 1px -1px 0 var(--hc-halo), -1px 1px 0 var(--hc-halo) !important; }
   /* texto claro sobre fundo forte (botões principais, gel azul do Aero): o halo inverte */
-  html.alto-contraste :is(.btn-primary, .btn-add, .punch-act-primary, .tl-item.next .tl-badge, .acct-btn.acct-punch, .proj-falta-btn.active, .btn-remove) { --hc-halo: var(--hc-inv); }
-  html.alto-contraste[data-theme="aero"] :is(.btn-config.active, .brand, .tl-item.next .tl-badge, .proj-falta-btn.active, .btn-remove, .acct-btn.acct-punch, .btn-primary, .btn-add, .punch-act-primary) { --hc-halo: #000; }
+  html.alto-contraste :is(.btn-primary, .btn-add, .punch-act-primary, .tl-item.next .tl-badge, .acct-btn.acct-punch, .btn-remove) { --hc-halo: var(--hc-inv); }
+  html.alto-contraste[data-theme="aero"] :is(.btn-config.active, .brand, .tl-item.next .tl-badge, .btn-remove, .acct-btn.acct-punch, .btn-primary, .btn-add, .punch-act-primary) { --hc-halo: #000; }
   html.alto-contraste[data-theme="dark"] :is(.btn-primary, .btn-add, .punch-act-primary, .tl-item.next .tl-badge, .acct-btn.acct-punch) { --hc-halo: #fff; }
   /* textos em degradê (relógio e ícones do Aero, valores do banco): o contorno vem por filtro */
   html.alto-contraste[class][class] :is(.clock .od, [data-theme="aero"] .ms) { text-shadow: none !important; }
@@ -58,3 +58,5 @@
   html.alto-contraste[class][class][class][data-theme="aero"][data-modo="escuro"] .ms {
     filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000) !important; }
   html.alto-contraste[class][class][class][data-theme="aero"][data-modo="escuro"] :is(.hdr-bubble, .bottom-nav) { background: oklch(0.2 calc(0.04 * var(--aeroc-c)) var(--aeroc-h)) !important; }
+  /* dias coloridos do calendário têm número preto em qualquer modo: contorno branco */
+  html.alto-contraste .cal-day:is(.t-work, .t-hol, .t-fer, .t-atest, .t-abono) { --hc-halo: #fff; }

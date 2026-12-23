@@ -1,10 +1,10 @@
   /* ============================================================
-     AERO 3D — o mesmo layout de computador do Material (19-material.css), em vidro e gel.
+     TEMAS AERO (clássico, Resort e Aero 3D) — o mesmo layout de computador do Material (19-material.css), em vidro e gel.
      O cenário é a estrela: a hora de sair flutua no céu, sem card atrás; o relógio fica numa bolha de vidro, as abas
-     numa doca de vidro à esquerda e a linha do dia em gel. (:root repetido para ganhar das regras do 17c.)
+     numa doca de vidro à esquerda. (:root repetido para ganhar das regras do 17c.)
      ============================================================ */
   @media (min-width: 840px) {
-  html:root:root:root:root[data-cena="aero3d"][data-aero="classico"] {
+  html:root:root:root:root[data-theme="aero"][data-aero="classico"] {
     --gel: radial-gradient(60% 55% at 50% 108%, rgba(170,240,255,.8), rgba(170,240,255,0)),
       linear-gradient(180deg, oklch(0.8 calc(0.1 * var(--aeroc-c)) calc(var(--aeroc-h) - 10)) 0%, oklch(0.62 calc(0.15 * var(--aeroc-c)) var(--aeroc-h)) 48%, oklch(0.52 calc(0.15 * var(--aeroc-c)) calc(var(--aeroc-h) + 6)) 50%, oklch(0.6 calc(0.15 * var(--aeroc-c)) var(--aeroc-h)) 100%);
     --gel-aro: oklch(0.45 calc(0.13 * var(--aeroc-c)) calc(var(--aeroc-h) + 6));
@@ -15,6 +15,14 @@
     & .app { padding: 14px 32px 32px; }
     & .bottom-nav { left: 12px; right: auto; top: 50%; bottom: auto; width: 92px; max-width: none; transform: translateY(-50%); flex-direction: column; justify-content: center; gap: 16px; padding: 18px 0; border-radius: 30px; border: 1px solid rgba(255,255,255,.85); }
     &[data-modo="escuro"] .bottom-nav { border-color: rgba(190,230,255,.38); }
+
+    /* no Aero clássico e no Resort a barra é o mesmo vidro dos cards, com o reflexo só no alto */
+    &:not([data-cena="aero3d"], .alto-contraste) .bottom-nav {
+      background: linear-gradient(180deg, rgba(255,255,255,.6) 0, rgba(255,255,255,.2) 44px, rgba(255,255,255,0) 45px), oklch(0.95 calc(0.035 * var(--aeroc-c)) calc(var(--aeroc-h) - 7) / .52);
+      box-shadow: 0 8px 20px oklch(0.3 0.1 250 / .2), inset 0 1px 0 #fff, inset 0 -8px 14px oklch(0.3 0.1 250 / .07); }
+    &:not([data-cena="aero3d"], .alto-contraste)[data-modo="escuro"] .bottom-nav {
+      background: linear-gradient(180deg, rgba(255,255,255,.18) 0, rgba(255,255,255,.05) 44px, rgba(255,255,255,0) 45px), oklch(0.2 calc(0.045 * var(--aeroc-c)) var(--aeroc-h) / .68);
+      box-shadow: 0 8px 20px rgba(0,8,24,.4), inset 0 1px 0 rgba(255,255,255,.3); }
 
     /* ---- topo ---- */
     & .brand { display: none; }
@@ -49,19 +57,13 @@
       & .timer { grid-row: 2 / 5; grid-column: 2; z-index: 1; justify-self: center; align-self: center; margin-top: 46px; width: 150px; min-height: 0; text-align: center; font-size: .75rem; font-weight: 700; line-height: 1.3; }
     }
 
-    /* ---- Registro: batidas em gel numa fileira; embaixo, uma linha fina com trabalho e intervalo ---- */
+    /* ---- Registro: batidas em gel numa fileira ---- */
     & #todayLabel { display: none; }
     & #secRegistro .card-body { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 24px; }
     & .punch-row { order: 1; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 10px; margin: 0; }
     & .punch-add { order: 2; grid-column: 1 / -1; }
-    & .dia-linha { order: 3; display: block; padding: 0 4px; }
-    & .punch-actions { order: 4; margin-top: 8px; }
-    & .dl-barra { position: relative; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 8px; background: oklch(0.45 0.07 240 / .22); box-shadow: inset 0 1px 2px oklch(0.3 0.1 250 / .3), 0 1px 0 rgba(255,255,255,.6); }
-    & .dl-seg { position: absolute; top: 0; bottom: 0; min-width: 3px; transition: left .6s var(--ease), width .6s var(--ease); }
-    & .dl-seg.trab { background: var(--gel); }
-    & .dl-seg.pausa { background: linear-gradient(180deg, #ffe2a6 0%, #ffb43c 48%, #f39200 50%, #ffb84a 100%); }
+    & .punch-actions { order: 3; grid-column: 2; margin: 6px -10px -4px 0; }
     & .punch-row .punch-slot:hover { transform: none; filter: brightness(1.05); }
-    & .punch-slot .ms { width: 26px; height: 26px; font-size: 26px; }
     & .punch-slot input { font-size: 1.4rem; }
     & .punch-lbl { font-size: .78rem; letter-spacing: 0; text-transform: none; }
 
@@ -78,9 +80,8 @@
     & .dash-tile-lbl { font-size: .875rem; letter-spacing: 0; text-transform: none; }
     & .dash-tile-ico.ms { width: 22px; height: 22px; font-size: 22px; }
 
-    /* ---- alto contraste: texto branco do topo com contorno preto; campos sem ícone, que encostava no horário ---- */
-    &.alto-contraste[class] :is(.topo-titulo, .topo-lbl, .topo-sub, .topo-curto, .timer, .pw-btn) { --hc-halo: #000; }
-    &.alto-contraste .punch-slot .ms { display: none; }
+    /* ---- alto contraste: texto branco do topo com contorno preto ---- */
+    &.alto-contraste[class] :is(.topo-titulo, .topo-lbl, .topo-sub, .topo-curto, .timer) { --hc-halo: #000; }
 
     /* ---- leitura, ações raras e aviso ---- */
     & .cal-stat-val { font-size: 2rem; }
@@ -90,12 +91,5 @@
       background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.5) 49%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.5) 100%); box-shadow: 0 0 0 1px oklch(0.45 0.1 245 / .3), 0 2px 6px oklch(0.3 0.1 250 / .2); }
     &:not(.alto-contraste)[data-modo="escuro"] .card .btn-add { color: #fff; text-shadow: 0 1px 2px rgba(0,8,24,.8); border-color: rgba(190,230,255,.45);
       background: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.1) 49%, rgba(255,255,255,.03) 50%, rgba(255,255,255,.1) 100%); }
-    & .proj-warn { display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.62); color: var(--tinta); }
-    &[data-modo="escuro"] .proj-warn { background: oklch(0.33 0.06 238 / .6); border-color: rgba(190,230,255,.3); color: #fff; }
-    & .proj-warn::before { content: 'info'; font: normal 22px/1 'Material Symbols Rounded'; color: #e07b00; }
-    & .pw-dica { display: none; }
-    & .pw-btn { display: inline-flex; align-items: center; flex: none; min-height: 38px; margin-left: auto; padding: 0 18px; border-radius: 999px; border: 1px solid var(--gel-aro); background: var(--gel); color: #fff; font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer;
-      text-shadow: 0 1px 2px oklch(0.3 0.12 252 / .95); box-shadow: 0 3px 8px oklch(0.3 0.1 250 / .3), inset 0 1px 0 rgba(255,255,255,.95); }
-    & .pw-btn:hover { filter: brightness(1.08); }
   }
   }

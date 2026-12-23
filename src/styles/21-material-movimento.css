@@ -1,0 +1,92 @@
+  /* ============================================================
+     MOVIMENTO DO MATERIAL 3 EXPRESSIVE (só no tema Material, layout de computador)
+     Um papel para cada animação:
+     - formas: são a identidade do tema. Todas têm 120 pontos, então uma se transforma na outra (clip-path) com mola;
+     - relógio grande: a forma anda um dentinho por segundo, vira sol quando dá para sair e para quando você sai;
+     - botões: a pílula vira um retângulo macio ao passar o mouse e aperta ao clicar;
+     - painel: nasce do botão que o abriu.
+     Só o que responde ao mouse ou ao dia se mexe; nada fica em loop com a tela parada. Movimento reduzido: 11-escala-tipografica.
+     ============================================================ */
+  @keyframes m3-gira { to { transform: rotate(360deg); } }
+  @keyframes m3-pilula { from { clip-path: inset(0 38% round 99px); } to { clip-path: inset(0 0 round 99px); } }
+  @keyframes m3-nasce { from { transform: scale(.55); } }
+  @keyframes m3-item { from { opacity: 0; transform: translateX(-22px); } }
+  @media (min-width: 840px) {
+  html:not([data-theme="aero"]) {
+    /* ---- bater ponto: ao passar o mouse a forma dá um arranque, vira sol e segue girando; o relógio fica em pé.
+       O giro pausa onde estiver, então sair do botão não dá tranco. ---- */
+    & .bottom-nav .acct-punch::before { animation: m3-gira 7s linear infinite paused; transition: rotate .8s var(--mola), scale .5s var(--mola), clip-path .5s var(--mola); }
+    & .bottom-nav .acct-punch:is(:hover, :focus-visible)::before { animation-play-state: running; rotate: 60deg; scale: 1.14; clip-path: var(--p-sol); }
+    & .bottom-nav .acct-punch:active::before { scale: .86; clip-path: var(--p-trevo); }
+    & .bottom-nav .acct-punch:active { transform: none; }
+    & .bottom-nav .acct-punch .ms { transition: scale .5s var(--mola); }
+    & .bottom-nav .acct-punch:hover .ms { scale: 1.12; }
+
+    /* ---- menu: o fundo da aba abre do centro; cada ação tem o próprio gesto ---- */
+    & .nav-item.active .nav-pill { animation: m3-pilula .55s var(--mola); }
+    & .nav-item .nav-pill .ms { transition: scale .45s var(--mola), font-variation-settings .3s var(--ease); }
+    & .nav-item:hover .nav-pill .ms { scale: 1.16; font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    & .bottom-nav .header-actions .acct-btn { border-radius: 21px; transition: background .2s, color .2s, border-radius .4s var(--mola), scale .4s var(--mola); }
+    & .bottom-nav .header-actions .acct-btn:hover { border-radius: 14px; }
+    & .bottom-nav .header-actions .acct-btn:active { transform: none; scale: .88; }
+    & .header-actions .acct-btn .ms { transition: rotate .7s var(--mola), translate .45s var(--mola), font-variation-settings .3s var(--ease); }
+    & #btnIcarusSync:hover .ms { rotate: 180deg; }
+    & #cfgBtn:hover .ms { rotate: 60deg; }
+    & #cfgBtn[aria-expanded="true"] .ms { rotate: 180deg; font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    & #acctBtn:hover .ms { translate: 3px 0; }
+    & #acctBtn.logged:hover .ms { translate: 0 -2px; }
+
+    /* ---- relógio grande ---- */
+    & .topo-forma { rotate: calc(var(--tique, 0) * 6deg); transition: rotate .6s var(--mola), clip-path .8s var(--mola), scale .6s var(--mola); }
+    & .topo:is(.livre, .fim) .topo-forma { clip-path: var(--p-sol); }
+    & .topo-val .od-t { animation: od-roll .7s var(--mola); }
+
+    /* ---- cards: o ícone muda de forma; na troca de aba os cards chegam com mola ---- */
+    & .card-ico::before { transition: rotate .8s var(--mola), scale .5s var(--mola), clip-path .6s var(--mola); }
+    & .card:hover .card-ico::before { rotate: 90deg; scale: 1.1; clip-path: var(--forma-2, var(--p-flor)); }
+    & .card-ico .ms { transition: scale .5s var(--mola); }
+    & .card:hover .card-ico .ms { scale: 1.1; }
+    & :is(#secCardFeriados, #secCardAtestados) .card-ico { --forma-2: var(--p-cookie); }
+    & .card[data-page].page-active { animation-duration: .65s; animation-timing-function: var(--mola); }
+
+    /* ---- campos e blocos: os cantos mudam de lugar ---- */
+    & .punch-row .punch-slot { transition: background .2s, border-radius .5s var(--mola), scale .4s var(--mola); }
+    & .punch-row .punch-slot:hover { border-radius: 36px; }
+    & .punch-row .punch-slot:active { scale: .95; border-radius: 14px; }
+    & .dash-hero .dash-tile { transition: background .2s, border-radius .6s var(--mola); }
+    & .dash-hero .dash-tile:hover { border-radius: 64px 28px 28px 28px; }
+    & .dash-hero .t-lunch:hover { border-radius: 28px 28px 64px 28px; }
+    & .dash-tile-ico.ms { transition: rotate .7s var(--mola), scale .5s var(--mola); }
+    & .dash-tile:hover .dash-tile-ico.ms { rotate: -12deg; scale: 1.2; }
+
+    /* ---- botões (canto em repouso em px: a partir de 9999px a mudança de forma não aparece) ---- */
+    & :is(.btn-primary, .btn-add, .btn-config, .theme-btn) { border-radius: 24px; }
+    & :is(.btn-primary, .btn-add, .btn-config, .theme-btn) { transition: background .2s, color .2s, opacity .15s, border-radius .4s var(--mola), scale .4s var(--mola); }
+    & :is(.btn-primary, .btn-add, .btn-config, .theme-btn):not(:disabled):hover { transform: none; border-radius: 14px; }
+    & :is(.btn-primary, .btn-add, .btn-config, .theme-btn):not(:disabled):active { transform: none; border-radius: 8px; scale: .94; }
+    & .btn-add .ms { transition: rotate .6s var(--mola); }
+    & .btn-add:hover .ms { rotate: 90deg; }
+    /* grupo de botões: o que está sendo apertado cresce e empurra os vizinhos */
+    & #configPainel .theme-switcher { transition: grid-template-columns .4s var(--mola); }
+    & #configPainel .theme-switcher:not(:has([data-estilo-val])) {
+      &:has(> :nth-child(1):active) { grid-template-columns: 1.35fr .825fr .825fr; }
+      &:has(> :nth-child(2):active) { grid-template-columns: .825fr 1.35fr .825fr; }
+      &:has(> :nth-child(3):active) { grid-template-columns: .825fr .825fr 1.35fr; }
+    }
+
+    /* ---- painel: nasce do canto do botão e os itens chegam em sequência ---- */
+    & .card.tv-painel { transform-origin: 0 92%; animation: m3-nasce .5s var(--mola), scrim-in .15s linear; }
+    & .tv-item { transition: background .2s, border-radius .4s var(--mola), scale .4s var(--mola); animation: m3-item .5s var(--mola) backwards; animation-delay: calc(var(--n, 0) * 35ms); }
+    & .tv-item:hover { border-radius: 28px; }
+    & .tv-item:active { scale: .97; }
+    & .tv-item > .ms:not(.tv-seta) { transition: scale .5s var(--mola), rotate .6s var(--mola); }
+    & .tv-item:hover > .ms:not(.tv-seta) { scale: 1.2; rotate: -10deg; }
+    & .tv-seta { transition: translate .45s var(--mola); }
+    & .tv-item:hover .tv-seta { translate: 5px 0; }
+    & .tv-item:nth-of-type(2) { --n: 1; } & .tv-item:nth-of-type(3) { --n: 2; } & .tv-item:nth-of-type(4) { --n: 3; } & .tv-item:nth-of-type(5) { --n: 4; } & .tv-item:nth-of-type(6) { --n: 5; }
+    & .tv-fechar { transition: rotate .6s var(--mola), background .2s; }
+    & .tv-fechar:hover { rotate: 90deg; }
+    & .tv-voltar .ms { transition: translate .45s var(--mola); }
+    & .tv-voltar:hover .ms { translate: -3px 0; }
+  }
+  }

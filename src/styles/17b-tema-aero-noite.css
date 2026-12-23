@@ -197,9 +197,6 @@
   html:root[data-theme="aero"][data-modo="escuro"] .chip:not(:empty) { color: var(--text) !important;
     background: linear-gradient(180deg, rgba(255,255,255,.2) 0%, rgba(255,255,255,.07) 50%, rgba(0,0,0,.08) 51%, rgba(255,255,255,.05) 100%), oklch(0.3 calc(0.06 * var(--aeroc-c)) var(--aeroc-h) / .6) !important;
     border-color: rgba(255,255,255,.22) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 3px rgba(0,0,0,.35) !important; text-shadow: 0 1px 1px rgba(0,0,0,.5); }
-  html:root[data-theme="aero"][data-modo="escuro"] .proj-falta-btn:not(.active) { color: var(--text-2); border-color: rgba(255,255,255,.2); text-shadow: none;
-    background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.06) 50%, rgba(0,0,0,.08) 51%, rgba(255,255,255,.04) 100%), oklch(0.3 calc(0.05 * var(--aeroc-c)) var(--aeroc-h) / .5);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(0,0,0,.35); }
   html:root[data-theme="aero"][data-modo="escuro"] :is(.btn-text, .punch-act, .conta-back):hover { border-color: oklch(0.6 calc(0.1 * var(--aeroc-c)) var(--aeroc-h) / .6);
     background: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.07) 50%, oklch(0.5 calc(0.1 * var(--aeroc-c)) var(--aeroc-h) / .25) 51%, rgba(255,255,255,.08) 100%);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
@@ -221,7 +218,7 @@
 
   /* ===== gráficos ===== */
   html:root[data-theme="aero"][data-modo="escuro"] .ch-bar.fut { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18); }
-  html:root[data-theme="aero"][data-modo="escuro"] :is(.ch-dumb-a, .ch-dumb-b, .ch-mark, .ch-pt) { box-shadow: 0 0 0 2px var(--surface), 0 1px 3px rgba(0,0,0,.5); }
+  html:root[data-theme="aero"][data-modo="escuro"] :is(.ch-dumb-a, .ch-dumb-b) { box-shadow: 0 0 0 2px var(--surface), 0 1px 3px rgba(0,0,0,.5); }
   html:root[data-theme="aero"][data-modo="escuro"] .cal-day.t-rest { --c: linear-gradient(180deg, oklch(0.34 calc(0.04 * var(--aeroc-c)) var(--aeroc-h)), oklch(0.27 calc(0.04 * var(--aeroc-c)) var(--aeroc-h))); }
   html:root[data-theme="aero"][data-modo="escuro"] .cal-day:not(.blank):not(.t-wkd) { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.25), 0 1px 2px rgba(0,0,0,.35); }
   html:root[data-theme="aero"][data-modo="escuro"] .cal-day.today { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent), 0 0 12px oklch(0.7 calc(0.14 * var(--aeroc-c)) var(--aeroc-h) / .5); }

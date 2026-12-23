@@ -246,8 +246,8 @@
     outer=outer.filter(function(e,k){ return st.entrada!=null&&end>=(k?outer[k-1]:okr).exit; });
     // geometria: anel principal r0/traço 8; anéis de meta com traço 3,5 e 2 de folga, de dentro para fora.
     // viewBox fixo; tudo é escalado por k para caber — assim raio e espessura também animam quando entra um anel.
-    // Aero 3D: o miolo é uma esfera de vidro com água na altura do que já foi trabalhado; o anel afina para dar lugar a ela
-    var esf=document.documentElement.getAttribute('data-cena')==='aero3d';
+    // temas Aero: o miolo é uma esfera de vidro com água na altura do que já foi trabalhado; o anel afina para dar lugar a ela
+    var esf=ehAero();
     var r0=esf?31.5:29, sw0=esf?4.5:8, sw=3.5, gap=2, rr=[];
     outer.forEach(function(e,i){ rr.push(r0+sw0/2+gap+sw/2+i*(sw+gap)); });
     var R=(rr.length?rr[rr.length-1]+sw/2:r0+sw0/2)+1, k=49/R;

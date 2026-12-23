@@ -9,7 +9,7 @@
   }
   function icarusGet(path) {
     return fetch(ICARUS_BASE + path, { headers: { 'Authorization': 'Bearer ' + icarusAuth.token } }).then(function (r) {
-      if (r.status === 401 || r.status === 403) throw new Error('sessão expirada — conecte novamente na aba Mais');
+      if (r.status === 401 || r.status === 403) throw new Error('sessão expirada — conecte novamente em Conta Ícarus');
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     });
@@ -20,7 +20,7 @@
   window.abonoSync = function (manual) {
     if (abonoSyncing) return;
     if (!icarusAuth || !icarusAuth.token || !icarusAuth.idColaborador) {
-      if (manual) { abonoStatus('Conecte sua conta Ícarus na aba Mais', 'err'); loginOpen(); }
+      if (manual) { abonoStatus('Conecte sua conta Ícarus', 'err'); loginOpen(); }
       return;
     }
     var ini = toStr(period.inicio), fim = toStr(period.fim), dias = [];

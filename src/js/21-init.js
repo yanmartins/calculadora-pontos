@@ -6,10 +6,6 @@
     });
   });
 
-  // fechar popup de login: clique fora ou ESC
-  $('loginScrim').addEventListener('click', function (e) { if (e.target === this) loginClose(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('loginScrim').hidden) loginClose(); });
-
   // redesenha tudo que não roda no timer de 1s (listas com contagem, projeção, espelho)
   function refreshViews() {
     renderAll(); renderAniver(); espelhoRenderNav(); renderEspelho(); updateTodayLabel();

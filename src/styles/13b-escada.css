@@ -1,0 +1,57 @@
+  /* ===== ESCADA DA PROJEÇÃO (chEscada em 07b-graficos.js) ===== */
+  .pj-topo { display: grid; grid-template-columns: minmax(280px, 34%) minmax(0, 1fr); align-items: center; gap: 12px 36px; margin: 10px 0 22px; }
+  .pj-topo.largo { grid-template-columns: minmax(0, 1fr); }
+  .pj-resp { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .pj-tit { margin: 0; font-size: clamp(1.6rem, 2.4vw, 2.3rem); font-weight: 800; line-height: 1.12; letter-spacing: -.01em; color: var(--text); text-wrap: balance; }
+  .pj-sub { margin: 0; font-size: .95rem; line-height: 1.4; color: var(--text-2); }
+  .pj-resp .btn-config { margin-top: 8px; }
+  .pj-topo.largo .pj-resp { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; }
+  .pj-topo.largo .pj-resp > p { grid-column: 1; }
+  .pj-topo.largo .pj-resp .btn-config { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; }
+  .pj-topo.largo .pj-resp { align-items: stretch; width: 100%; }
+
+  .pjs { --alt: 230px; position: relative; font-variant-numeric: tabular-nums; }
+  .pjs-cols { display: flex; position: relative; z-index: 1; }   /* rótulos por cima das linhas do alvo e da PLR */
+  .pjs-col { flex: 1 1 0; min-width: 0; position: relative; }
+  .pjs-col.off { flex-grow: .3; }
+  .pjs-area { position: relative; height: var(--alt); }
+  .pjs-col:not(.off):hover .pjs-area, .pjs-col.hoje .pjs-area { background: color-mix(in srgb, var(--text) 5%, transparent); border-radius: 14px; }
+  .pjs-col.sep { border-left: 2px dotted color-mix(in srgb, var(--text) 35%, transparent); }
+  .pjs-barra { --c: var(--ch-good); position: absolute; left: 50%; width: min(64%, 72px); min-height: 4px; translate: -50% 0; border-radius: 10px; background: var(--c); animation: pjs-cresce .7s calc(var(--i) * 45ms) var(--mola) backwards; }
+  .pjs-barra.sobe { transform-origin: 50% 100%; } .pjs-barra.desce { transform-origin: 50% 0; }
+  .pjs-area s { position: absolute; left: 50%; width: min(64%, 72px); translate: -50% 0; border-radius: 10px; background: color-mix(in srgb, var(--text) 11%, transparent); }
+  .denso .pjs-barra, .denso .pjs-area s { width: 76%; border-radius: 5px; }
+  .pjs-barra.ruim { --c: var(--ch-bad); }
+  .pjs-barra.usa { --c: var(--ch-3); }
+  .pjs-barra.igual { --c: var(--text-3); }
+  .pjs-barra.saldo { --c: color-mix(in srgb, var(--text) 24%, transparent); }
+  .pjs-barra.resta { background: color-mix(in srgb, var(--ch-warn) 12%, transparent); border: 2px dashed var(--ch-warn); box-sizing: border-box; }
+  .pjs-barra em { position: absolute; left: 50%; translate: -50% 0; font-style: normal; font-size: .8125rem; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--text); text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 4px var(--surface), 0 0 4px var(--surface); }
+  .pjs-barra.sobe:not(.pe) em { bottom: calc(100% + 6px); } .pjs-barra:is(.desce, .pe) em { top: calc(100% + 6px); }
+  .ch-seta { width: 10px; height: 11px; margin-right: 3px; vertical-align: -1px; fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  html .pjs .pjs-barra.alta em { inset: 0; translate: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.55) !important; }
+  html.alto-contraste .pjs .pjs-barra.alta em { text-shadow: 0 0 2px #000, 0 0 2px #000 !important; -webkit-text-stroke: 0 !important; }
+  .pjs-barra.alta em svg { width: 15px; height: 17px; margin: 0; stroke: #fff; }
+  @keyframes pjs-cresce { from { transform: scaleY(0); opacity: 0; } }
+  /* ligação entre os degraus: o saldo com que cada dia começa */
+  .pjs-area u { position: absolute; height: 0; margin-top: -1px; border-top: 2px solid color-mix(in srgb, var(--text) 30%, transparent); text-decoration: none; }
+  .pjs-area u.entra { left: 0; right: calc(50% + min(32%, 36px)); } .pjs-area u.sai { right: 0; left: calc(50% + min(32%, 36px)); } .pjs-area u.reto { left: 0; right: 0; }
+  .denso .pjs-area u { display: none; }
+  .pjs-col:last-child .pjs-area u.sai { display: none; }
+  .pjs-x { display: grid; justify-items: center; gap: 2px; padding-top: 8px; min-height: 40px; font-size: .8125rem; line-height: 1.2; white-space: nowrap; color: var(--text-2); }
+  .pjs-x b { font-weight: 500; } .pjs-x span { font-weight: 700; color: var(--text); }
+  .pjs-col.hoje .pjs-x b { font-weight: 700; color: var(--accent); }
+  .denso .pjs-x { width: 0; margin: 0 auto; min-height: 24px; justify-content: center; }
+  .pjs-col.zera .pjs-area::after { content: 'zera'; position: absolute; top: 0; left: 50%; translate: -50% 0; padding: 3px 9px; border-radius: 99px; background: var(--ch-good); color: #fff; font-size: .75rem; font-weight: 700; }
+  html.alto-contraste .pjs-col.zera .pjs-area::after { background: #066b17; text-shadow: none !important; }
+  .pjs-refs { position: absolute; left: 0; right: 0; top: 0; height: var(--alt); pointer-events: none; }
+  .pjs-ref { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid color-mix(in srgb, var(--text) 55%, transparent); }
+  .pjs-ref span { position: absolute; left: 0; bottom: 4px; font-size: .75rem; font-weight: 600; color: var(--text-2); }
+  .pjs-ref.baixo span { bottom: auto; top: 4px; }
+  .pjs-ref.plr span { left: auto; right: 0; }
+  .pjs-ref.plr { border-top: 2px dashed var(--ch-bad); }
+  .pjs-area s { animation: scrim-in .5s .2s linear backwards; }
+  [data-theme="aero"]:not([data-modo="escuro"]) .pjs-barra.resta { background: rgba(255,240,205,.55); border-color: #b86a00; }
+  .proj-scroll, .esp-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 32%, transparent) transparent; }
+  .card.collapsible:not(.open) .pjs-barra { animation: none; }
+  [data-theme="aero"] .pjs-barra:not(.resta, .saldo) { background: linear-gradient(90deg, rgba(255,255,255,.5), rgba(255,255,255,.08) 45%, rgba(0,20,50,.12)), var(--c); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 3px rgba(0,30,60,.3); }

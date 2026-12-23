@@ -1,0 +1,82 @@
+  /* ============================================================
+     PAINÉIS (Configurações e Conta, 08c-paineis.js) e ações no menu lateral
+     ============================================================ */
+  .tv-scrim { background: color-mix(in srgb, #000 32%, transparent); }
+  .tv-scrim { transition: opacity .16s, display .16s allow-discrete; }   /* saída: some em 160 ms */
+  .tv-scrim[hidden] { opacity: 0; pointer-events: none; }
+  .card.tv-painel { position: relative; width: min(440px, 100%); max-height: 100%; content-visibility: visible; contain: none; padding: 0; animation: tv-abre .32s var(--md-sys-motion-easing-emphasized-decelerate); }
+  @keyframes tv-abre { from { opacity: 0; transform: translateX(-28px) scale(.98); } }
+  .tv-config { display: flex; flex-direction: column; height: min(500px, 100%); }
+  .card.tv-conta { overflow-y: auto; }
+  .tv-tit { margin: 0; font-size: 1.35rem; font-weight: 700; }
+  .tv-lista { display: flex; flex-direction: column; gap: 4px; padding: 20px 12px; overflow-y: auto; }
+  .tv-lista[hidden] { display: none; }
+  .tv-item .tv-seta { margin-left: auto; font-size: 22px; }
+  .tv-lista .tv-tit { padding: 2px 12px 14px; }
+  .tv-item { display: flex; align-items: center; gap: 14px; padding: 11px 14px; border: 0; border-radius: 18px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .2s, color .2s; }
+  .tv-item .ms { flex: none; font-size: 24px; color: var(--text-2); }
+  .tv-item-txt { display: grid; gap: 1px; min-width: 0; }
+  .tv-item b { font-size: .95rem; font-weight: 600; }
+  .tv-item small { font-size: .75rem; line-height: 1.3; color: var(--text-2); }
+  .tv-item:hover { background: var(--raised); }
+  .tv-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tv-lista, .tv-corpo, .tv-conta { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 32%, transparent) transparent; }
+  .tv-topo .chip:empty { display: none; }
+  .tv-sec { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .tv-sec[hidden] { display: none; }
+  .tv-sec-topo { display: flex; align-items: center; gap: 6px; padding: 14px 60px 8px 12px; }
+  .tv-sec-tit { margin: 0; font-size: 1.2rem; font-weight: 700; }
+  .tv-voltar { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+  .tv-voltar .ms { font-size: 24px; }
+  .tv-voltar:hover { background: var(--raised); }
+  .tv-voltar:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tv-config .tv-corpo { flex: 1; min-height: 0; padding: 0 22px 20px; overflow-y: auto; overscroll-behavior: contain; }
+  /* troca de tela dentro do painel */
+  [data-dir="fwd"] .tv-sec { animation: tv-vem .28s var(--md-sys-motion-easing-emphasized-decelerate); }
+  [data-dir="back"] .tv-lista { animation: tv-volta .28s var(--md-sys-motion-easing-emphasized-decelerate); }
+  @keyframes tv-vem { from { opacity: 0; transform: translateX(48px); } }
+  @keyframes tv-volta { from { opacity: 0; transform: translateX(-48px); } }
+  /* controles largos descem para baixo do rótulo */
+  #configPainel .config-row:has(> :is(.theme-switcher, .accent-switcher)) { flex-wrap: wrap; row-gap: 10px; }
+  #configPainel .config-row:has(> :is(.theme-switcher, .accent-switcher)) > .config-label { flex: 1 0 100%; }
+  #configPainel .config-row > .theme-switcher { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 22px; }
+  #configPainel .config-row > .theme-switcher:has([data-estilo-val]) { grid-template-columns: 1fr 1fr; }
+  #configPainel .theme-btn { justify-content: center; }
+  #configPainel .accent-switcher { flex: 1; flex-wrap: wrap; justify-content: flex-start; }
+  #configPainel .qtd-grid { grid-template-columns: 1fr; }
+  .tv-topo { display: flex; align-items: center; gap: 14px; padding: 20px 64px 6px 24px; }
+  .tv-topo .ms { font-size: 28px; color: var(--accent); }
+  .tv-conta .tv-corpo { padding: 10px 24px 24px; }
+  .tv-fechar { position: absolute; top: 14px; right: 14px; z-index: 2; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--text); font-family: inherit; font-size: 34px; font-weight: 400; line-height: 1; cursor: pointer; }
+  .tv-fechar:hover { background: var(--raised); }
+  .tv-fechar:focus-visible { outline: 2px solid var(--accent); }
+  .acct-btn[aria-expanded="true"]::after { display: none; }
+  .acct-btn[aria-expanded="true"] { background: var(--accent-soft); color: var(--on-accent-c); }
+
+  /* temas com cenário: os cards somem enquanto o painel está aberto, e a mudança de tema, cor ou cena aparece ao vivo */
+  html[data-theme="aero"] .tv-scrim { background: transparent; }
+  html[data-theme="aero"] :is(.card-grid, .header > :not(.header-floats)) { transition: opacity .25s; }
+  html.tv-aberto[data-theme="aero"] :is(.card-grid, .brand, .clock, .timer, .topo > *) { opacity: 0; }
+
+  /* sem o desfoque do Aero 3D, o vidro do painel é mais cheio, senão o cenário atrapalha a leitura */
+  html:root:root:root:root[data-theme="aero"]:not([data-cena="aero3d"], .alto-contraste) .card.tv-painel { background-color: oklch(0.965 calc(0.028 * var(--aeroc-c)) calc(var(--aeroc-h) - 10) / .9) !important; }
+  html:root:root:root:root[data-theme="aero"][data-modo="escuro"]:not([data-cena="aero3d"], .alto-contraste) .card.tv-painel { background-color: oklch(0.22 calc(0.045 * var(--aeroc-c)) var(--aeroc-h) / .9) !important; }
+
+  /* perto do botão, no canto de cima (janela estreita, sem menu lateral) */
+  .scrim.tv-scrim { align-items: flex-start; justify-content: flex-end; padding: 68px 12px 24px; }
+
+  @media (min-width: 840px) {
+  html[data-theme] {
+    /* o menu continua à mão com o painel aberto */
+    &.tv-aberto .bottom-nav { z-index: 101; }
+    & .scrim.tv-scrim { align-items: flex-end; justify-content: flex-start; padding: 24px 24px 24px 120px; }
+    /* ações no fim do menu lateral */
+    & .bottom-nav .header-actions.header-actions.header-actions.header-actions.header-actions.header-actions.header-actions { flex-direction: column; align-items: center; gap: 4px; margin: auto 14px 0; padding: 12px 0 0; border-width: 1px 0 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; outline: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    &[data-theme="aero"] .bottom-nav .acct-punch { width: 52px; height: 52px; margin: 0 auto 6px; flex: none; }
+    /* nos temas Aero a doca vai de cima a baixo, para as ações ficarem no fim */
+    &:root:root:root:root:root[data-theme="aero"] .bottom-nav { top: 14px; bottom: 14px; transform: none; justify-content: flex-start; }
+    & .bottom-nav .acct-btn::after { top: 50%; right: auto; left: calc(100% + 14px); transform: translate(-4px, -50%); }
+    & .bottom-nav .acct-btn:is(:hover, :focus-visible)::after { transform: translate(0, -50%); }
+  }
+  }
+  html.alto-contraste[class][class] .acct-btn.acct-btn::after { background: #000 !important; color: #fff !important; text-shadow: none !important; }

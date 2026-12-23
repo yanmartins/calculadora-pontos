@@ -236,7 +236,7 @@
     espelhoRenderNav();
     renderEspelho();
     if (!icarusAuth || !icarusAuth.token) { espelhoSetStatus('Conecte sua conta \u00cdcarus para carregar o espelho', 'err'); loginOpen(); return; }
-    if (!icarusAuth.idColaborador) { espelhoSetStatus('Informe o ID do colaborador na aba Mais', 'err'); icarusAccount(); return; }
+    if (!icarusAuth.idColaborador) { espelhoSetStatus('Informe o ID do colaborador em Conta Ícarus', 'err'); icarusAccount(); return; }
     var per = espelhoPeriod(), ini = toStr(per.inicio);
     if (!force && espelho && espelho.ini === ini && (Date.now() - espelho.at) < 15 * 60 * 1000) { espelhoAbonos(); return; }
     espelhoSyncing = true;
@@ -254,7 +254,7 @@
       })
     })
       .then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error('sess\u00e3o expirada \u2014 conecte novamente na aba Mais');
+        if (r.status === 401 || r.status === 403) throw new Error('sess\u00e3o expirada \u2014 conecte novamente em Conta Ícarus');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })

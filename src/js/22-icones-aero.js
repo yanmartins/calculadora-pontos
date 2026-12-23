@@ -1,6 +1,6 @@
-  // ===== ÍCONES XP (tema Aero) =====
+  // ===== ÍCONES DO AERO =====
   // marca cada ícone da fonte com o próprio nome (data-ic), para o CSS do tema Aero trocar o glifo
-  // pelo desenho multicolorido (src/styles/16-icones-xp.css). Vale para ícones criados depois também.
+  // pelo desenho colorido (src/styles/16-icones-aero.css). Vale para ícones criados depois também.
   (function () {
     function marca(el) { var n = el.textContent.trim(); if (el.getAttribute('data-ic') !== n) el.setAttribute('data-ic', n); }
     function varre(root) {

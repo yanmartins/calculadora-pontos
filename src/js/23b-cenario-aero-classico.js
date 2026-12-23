@@ -1527,7 +1527,12 @@
           else { c.af[0].style.transform = F; c.at[0].style.transform = T; }
         }
       }
-      // bolhas
+      // bolhas: não passam por cima da bolha do relógio (batem e voltam) nem por trás da barra de abas.
+      // A posição do relógio é medida duas vezes por segundo, para não forçar layout a cada quadro
+      if (t - relT > .5 || t < relT) {
+        relT = t; var rf = $('topoForma').getBoundingClientRect(); barra = innerWidth >= 840 ? 110 : 0;
+        rel = rf.width ? { x: rf.left + rf.width / 2, y: rf.top + rf.height / 2, r: rf.width / 2 + 10 } : null;
+      }
       for (var i = 0; i < (sem.bolhas ? 0 : bs.length); i++) {
         var b = bs[i]; if (!b.ativa) continue;
         var dx = b.x - mx, dy = b.y - my, d = Math.sqrt(dx * dx + dy * dy) || 1, lim = b.r + RAIO_MOUSE;
@@ -1537,7 +1542,15 @@
         var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
         b.sq += (Math.min(0.12, sp / 2500) - b.sq) * Math.min(1, dt * 8);
         b.x += (b.bvx + b.vx) * dt; b.y += (b.bvy + b.vy + Math.sin(t * 0.7 + b.ph) * 6) * dt;
-        if (b.x < b.r) { b.x = b.r; b.bvx = Math.abs(b.bvx); b.vx = Math.abs(b.vx); }
+        if (rel) {
+          var rx = b.x - rel.x, ry = b.y - rel.y, rd = Math.sqrt(rx * rx + ry * ry) || 1, ent = rel.r + b.r - rd;
+          if (ent > 0) {
+            rx /= rd; ry /= rd; var vn = b.bvx * rx + b.bvy * ry;
+            if (vn < 0) { b.bvx -= 2 * vn * rx; b.bvy -= 2 * vn * ry; }
+            b.x += rx * Math.min(ent, 260 * dt); b.y += ry * Math.min(ent, 260 * dt);
+          }
+        }
+        if (b.x < b.r + barra) { b.x = Math.min(b.r + barra, b.x + 260 * dt); b.bvx = Math.abs(b.bvx); b.vx = Math.abs(b.vx); }
         if (b.x > W - b.r) { b.x = W - b.r; b.bvx = -Math.abs(b.bvx); b.vx = -Math.abs(b.vx); }
         if (b.y < b.r) { b.y = b.r; b.bvy = Math.abs(b.bvy); b.vy = Math.abs(b.vy); }
         if (b.y > H - b.r) { b.y = H - b.r; b.bvy = -Math.abs(b.bvy); b.vy = -Math.abs(b.vy); }
@@ -1550,6 +1563,7 @@
         if (b.peixes && !sem.peixinhos) b.peixes(dt, ux / (dd || 1), uy / (dd || 1), forcaLuz);   // peixes e ondinhas com a mesma luz da bolha
       }
     }
+    var relT = -1, rel = null, barra = 0;
     var tq = 0, sem = {};   // sem: elementos desligados nas Preferências
     function passo(ts) {
       raf = requestAnimationFrame(passo);
@@ -1740,7 +1754,7 @@
     // brilho nos botões gel e nos gráficos: a cada ~7 s passa por um (visível na tela), alternando
     // entre botões e gráficos. Nos gráficos o reflexo fica recortado nas marcas (barras, anéis, linha).
     var SHINE = '.brand, .btn-primary, .btn-add, .btn-config, .theme-btn.active, .nav-item.active .nav-pill';
-    var GRAF = '.rr, .ch-ring, .ch-line-plot svg, .ch-bars-plot, .ch-stack, .ch-dumb-plot';
+    var GRAF = '.rr, .ch-ring, .ch-bars-plot, .ch-stack, .ch-dumb-plot';
     var MARCAS_SVG = '.rr-seg:not(.zero), .rr-mval:not(.zero), .ch-ring-val:not(.zero), .ch-ring-extra:not(.zero), .ch-stroke, .ch-area';
     var MARCAS = '.ch-bar:not(.fut), .ch-stack i, .ch-dumb-bar';
     var NS = 'http://www.w3.org/2000/svg', shineT = 0, vez = 0, gseq = 0;

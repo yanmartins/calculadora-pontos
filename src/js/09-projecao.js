@@ -121,7 +121,8 @@
       var maxWork=falta?0:Math.max(0,Math.min(saidaMaxMins-entrada-almoco,rd2.maxDia,almoco>0?Infinity:REGRA.almocoApos));
       var saidaLock=ov.saida!=null?ov.saida:null;
       var expected=weekend?0:rd2.jornada; // meta líquida: jornada/dia (menos no abono da empresa); FDS não tem meta
-      return {date:ds,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
+      var baseE=hoje&&entradaHoje!=null?entradaHoje:entradaDef, baseA=hoje?almocoHoje:(rd2.abono&&rd2.jornada<=REGRA.almocoApos?0:almocoDef);
+      return {mudouE:entrada!==baseE,mudouA:almoco!==baseA,date:ds,weekend:weekend,entrada:entrada,almoco:almoco,maxWork:maxWork,saidaLock:saidaLock,falta:falta,expected:expected,prox:!!rd.prox};
     }
     var dayConfigs=days.map(dayConfig);
     var totalExpected=0;
@@ -204,6 +205,32 @@
     }
     projMin=m;
   }
+  // a resposta em destaque ("Zera na quarta, 23/12") e a escada do saldo até o alvo
+  function projEscada(proj,dias,ini,fim,alvo,fimTxt){
+    var semana=['no domingo','na segunda','na terça','na quarta','na quinta','na sexta','no sábado'], verbo=alvo===0?'zerar':'chegar a '+fmtSaldo(alvo);
+    function quando(ds){ return semana[fromStr(ds).getDay()]+', '+fmtDateBr(ds).slice(0,5); }
+    function marca(ds){ dias.forEach(function(d){ if(d.k===ds) d.zera=true; }); }
+    var usa=ini>=alvo, falta=0, tit, sub, tom='', bot='';
+    if(proj.prox){
+      if(proj.prox.zera){ tit=(alvo===0?'Zera ':'Chega a '+fmtSaldo(alvo)+' ')+quando(proj.prox.zera); sub='No próximo período. Em '+fimTxt+' o saldo ainda fica em '+fmtSaldo(dias[proj.nCur-1]?dias[proj.nCur-1].ate:ini)+'.'; marca(proj.prox.zera); }
+      else { falta=proj.prox.falta; tom='falta'; tit='Faltam '+fmtDur(falta)+' para '+verbo; sub='Nem até '+fmtDateBr(proj.prox.fim).slice(0,5)+' dá, com a saída máxima atual.'; }
+    } else if(proj.deficit>1){
+      falta=proj.deficit; tom='falta'; tit='Faltam '+fmtDur(falta)+' para '+verbo; sub='Com este plano, o saldo fica em '+fmtSaldo(fim)+' no dia '+fimTxt+'.';
+      bot='<button type="button" class="btn-config" onclick="projSegueProx()">Continuar no próximo período</button>';
+    } else if(!usa){
+      // primeiro dia a partir do qual o saldo não volta a ficar abaixo do alvo
+      var z=null; for(var i=dias.length-1;i>=0&&dias[i].ate>=alvo-1;i--) if(!dias[i].off) z=dias[i].k;
+      if(z){ marca(z); tit=(alvo===0?'Zera ':'Chega a '+fmtSaldo(alvo)+' ')+quando(z); }
+      else tit='Dá para '+verbo+' até '+fimTxt;
+      sub=fim>alvo+1?'O período termina com '+fmtSaldo(fim)+'.':'Seguindo as saídas abaixo.';
+    } else {
+      tit=ini-fim>1?fmtDur(ini-fim)+' para usar até '+fimTxt:'Nada a recuperar'; sub='O período termina com '+fmtSaldo(fim)+'.';
+    }
+    var min=Math.min.apply(null,[ini].concat(dias.map(function(d){ return d.ate; }))), plr=plrLimit();
+    return '<div class="pj-topo'+(dias.filter(function(d){ return !d.off; }).length>7?' largo':'')+'"><div class="pj-resp '+tom+'"><p class="pj-tit">'+tit+'</p><p class="pj-sub">'+sub+'</p>'+bot+'</div>'+
+      chEscada(dias,{ini:ini,iniT:'Agora <b>'+fmtSaldo(ini)+'</b><small>saldo de partida</small>',alvo:alvo,alvoLbl:alvo===0?'zero':'alvo '+fmtSaldo(alvo),
+        plr:min<=plr*.75?plr:null,plrLbl:'limite da PLR '+fmtSaldo(plr),falta:falta,usa:usa,label:tit+'. '+sub+' Saldo agora: '+fmtSaldo(ini)+'.'})+'</div>';
+  }
   window.renderProjection=function(tick){
     tick=tick===true;
     zerarCache=null; // o plano pode ter mudado: a meta "Zerar banco" recalcula no próximo render
@@ -216,19 +243,29 @@
     var dayConfigs=proj.dayConfigs,allocated=proj.allocated,saldoPos=proj.saldoPos,todayStr=proj.todayStr;
     var weekDays=['dom','seg','ter','qua','qui','sex','sáb'];
     var html='<div class="esp-scroll proj-scroll"><table class="esp-table proj-table"><thead><tr>'+
-      '<th scope="col">Dia</th><th scope="col">Entrada</th><th scope="col">Almo&ccedil;o</th><th scope="col">Sa&iacute;da</th><th scope="col">Trabalho</th><th scope="col">Saldo</th><th scope="col"></th></tr></thead><tbody>',totalAlloc=0;
-    var alvoChart=parseSaldo($('projAlvo').value)||0;
+      '<th scope="col">Dia</th><th scope="col">Entrada</th><th scope="col">Almo&ccedil;o</th><th scope="col">Sa&iacute;da</th><th scope="col">Trabalho</th><th scope="col">No dia</th><th scope="col">Saldo</th><th scope="col"></th></tr></thead><tbody>',totalAlloc=0;
     var runningSaldo=saldoPos; // mesma régua do card Banco: saldo pós abono, meta líquida de 8h/dia
     var saldoFimPer=null;
-    var chPts=[{v:Math.round(saldoPos),t:'Agora <b>'+fmtSaldo(Math.round(saldoPos))+'</b><small>saldo de partida</small>'}];
+    var degraus=[],mudados=0,fds=[];
+    // dias de folga seguidos viram uma linha só, com um botão para trabalhar em cada um
+    function fechaFds(){
+      if(!fds.length) return '';
+      var h='<tr class="proj-tr-folga"><td colspan="8"><div class="pj-folga"><span><b>'+fds.map(function(d){ return d.nome+' '+fmtDateBr(d.ds).slice(0,5); }).join(' e ')+'</b> folga</span>'+
+        fds.map(function(d){ return '<button type="button" class="pj-acao" data-f="'+d.ds+'|trab" onclick="projTrabalhar(\''+d.ds+'\')">Trabalhar '+['no domingo','na segunda','na ter\u00e7a','na quarta','na quinta','na sexta','no s\u00e1bado'][fromStr(d.ds).getDay()]+'</button>'; }).join('')+'</div></td></tr>';
+      fds=[]; return h;
+    }
+    function campo(dc,f,tipo,val,meu,nome,extra){
+      return '<input type="'+tipo+'" data-f="'+dc.date+'|'+f+'"'+(meu?' class="meu"':'')+' value="'+val+'" onblur="projSai(this)" onkeydown="projTecla(event,this)" aria-label="'+nome+' de '+fmtDateBr(dc.date).slice(0,5)+'"'+(extra||'')+'>';
+    }
     dayConfigs.forEach(function(dc,i){
       if(i===proj.nCur&&proj.prox){
         saldoFimPer=runningSaldo;
-        html+='<tr class="proj-tr-sep"><td colspan="7">Pr&oacute;ximo per&iacute;odo &middot; '+fmtDateBr(proj.prox.inicio)+' a '+fmtDateBr(proj.prox.fim)+
+        html+=fechaFds()+'<tr class="proj-tr-sep"><td colspan="8">Pr&oacute;ximo per&iacute;odo &middot; '+fmtDateBr(proj.prox.inicio)+' a '+fmtDateBr(proj.prox.fim)+
           ' <small>(come&ccedil;a com '+fmtSaldo(Math.round(runningSaldo))+')</small></td></tr>';
       }
       var work=Math.max(0,allocated[i]);totalAlloc+=work;
       var vale=dc.weekend?work:tolWork(work); // FDS não tem jornada, então não tem tolerância
+      var antes=Math.round(runningSaldo);
       runningSaldo+=vale-dc.expected;
       var saida=dc.saida!=null?dc.saida:Math.round(dc.entrada+work+dc.almoco);
       var isLocked=dc.real?dc.travada:dc.saidaLock!=null, vivo=dc.real&&!dc.real.batida;
@@ -236,59 +273,43 @@
       var isToday=dc.date===todayStr;
       var weekendOff=dc.weekend&&dc.saidaLock==null;
       var cls=(dc.prox&&dc.date===proj.prox.zera?'proj-tr-zera ':'')+(isToday?'proj-tr-today ':'')+(dc.weekend?'proj-tr-fds ':'')+(dc.falta?'proj-tr-falta':'');
-      html+='<tr class="'+cls+'">';
-      html+='<td class="esp-td-dia">'+fmtDateBr(dc.date)+' <small>'+dayName+'</small>'+(dc.weekend?' <span class="proj-fds-badge">FDS</span>':'')+'</td>';
+      var mudou=!!(dc.falta||isLocked||dc.mudouE||dc.mudouA); if(mudou) mudados++;
+      if(weekendOff) fds.push({ds:dc.date,nome:dayName});
+      else {
+      html+=fechaFds()+'<tr class="'+cls+'">';
+      html+='<td class="esp-td-dia"><b>'+(isToday?'hoje':dayName)+'</b> '+fmtDateBr(dc.date).slice(0,5)+(dc.weekend?' <span class="proj-fds-badge">extra</span>':'')+'</td>';
       if(dc.falta){
         html+='<td colspan="3"><span class="esp-falta-txt">Falta</span></td>';
       } else {
-        html+='<td><input type="time" value="'+fmtTime(dc.entrada)+'" onblur="setProjDay(\''+dc.date+'\',\'entrada\',this.value)" aria-label="Entrada"></td>';
-        html+='<td><input type="number" value="'+dc.almoco+'" min="0" max="180" onblur="setProjDay(\''+dc.date+'\',\'almoco\',this.value)" aria-label="Almo\u00e7o (min)"></td>';
-        if(weekendOff){
-          html+='<td><input type="time" value="" onblur="setProjDay(\''+dc.date+'\',\'saida\',this.value)" title="Defina uma saída para usar este dia como hora extra" aria-label="Sa\u00edda"></td>';
-        } else {
-          html+='<td><span class="pj-saida"><input type="time" class="'+(isLocked?'pj-locked':'')+'" value="'+fmtTime(saida)+'"'+(dc.real?' title="'+(vivo?'J\u00e1 passou da sa\u00edda planejada ('+fmtTime(dc.planejada)+'): acompanha o hor\u00e1rio atual':'Sa\u00edda batida')+'"':'')+
-            ' onblur="'+(dc.real?'if(this.value!==this.defaultValue)':'')+'setProjDay(\''+dc.date+'\',\'saida\',this.value)" aria-label="Sa\u00edda">'+
-            (isLocked?'<button class="proj-reset" aria-label="Resetar sa\u00edda" onclick="resetProjSaida(\''+dc.date+'\')" title="Resetar">&times;</button>':'')+'</span></td>';
-        }
+        html+='<td>'+campo(dc,'entrada','time',fmtTime(dc.entrada),dc.mudouE,'Entrada')+'</td>';
+        html+='<td><span class="pj-min">'+campo(dc,'almoco','number',dc.almoco,dc.mudouA,'Almo\u00e7o, em minutos,',' min="0" max="180"')+'</span></td>';
+        html+='<td>'+
+          campo(dc,'saida','time',fmtTime(saida),isLocked,'Sa\u00edda',dc.real?' title="'+(vivo?'J\u00e1 passou da sa\u00edda planejada ('+fmtTime(dc.planejada)+'): acompanha o hor\u00e1rio atual':'Sa\u00edda batida')+'"':'')+'</td>';
       }
       var tolTxt=!dc.falta&&!dc.weekend&&vale!==work?' <small class="proj-tol" title="Dentro da toler\u00e2ncia de '+pref('tol')+' min: conta como '+fmtDur(REGRA.jornada)+'">= '+fmtDur(REGRA.jornada)+'</small>':'';
       if(vivo) tolTxt+=' <small class="proj-tol" title="A sa\u00edda acompanha o hor\u00e1rio atual at\u00e9 voc\u00ea bater o ponto">plano era '+fmtTime(dc.planejada)+'</small>';
       if(!dc.falta&&!weekendOff&&dc.almoco===0&&work>REGRA.almocoApos) tolTxt+=' <small class="proj-tol negative" title="Acima de '+fmtDur(REGRA.almocoApos)+' o intervalo &eacute; obrigat&oacute;rio (CLT art. 71)">sem almo&ccedil;o: m&aacute;x. '+fmtDur(REGRA.almocoApos)+'</small>';
-      html+='<td class="esp-td-num">'+(dc.falta?'\u2014':(weekendOff?'folga':(work>0&&dc.weekend?'+'+fmtDur(work)+' HE':fmtDur(work))))+tolTxt+'</td>';
+      html+='<td class="esp-td-num">'+(dc.falta?'\u2014':fmtDur(work))+tolTxt+'</td>';
+      var dif=Math.round(runningSaldo)-antes;
+      html+='<td class="esp-td-num pj-dif '+(dif>0?'sobe':dif<0?'desce':'')+'">'+(dif?chSeta(dif)+fmtDur(Math.abs(dif)):'\u2014')+'</td>';
       html+='<td class="esp-td-num '+(runningSaldo<0?'negative':'positive')+'">'+fmtSaldo(Math.round(runningSaldo))+'</td>';
-      var pt={v:Math.round(runningSaldo),d:dc.date,t:dayName+' '+fmtDateBr(dc.date).slice(0,5)+' &middot; '+(dc.falta?'falta':(weekendOff?'folga':'sa&iacute;da <b>'+fmtTime(saida)+'</b>'))+
-        '<small>saldo '+fmtSaldo(Math.round(runningSaldo))+'</small>'};
-      if(proj.prox&&dc.date===proj.prox.zera){pt.cls='zera';pt.lbl=alvoChart===0?'zera':'alvo';}
-      else if(proj.prox&&i===proj.nCur-1){pt.cls='fim';pt.lbl='fim do per&iacute;odo';}
-      else if(isToday){pt.cls='today';}
-      chPts.push(pt);
-      html+='<td>'+(!dc.weekend?'<button class="proj-falta-btn'+(dc.falta?' active':'')+'" onclick="toggleProjFalta(\''+dc.date+'\')">'+(dc.falta?'Desmarcar':'Falta')+'</button>':'')+'</td>';
-      html+='</tr>';
+      }
+      degraus.push({k:dc.date,de:antes,ate:Math.round(runningSaldo),dia:dayName,num:+dc.date.slice(8),off:weekendOff,hoje:isToday,
+        sep:!!proj.prox&&i===proj.nCur,sai:dc.falta?'falta':fmtTime(saida),
+        t:dayName+' '+fmtDateBr(dc.date).slice(0,5)+' &middot; '+(dc.falta?'falta':(weekendOff?'folga':'sa&iacute;da <b>'+fmtTime(saida)+'</b>'))+'<small>saldo '+fmtSaldo(antes)+' &rarr; '+fmtSaldo(Math.round(runningSaldo))+'</small>'});
+      if(!weekendOff) html+='<td class="pj-acoes">'+(mudou?'<button type="button" class="pj-acao desfaz" data-f="'+dc.date+'|desfaz" onclick="resetProjDia(\''+dc.date+'\')">'+(dc.weekend?'Folgar':'Desfazer')+'</button>':'')+
+        (!dc.weekend&&!dc.falta?'<button type="button" class="pj-acao falta" data-f="'+dc.date+'|falta" onclick="toggleProjFalta(\''+dc.date+'\')">Vou faltar</button>':'')+'</td></tr>';
     });
-    html+='</tbody></table></div>';
-    // gráfico do saldo dia a dia (a tabela abaixo é a versão detalhada/editável)
-    var xs=[], passo=Math.max(1,Math.ceil((chPts.length-1)/6));
-    // linha do limite da PLR só quando a curva passa por ele (encosta ou fica abaixo de −8h em algum dia)
-    var plrNoGraf=chPts.some(function(p){ return p.v<=plrLimit(); });
-    for(var xi=1;xi<chPts.length;xi+=passo) xs.push({i:xi,l:fmtDateBr(chPts[xi].d).slice(0,5)});
-    html='<div class="ch-title">Saldo projetado dia a dia<small>'+fmtSaldo(Math.round(saldoPos))+' &rarr; '+fmtSaldo(Math.round(chPts[chPts.length-1].v))+'</small></div>'+
-      chLine(chPts,{id:'chProj',ref:alvoChart,refLbl:alvoChart===0?'zero':'alvo '+fmtSaldo(alvoChart),ref2:plrNoGraf?plrLimit():null,ref2Lbl:'limite PLR '+fmtSaldo(plrLimit()),fmt:function(v){return fmtSaldo(v).replace(/:00$/,'h');},xs:xs,
-        label:'Saldo projetado de '+fmtSaldo(Math.round(saldoPos))+' até '+fmtSaldo(Math.round(chPts[chPts.length-1].v))})+
-      '<div class="ch-legend"><span><i style="--c:var(--ch-good)"></i>Saldo positivo</span><span><i style="--c:var(--ch-bad)"></i>Saldo negativo</span><span><i class="ln" style="--c:var(--text-2)"></i>'+(alvoChart===0?'Zero':'Alvo')+'</span>'+(plrNoGraf?'<span><i class="ln" style="--c:var(--red)"></i>Limite PLR</span>':'')+'</div>'+
-      '<div class="ch-title">Plano por dia</div>'+html;
+    html+=fechaFds()+'</tbody></table></div>';
+    var tabela='<div class="pj-tab-topo"><div><div class="ch-title">Plano por dia</div><p>Mude s&oacute; os dias que v&atilde;o ser diferentes. As outras sa&iacute;das se ajustam sozinhas.</p></div>'+
+      (mudados?'<button type="button" class="btn-config" onclick="resetProjTudo()">'+(mudados>1?'Desfazer as '+mudados+' mudan&ccedil;as':'Desfazer a mudan&ccedil;a')+'</button>':'')+'</div>'+html;
     var saldoFinal=Math.round(saldoPos);
     dayConfigs.forEach(function(dc,i){var w=Math.max(0,allocated[i]);saldoFinal+=Math.round((dc.weekend?w:tolWork(w))-dc.expected);});
-    var deficit=proj.deficit;
     var alvoFinal=parseSaldo($('projAlvo').value)||0;
-    var metaTxt=alvoFinal===0?'zerar':'atingir '+fmtSaldo(alvoFinal);
-    html+='<div class="proj-summary">';
-    var fimTxt=fmtDateBr(toStr(period.fim));
-    if(deficit>1&&!proj.prox)html+='<div class="proj-warn">Não é possível '+metaTxt+' até '+fimTxt+' com a saída máxima atual e o limite de 10h por dia. Déficit: '+fmtDur(deficit)+
-      '.<span class="pw-dica"> Ative “Continuar no próximo período” para ver quando dá.</span><button type="button" class="pw-btn" onclick="projSegueProx()">Continuar no próximo período</button></div>';
+    var fimTxt=fmtDateBr(toStr(period.fim)).slice(0,5);
+    html=projEscada(proj,degraus,Math.round(saldoPos),saldoFinal,alvoFinal,fimTxt)+tabela+'<div class="proj-summary">';
     if(proj.prox){
       html+='<div class="proj-final proj-final-sub"><span>Saldo em '+fimTxt+' (fim do período)</span><span class="negative">'+fmtSaldo(Math.round(saldoFimPer))+'</span></div>';
-      if(proj.prox.zera) html+='<div class="proj-final proj-final-sub"><span>'+(alvoFinal===0?'Zera':'Atinge '+fmtSaldo(alvoFinal))+' em</span><span class="positive">'+fmtDateBr(proj.prox.zera)+' '+weekDays[fromStr(proj.prox.zera).getDay()]+'</span></div>';
-      else html+='<div class="proj-warn">Nem até '+fmtDateBr(proj.prox.fim)+' dá para '+metaTxt+' com a saída máxima atual. Ainda faltariam '+fmtDur(proj.prox.falta)+'.</div>';
     }
     // PLR: quanto o saldo de hoje está acima do limite do período (−8h) e quanto dá para ficar abaixo das 8h por dia útil
     html+='<div class="proj-final proj-final-sub"><span>Margem at\u00e9 o limite da PLR ('+fmtSaldo(plrLimit())+')</span><span class="'+(bank.margemPlr>0?'positive':'negative')+'">'+
@@ -297,12 +318,52 @@
     html+='</div>';
     if(tick&&c.__p===html){projRendering=false;return;}
     var sc=c.querySelector('.proj-scroll'),topo=sc?sc.scrollTop:0;
-    c.classList.toggle('sem-anim',tick);   // atualização de minuto não repete a animação do gráfico
+    // a escada só se desenha na primeira vez (e na troca de período); depois os degraus vão do lugar antigo para o novo
+    var antesPos=chEscadaPos(c),tinha=!!Object.keys(antesPos).length;
+    c.classList.toggle('sem-anim',tick||tinha);   // atualização de minuto não repete a animação do gráfico
+    var foco=projFoco||(c.contains(document.activeElement)&&document.activeElement.getAttribute('data-f')); projFoco=null;
     c.innerHTML=html; c.__p=html;
+    if(foco){
+      var fd=foco.split('|')[0],alvoF=c.querySelector('[data-f="'+foco+'"]')||c.querySelector('[data-f="'+fd+'|saida"]')||c.querySelector('[data-f="'+fd+'|falta"], [data-f="'+fd+'|trab"], [data-f="'+fd+'|desfaz"]');
+      if(alvoF) alvoF.focus({preventScroll:true});
+    }
+    if(tinha) chEscadaMove(c,antesPos);
     if(topo) c.querySelector('.proj-scroll').scrollTop=topo;
     projRendering=false;
   };
   window.projSegueProx=function(){ $('projProx').checked=true; renderProjection(); save(); };
+  // ---- preencher a tabela: só vira mudança sua o que foi mesmo alterado, e o foco continua onde estava ----
+  var projFoco=null,projPonteiro=false;
+  addEventListener('pointerdown',function(){ projPonteiro=true; },true);
+  ['pointerup','pointercancel'].forEach(function(t){ addEventListener(t,function(){ projPonteiro=false; },true); });
+  window.projSai=function(el){
+    if(projRendering||el.value===el.defaultValue) return;
+    var k=el.getAttribute('data-f').split('|'),v=el.value,ir=window.event&&event.relatedTarget;
+    el.defaultValue=v;
+    if(projPonteiro){   // saiu clicando em outro lugar: redesenhar agora engoliria esse clique
+      addEventListener('pointerup',function(){ setTimeout(function(){ setProjDay(k[0],k[1],v); },0); },{once:true}); return;
+    }
+    projFoco=projFoco||(ir&&ir.getAttribute&&ir.getAttribute('data-f'));
+    setProjDay(k[0],k[1],v);
+  };
+  // Enter confirma e desce para o mesmo campo do dia seguinte; Esc desiste
+  window.projTecla=function(e,el){
+    if(e.key==='Escape'){ el.value=el.defaultValue; e.stopPropagation(); return; }
+    if(e.key!=='Enter') return;
+    e.preventDefault();
+    var f=el.getAttribute('data-f').split('|')[1],l=[].slice.call($('projResult').querySelectorAll('input[data-f$="|'+f+'"]')),px=l[l.indexOf(el)+1]||el,k=px.getAttribute('data-f');
+    if(el.value===el.defaultValue){ px.focus(); return; }
+    projFoco=k; el.blur();
+  };
+  window.projTrabalhar=function(date){   // dia de folga: começa com 4h sem almoço, e daí é só ajustar
+    projOverrides[date]={almoco:0,saida:Math.min(1439,(parseTime($('projEntrada').value)||480)+240)};
+    projFoco=date+'|saida'; renderProjection(); save();
+  };
+  window.resetProjDia=function(date){ delete projOverrides[date]; renderProjection(); save(); };
+  window.resetProjTudo=function(){
+    var hoje=toStr(new Date()); Object.keys(projOverrides).forEach(function(d){ if(d>=hoje) delete projOverrides[d]; });
+    renderProjection(); save();
+  };
   window.setProjDay=function(date,field,value){
     if(projRendering)return;
     if(!projOverrides[date])projOverrides[date]={};
@@ -317,10 +378,6 @@
       // hoje, saída que já passou (ou com o dia encerrado) é um fato informado, não um plano: não acompanha o relógio
       if(s!=null&&ps&&(s<nowMins()||ps.saida!=null)) projOverrides[date].saidaFixa=true; else delete projOverrides[date].saidaFixa;
     }
-    renderProjection(); save();
-  };
-  window.resetProjSaida=function(date){
-    if(projOverrides[date]){ delete projOverrides[date].saida; delete projOverrides[date].saidaFixa; }
     renderProjection(); save();
   };
   window.toggleProjFalta=function(date){

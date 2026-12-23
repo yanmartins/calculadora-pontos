@@ -1,6 +1,6 @@
   // ===== PAGE NAVIGATION =====
   // ordem das abas: define para que lado a tela desliza na troca
-  var PAGE_ORDER = ['hoje', 'banco', 'calendario', 'espelho', 'conta', 'config', 'bater'], curPage = 'hoje';
+  var PAGE_ORDER = ['hoje', 'banco', 'calendario', 'espelho', 'bater'], curPage = 'hoje';
   function applyPage(page){
     // só os primeiros cards da aba entram deslizando (os que cabem na tela: 2 numa coluna, 4 em duas); os de baixo
     // aparecem direto. Pela ordem, e não medindo a posição: medir logo depois de trocar as classes forçava o
@@ -13,6 +13,7 @@
     });
   }
   window.switchPage = function(page){
+    fechaPainel();
     if (page === curPage) { window.scrollTo({top:0,behavior:'smooth'}); return; }
     var dir = PAGE_ORDER.indexOf(page) < PAGE_ORDER.indexOf(curPage) ? 'back' : 'fwd';
     curPage = page;

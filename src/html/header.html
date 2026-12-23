@@ -1,18 +1,18 @@
   <header class="header">
-    <div class="header-floats">
+    <div class="header-floats" id="headerFloats">
     <!-- dias até o próximo feriado / férias (renderHojeCountdown) -->
     <div class="hdr-bubble hdr-cd" id="hdrCountdown"></div>
-    <div class="hdr-bubble header-actions">
-      <button class="acct-btn acct-punch" data-tip="Bater ponto" aria-label="Bater ponto no site do &Iacute;carus" onclick="baterPontoIcarus()">
+    <div class="hdr-bubble header-actions" id="acoesApp">
+      <button class="acct-btn acct-punch" id="baterBtn" data-tip="Bater ponto" aria-label="Bater ponto no site do &Iacute;carus" onclick="baterPontoIcarus()">
         <span class="ms" aria-hidden="true">punch_clock</span>
       </button>
       <button class="acct-btn" id="btnIcarusSync" data-tip="Sincronizar" aria-label="Sincronizar com o &Iacute;carus" onclick="headerSync()">
         <span class="ms" aria-hidden="true">sync</span>
       </button>
-      <button class="acct-btn" id="cfgBtn" data-tip="Configura&ccedil;&atilde;o" aria-label="Prefer&ecirc;ncias" onclick="openConfig()">
+      <button class="acct-btn" id="cfgBtn" aria-haspopup="dialog" aria-expanded="false" data-tip="Configura&ccedil;&otilde;es" aria-label="Configura&ccedil;&otilde;es" onclick="openConfig()">
         <span class="ms" aria-hidden="true">settings</span>
       </button>
-      <button class="acct-btn" id="acctBtn" data-tip="Login" aria-label="Conta &Iacute;carus" onclick="icarusAccount()">
+      <button class="acct-btn" id="acctBtn" aria-haspopup="dialog" aria-expanded="false" data-tip="Conta" aria-label="Conta &Iacute;carus" onclick="icarusAccount()">
         <span class="ms" id="acctIco" aria-hidden="true">login</span>
       </button>
     </div>

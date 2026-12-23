@@ -37,11 +37,10 @@
   .btn-dlg:disabled { opacity: .5; cursor: default; }
   .dialog-note { font-size: .72rem; color: var(--text-3); margin-top: 14px; line-height: 1.4; }
   #dlgLoginStatus { min-height: 0; margin-top: 10px; }
-  #dlgLoginStatus:empty { display: none; }
 
 
   /* ===== TELA DE CONTA (dedicada, fora da nav) ===== */
-  .page-conta, .page-back-bar { background: transparent !important; box-shadow: none !important; padding: 0; }
+  .page-back-bar { background: transparent !important; box-shadow: none !important; padding: 0; }
   .page-back-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .bater-ext { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: .82rem; font-weight: 700; text-decoration: none; padding: 6px 12px; border-radius: var(--r-full); transition: background .2s; }
   .bater-ext:hover { background: var(--accent-soft); }

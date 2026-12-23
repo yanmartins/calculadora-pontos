@@ -9,18 +9,18 @@
   function punchValues() { return punchInputs().map(function (i) { return i.value; }); }
   function firstPunch() { var v = punchValues()[0]; return v ? parseTime(v) : null; }
   function punchLabel(i, n) {
-    if (i === 0) return { ico: 'login', txt: 'Entrada' };
-    if (i === n - 1) return { ico: 'logout', txt: 'Sa&iacute;da' };
+    if (i === 0) return { txt: 'Entrada' };
+    if (i === n - 1) return { txt: 'Sa&iacute;da' };
     var k = (i + 1) >> 1; // nº do intervalo (1 = almoço)
-    if (i % 2) return k === 1 ? { ico: 'restaurant', txt: 'Sa&iacute;da Almo&ccedil;o' } : { ico: 'coffee', txt: 'Sa&iacute;da Intervalo ' + k };
-    return { ico: 'keyboard_return', txt: k === 1 ? 'Volta Almo&ccedil;o' : 'Volta Intervalo ' + k };
+    if (i % 2) return k === 1 ? { txt: 'Sa&iacute;da Almo&ccedil;o' } : { txt: 'Sa&iacute;da Intervalo ' + k };
+    return { txt: k === 1 ? 'Volta Almo&ccedil;o' : 'Volta Intervalo ' + k };
   }
   function renderPunchSlots(values) {
     var n = Math.max(MIN_PUNCHES, values.length + (values.length % 2));
     var html = '';
     for (var i = 0; i < n; i++) {
       var l = punchLabel(i, n);
-      html += '<label class="punch-slot"><span class="ms" aria-hidden="true">' + l.ico + '</span>' +
+      html += '<label class="punch-slot">' +
         '<span class="punch-lbl">' + l.txt + '</span><input type="time" data-idx="' + i + '" value="' + (values[i] || '') + '"></label>';
     }
     $('punchRow').innerHTML = html;

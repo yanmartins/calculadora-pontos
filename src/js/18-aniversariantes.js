@@ -25,13 +25,13 @@
   // pesquisa pelo filtro de nome; o filtro do lado do cliente garante o casamento mesmo se a API devolver a mais
   function aniverSearch(q) {
     if (!pref('aniver')) return Promise.reject(new Error('aniversariantes desligados nas Prefer\u00eancias'));
-    if (!icarusAuth || !icarusAuth.token) return Promise.reject(new Error('conecte sua conta \u00cdcarus na aba Mais'));
+    if (!icarusAuth || !icarusAuth.token) return Promise.reject(new Error('conecte sua conta \u00cdcarus'));
     return fetch(ICARUS_BASE + '/pessoa/pesquisa/0', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + icarusAuth.token },
       body: JSON.stringify({ nome: q })
     }).then(function (r) {
-      if (r.status === 401 || r.status === 403) throw new Error('sess\u00e3o expirada \u2014 conecte novamente na aba Mais');
+      if (r.status === 401 || r.status === 403) throw new Error('sess\u00e3o expirada \u2014 conecte novamente em Conta Ícarus');
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (data) {

@@ -21,7 +21,7 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
 - `extras/abrir-app.*` servem o `dist/` em `localhost:8000` (os dados antigos ficam nessa origem; não mudar a porta) e
   abrem uma janela de app. Em `file://` não há notificações.
 - Ícones: Material Symbols reduzido à lista de `src/fonts/icones.txt` → ícone novo precisa entrar lá e rodar
-  `npm run fonts`. No tema Aero, os ícones viram desenhos estilo XP (`22-icones-xp.js`, `npm run icons-xp`).
+  `npm run fonts`. Nos temas Aero os ícones são desenhos autorais (`scripts/icones-aero.mjs`, `npm run icons-aero`, `22-icones-aero.js`): vetores em três quartos, com espessura e sombreado macio, convertidos em bitmaps de 16, 24, 32 e 48 px. O pixel aparente é de propósito: cada lugar usa a grade do seu tamanho exato (`19c-aero-icones.css`); não usar tamanhos intermediários, que borram. O pacote do Windows XP saiu em 23/12/2026; não voltar a usar ícones da Microsoft.
 - `npm run mock`: servidor que imita a API do Ícarus para testes.
 
 ## Atualização automática e publicação
@@ -90,7 +90,7 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
 - Testar sempre em ~1900px, ~900px e ~390px. ≥1200px os cards `.lg-half` ficam em duas colunas.
 - Temas:
   - Material claro/escuro, alto contraste como opção separada, cor de destaque;
-  - **Frutiger Aero** (vidro, cenário animado em DOM, ícones XP);
+  - **Frutiger Aero** (vidro, cenário animado em DOM, ícones autorais em bitmap);
   - na branch `feature/configuracoes`: estilo (Material / Frutiger Aero) separado do modo (claro / escuro / sistema),
     com Aero escuro;
   - temas 3D em WebGL (branches abaixo).
@@ -113,11 +113,22 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
   ruído fractal ladrilhável. A câmera desvia do relevo e da água.
   Paleta do Aero 3D: verde, azul-céu e branco mandam; cor quente só em pequenos pontos. Brilho sai da própria
   superfície do objeto, nunca de um disco ou bolha colado por cima.
-- **Layout do Material** (`19-material.css` + `08b-material-topo.js`, só com `data-theme` light/dark e a partir de 840px): barra
-  lateral, topo com a hora de sair (`renderTopo`), batidas numa fileira alinhada e, embaixo, uma linha fina só com trabalho e
-  intervalo (`renderLinhaDia`; metas e hora atual não se repetem ali, o card ficava poluído), anel grande e ícones em formas do Expressive. Nos outros temas fica escondido.
-- **Layout do Aero 3D** (`19b-aero3d-layout.css`): o mesmo do Material em vidro e gel (hora de sair solta no céu, relógio numa
-  bolha, doca de abas à esquerda). Não encadear filtros de sombra em elementos grandes: sobram restos na tela.
+- **Layout do Material** (`19-material.css` + `08b-material-topo.js`, a partir de 840px): barra lateral, topo com a hora de sair
+  (`renderTopo`), batidas numa fileira alinhada, anel grande e ícones em formas do Expressive.
+- **Gráfico da Projeção** (`projEscada` em `09-projecao.js`, `chEscada` em `07b-graficos.js`, `13b-escada.css`): escada até o alvo,
+  com a resposta em texto grande; corpo da coluna = o que resta, ponta = o que o dia mudou. Acima de 24 dias úteis vira versão densa.
+- **Tabela da Projeção** (`13c-plano.css`): valor calculado aparece liso, valor mudado por você fica preenchido (`.meu`). Só grava se o valor
+  mudou (`projSai`), e o foco volta ao campo certo depois de redesenhar (`data-f="data|campo"`). Dias de folga seguidos viram uma linha só.
+- **Movimento do Material** (`21-material-movimento.css`): formas em `clip-path: polygon` com 120 pontos cada (`--p-*`), por isso uma
+  se transforma na outra; mola em `--mola`. Cada animação responde ao mouse ou ao estado do dia; nada em loop com a tela parada.
+  Canto em repouso sempre em px (de 9999px a mudança de forma não aparece).
+- **Layout único** (desde 23/12/2026): todos os temas têm a mesma disposição: hora de sair em destaque, relógio numa forma, abas e
+  ações numa barra à esquerda. Material em `19-material.css`; Aero clássico, Resort e Aero 3D em `19b-aero-layout.css` (vidro e gel).
+  Horários em gel e esfera do Panorama (`17c-tema-praia.css`) também valem para os três Aero; o vidro dos cards é de cada um.
+  Não encadear filtros de sombra em elementos grandes: sobram restos na tela. A linha do dia do Registro saiu: o anel já mostra isso.
+- **Liquid Glass (Apple) e Fluent 2 (Microsoft)** foram feitos e removidos em 23/12/2026: o Yan não gostou de nenhum. Não refazer sem ele pedir.
+- **Configurações e Conta** (`paineis.html`, `08c-paineis.js`, `20-paineis.css`): painéis por cima da tela, estilo menu de TV
+  (lista de seções; escolher uma troca a tela dentro do painel), não são abas. Os botões ficam no fim do menu lateral (bater ponto no topo dele) (`posicionaAcoes`). Nos temas com cenário os cards somem com o painel aberto, para ver a mudança ao vivo.
 - **Noite do Aero 3D** (`22g-galaxia.js`): galáxia espiral, via láctea e estrelas, montadas só quando anoitece.
 - **Cor do tema nos 3D**: não é filtro. Cada malha diz o que troca de cor em `cor: { de, piso, alvo, f }` e o shader (`tinge`,
   em `22c`) pinta o material antes da luz; as cores ficam em `CORES` (`22d`). Verde-água é o padrão = cores originais.
@@ -133,7 +144,7 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
 ## Branches (12/2026)
 
 - `master`: publicada. Alertas do Ícarus e saldo certo já publicados; "abonos não lançados" pode estar só local.
-- `feature/configuracoes`: Configurações em seções recolhíveis com preferências (aparência, jornada e regras,
+- `feature/configuracoes`: Configurações em seções com preferências (aparência, jornada e regras,
   notificações, Ícarus e privacidade, dados), `REGRA` dinâmico via `pref()`, temas estilo × modo. Ao trazer a master,
   conflitos típicos em `01-regras.js`, `08-render.js` e `09-projecao.js` (valores fixos → `REGRA.*`/`pref()`).
 - `feature/tema-praia` (local), `feature/tema-resort` (no remoto), `feature/tema-aero-3d`.

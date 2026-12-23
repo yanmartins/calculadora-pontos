@@ -11,9 +11,6 @@
   .card-ico .ms { font-size: 22px; }
   .field label .ms { font-size: 14px; color: var(--accent); }
   .ms.lbl-ico { font-size: 13px; }
-  .punch-slot .ms { position: absolute; top: 11px; right: 11px; font-size: 15px; color: var(--text-3); opacity: .75; }
-  .punch-slot.done .ms { color: var(--accent); }
-  .punch-slot.next .ms { color: var(--on-accent-c); }
   .ms.dash-tile-ico { font-size: 15px; }
   .btn-add .ms { font-size: 16px; }
   #btnIcarusSync.spinning .ms { animation: icarusSpin 1s linear infinite; }
@@ -58,9 +55,6 @@
   /* nav: ícone dá um "pop" com giro ao ativar */
   .nav-item.active .nav-pill .ms { animation: nav-pop .4s var(--spring); }
   @keyframes nav-pop { 0% { transform: scale(.7) rotate(-10deg); } 60% { transform: scale(1.15) rotate(4deg); } 100% { transform: none; } }
-  /* próxima batida: ícone flutua chamando atenção */
-  .punch-slot.next .ms { animation: gentle-bob 2.6s ease-in-out infinite; }
-  @keyframes gentle-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
   /* playhead da timeline pulsa */
   .tl-now-dot::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--accent); animation: now-ring 2.2s ease-out infinite; }
   @keyframes now-ring { 0% { transform: scale(.55); opacity: .7; } 75%, 100% { transform: scale(1.5); opacity: 0; } }
@@ -93,5 +87,4 @@
      Animações infinitas mantêm a GPU desenhando a 60 fps o dia todo, mesmo com a janela
      minimizada ou em aba de segundo plano. html.bg é ligado quando a janela fica oculta (sem foco, mas
      visível, continua animando); ao voltar, os loops recomeçam. */
-  html.bg .punch-slot.next .ms,
-  html.bg .tl-now-dot::after, html.bg .ch-mark.today::after { animation: none; }
+  html.bg .tl-now-dot::after { animation: none; }

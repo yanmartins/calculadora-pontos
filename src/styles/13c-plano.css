@@ -1,0 +1,30 @@
+  /* ===== TABELA DO PLANO POR DIA (09-projecao.js) =====
+     valor calculado = texto liso; ao passar o mouse vira campo; valor mudado por você = campo preenchido na cor do tema */
+  .pj-tab-topo { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 48px; margin-bottom: 8px; }
+  .pj-tab-topo .ch-title { margin: 0 0 2px; }
+  .pj-tab-topo p { margin: 0; font-size: .875rem; color: var(--text-2); }
+  .proj-table :is(th, td) { padding-top: 4px; padding-bottom: 4px; white-space: nowrap; }
+  .proj-table tbody tr:not(.proj-tr-sep, .proj-tr-folga) { height: 50px; }
+  .proj-table .esp-td-dia { font-size: .9375rem; color: var(--text-2); } .proj-table .esp-td-dia b { display: inline-block; min-width: 2.4em; color: var(--text); }
+  .proj-table .proj-tr-today .esp-td-dia b { color: var(--accent); }
+  .proj-table .proj-tol { display: block; }
+  html:root[data-theme]:not([data-theme="aero"]) .proj-table input { background: transparent; border: 1px solid transparent; border-radius: 10px; transition: background-color .15s, border-color .15s; }
+  html:root[data-theme]:not([data-theme="aero"]) .proj-table tr:hover input:not(.meu) { background: var(--input-bg); }
+  html:root[data-theme]:not([data-theme="aero"]) .proj-table input:focus { background: var(--input-bg); border-color: var(--accent); }
+  html:root:root:root:root .proj-table input.meu { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--text); font-weight: 700; }
+  .proj-table input[type="time"] { width: 84px; text-align: center; }
+  .proj-table input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+  .proj-table input[type="number"] { width: 52px; }
+  .pj-min { font-size: .8125rem; color: var(--text-3); }
+  .proj-table tr:not(.proj-tr-sep, .proj-tr-folga, .proj-tr-falta) > :is(:nth-child(2), :nth-child(3), :nth-child(4)) { text-align: center; }
+  .pj-min { position: relative; } .pj-min::after { content: 'min'; position: absolute; left: calc(100% + 2px); top: 50%; translate: 0 -50%; }
+  .pj-dif { --c: var(--text-3); } .pj-dif.sobe { --c: var(--ch-good); } .pj-dif.desce { --c: var(--ch-bad); }
+  .proj-table .pj-acoes { text-align: right; }
+  .pj-acao { min-height: 34px; padding: 0 12px; border: 0; border-radius: 99px; background: none; color: var(--text-3); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s; }
+  .pj-acao.desfaz { color: var(--accent); }
+  .proj-table tr:hover .pj-acao:not(.desfaz) { color: var(--text-2); }
+  .proj-table .pj-acao:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+  .proj-table .pj-acao.falta:hover { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+  .pj-folga { display: flex; align-items: center; gap: 4px; min-height: 36px; font-size: .8125rem; color: var(--text-3); }
+  .pj-folga span { margin-right: auto; } .pj-folga b { font-weight: 600; margin-right: 8px; color: var(--text-2); }
+  .proj-tr-folga td { background: color-mix(in srgb, var(--text) 4%, transparent); }

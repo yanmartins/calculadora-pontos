@@ -12,7 +12,7 @@
     } catch (e) {}
   }
   function icarusStatus(msg, cls) {
-    ['icarusSyncStatus', 'icarusLoginStatus', 'dlgLoginStatus'].forEach(function (id) {
+    ['icarusSyncStatus', 'icarusLoginStatus'].forEach(function (id) {
       var el = $(id); if (!el) return;
       el.textContent = msg || '';
       el.className = 'icarus-status' + (cls ? ' ' + cls : '');
@@ -34,31 +34,17 @@
     if (ai) ai.textContent = logged ? 'account_circle' : 'login';
   }
 
-  // ícone do header: logado abre a gestão completa na aba Mais; deslogado abre o popup
+  // bater ponto é a única tela fora das abas; Voltar retorna para a aba de onde ela foi aberta
   var screenFrom = 'hoje';
   function openScreen(page) {
     var cur = document.querySelector('.nav-item.active');
     screenFrom = (cur && cur.getAttribute('data-page')) || 'hoje';
     switchPage(page);
   }
-  window.icarusAccount = function () { openScreen('conta'); };
-  window.openConfig = function () { openScreen('config'); };
   window.screenBack = function () { switchPage(screenFrom); };
-
-  // popup de login obrigatório (não tira o usuário da tela atual)
-  window.loginOpen = function () {
-    $('loginScrim').hidden = false;
-    $('dlgUser').value = (icarusAuth && icarusAuth.username) || '';
-    $('dlgPass').value = '';
-    $('dlgLoginStatus').textContent = '';
-    setTimeout(function () { ($('dlgUser').value ? $('dlgPass') : $('dlgUser')).focus(); }, 50);
-  };
-  window.loginClose = function () { $('loginScrim').hidden = true; };
-  window.icarusDlgLogin = function () {
-    icarusLoginCore($('dlgUser').value.trim(), $('dlgPass').value, 'dlgLoginBtn').then(function (ok) {
-      if (ok && icarusAuth.idColaborador) { loginClose(); icarusSync(); }
-    });
-  };
+  window.icarusAccount = function () { abrePainel('contaPainel', 'acctBtn', true); };
+  // uma ação precisa da conta: abre o mesmo painel já dizendo o motivo
+  window.loginOpen = function () { abrePainel('contaPainel', 'acctBtn'); icarusStatus('Isso precisa da sua conta Ícarus', ''); };
 
   // a resposta do login é um map genérico: procura o JWT e o id do colaborador em qualquer nível
   function icarusFindToken(obj) {
@@ -98,7 +84,7 @@
     } catch (e) { return null; }
   }
 
-  // núcleo de login compartilhado (card da aba Mais + popup) → Promise<bool sucesso>
+  // núcleo do login → Promise<bool sucesso>
   function icarusLoginCore(u, p, btnId) {
     if (!u || !p) { icarusStatus('Preencha usuário e senha', 'err'); return Promise.resolve(false); }
     var btn = btnId && $(btnId); if (btn) btn.disabled = true;
@@ -118,10 +104,10 @@
         var id = icarusFindId(res.json) || icarusFindId(icarusJwtPayload(token));
         icarusAuth = { token: token, username: u, idColaborador: id || (icarusAuth && icarusAuth.idColaborador) || null };
         icarusSaveAuth();
-        $('icarusPass').value = ''; var dp = $('dlgPass'); if (dp) dp.value = '';
+        $('icarusPass').value = '';
         icarusRenderUI();
         if (icarusAuth.idColaborador) icarusStatus('Conectado', 'ok');
-        else icarusStatus('Conectado — informe o ID do colaborador na aba Mais', 'err');
+        else icarusStatus('Conectado. Informe o ID do colaborador', 'err');
         return true;
       })
       .catch(function (e) { icarusStatus('Falha no login: ' + e.message, 'err'); return false; })
@@ -129,7 +115,7 @@
   }
   window.icarusLogin = function () {
     icarusLoginCore($('icarusUser').value.trim(), $('icarusPass').value, 'btnIcarusLogin').then(function (ok) {
-      if (ok && icarusAuth.idColaborador) icarusSync();
+      if (ok && icarusAuth.idColaborador) { fechaPainel(); icarusSync(); }
     });
   };
   window.icarusLogout = function () {
@@ -286,7 +272,7 @@
           icarusAuth.token = null;
           icarusSaveAuth();
           icarusRenderUI();
-          throw new Error('sessão expirada — conecte novamente na aba Mais');
+          throw new Error('sessão expirada — conecte novamente em Conta Ícarus');
         }
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();

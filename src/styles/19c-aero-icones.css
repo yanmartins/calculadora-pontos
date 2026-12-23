@@ -1,0 +1,14 @@
+  /* ============================================================
+     ÍCONES DOS TEMAS AERO: em que grade cada lugar mostra o desenho
+     O ícone só tem o pixel nítido se aparecer no tamanho em que foi gerado (16, 24, 32 ou 48; scripts/icones-aero.mjs).
+     Por isso os tamanhos aqui são sempre um desses quatro; nada de 22 ou 26 px. Sem regra aqui, vale a de 16.
+     (:root repetido para ganhar do 19b-aero-layout.css.)
+     ============================================================ */
+  html:root:root:root:root:root[data-theme="aero"][data-aero="classico"] {
+    & :is(.nav-pill, .acct-btn, .card-ico, .tv-item, .tv-topo, .tv-voltar, .esp-nav-btn, .cfg-aviso) > .ms[data-ic], & .dash-tile-ico.ms, & .dialog-ico.ms { filter: none; }
+    & :is(.nav-pill, .acct-btn.acct-punch, .card-ico, .tv-topo, .esp-nav-btn) > .ms, & .tv-item > .ms:not(.tv-seta) { --img: var(--i32); --tam: 32px; width: 32px; height: 32px; font-size: 32px; }
+    & :is(.acct-btn:not(.acct-punch), .tv-voltar, .cfg-aviso) > .ms, & .tv-seta.ms, & .dash-tile-ico.ms { --img: var(--i24); --tam: 24px; width: 24px; height: 24px; font-size: 24px; }
+    & .dialog-ico.ms { --img: var(--i48); --tam: 48px; }
+    & :is(.hdr-cd-chip, .theme-btn, .field label, .btn-add, .punch-act) > .ms[data-ic] { width: 16px; height: 16px; flex: none; }
+    & .nav-pill { overflow: visible; }
+  }

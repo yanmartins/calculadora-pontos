@@ -1,7 +1,7 @@
   /* ============================================================
      TEMA FRUTIGER AERO CLÁSSICO (data-theme="aero" + data-aero="classico")
      O tema Aero como era antes da reforma estilo Windows 7 (cópia do 15-tema-aero.css daquela
-     versão); os ícones são os mesmos do Aero novo (16-icones-xp.css). As classes do cenário usam o prefixo aeroc- para não se
+     versão); os ícones são os mesmos do Aero novo (16-icones-aero.css). As classes do cenário usam o prefixo aeroc- para não se
      misturar com as do Aero novo; o cenário fica em 23b-cenario-aero-classico.js.
      ============================================================ */
   /* ============================================================
@@ -258,7 +258,7 @@
   [data-theme="aero"][data-aero="classico"] .clock-sec { font-weight: 800; }
   [data-theme="aero"][data-aero="classico"] .timer { color: oklch(0.337 calc(0.077 * var(--aeroc-c)) calc(var(--aeroc-h) + 6)); text-shadow: 0 1px 0 rgba(255,255,255,.8); font-weight: 700; }
 
-  /* ===== ícones no jeito do Windows XP: cheios, coloridos com brilho, contorno escuro e sombra ===== */
+  /* ===== ícones: cheios, coloridos com brilho, contorno escuro e sombra ===== */
   [data-theme="aero"][data-aero="classico"] .ms {
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     background: linear-gradient(180deg, color-mix(in srgb, currentColor 18%, #fff) 0%, color-mix(in srgb, currentColor 62%, #fff) 38%, currentColor 72%, color-mix(in srgb, currentColor 78%, #000) 100%);
@@ -270,10 +270,10 @@
   [data-theme="aero"][data-aero="classico"] :is(.btn-primary, .btn-add, .brand, .btn-config.active) .ms {
     background: none; -webkit-text-fill-color: currentColor; -webkit-text-stroke: 0; filter: drop-shadow(0 1px 1px oklch(0.311 calc(0.087 * var(--aeroc-c)) calc(var(--aeroc-h) + 9) / .5));
   }
-  /* ícones: os mesmos do Aero novo (16-icones-xp.css, pacote XP). Glifos da fonte ganham sombra curta e dura;
+  /* ícones: os mesmos do Aero novo (16-icones-aero.css). Glifos da fonte ganham sombra curta e dura;
      :where() deixa esta regra mais fraca que a de cada PNG (que já traz a própria sombra e tira esta) */
   :where([data-theme="aero"][data-aero="classico"]) .ms[data-ic] { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.16)); text-shadow: none; }
-  [data-theme="aero"][data-aero="classico"] :is(.punch-slot .ms, .dash-tile-ico) { opacity: 1; } /* ícones coloridos: sem o apagado do glifo da base */
+  [data-theme="aero"][data-aero="classico"] .dash-tile-ico { opacity: 1; } /* ícones coloridos: sem o apagado do glifo da base */
   /* ícone do card solto, grande, como os ícones do XP (sem a bolha) */
   [data-theme="aero"][data-aero="classico"] .card-ico, [data-theme="aero"][data-aero="classico"] .card.collapsible.open .card-ico { background: none !important; border: none; box-shadow: none; border-radius: 0; animation: none; } /* !important: as regras por #id do 02-cards */
   [data-theme="aero"][data-aero="classico"] .card-ico .ms { font-size: 32px; }
@@ -337,10 +337,6 @@
   [data-theme="aero"][data-aero="classico"] .ch-ring-track { stroke: oklch(0.932 calc(0.022 * var(--aeroc-c)) calc(var(--aeroc-h) - 1)); }
 
   /* linha do saldo projetado: traço azul Aero com brilho; pontos em orbe */
-  [data-theme="aero"][data-aero="classico"] .ch-stroke { stroke: var(--accent); stroke-width: 2.5; filter: drop-shadow(0 2px 2px oklch(0.500 calc(0.149 * var(--aeroc-c)) calc(var(--aeroc-h) + 12) / .3)); }
-  [data-theme="aero"][data-aero="classico"] .ch-mark, [data-theme="aero"][data-aero="classico"] .ch-pt { background: var(--aeroc-orb), var(--accent); box-shadow: 0 0 0 2px #fff, 0 1px 3px oklch(0.352 calc(0.102 * var(--aeroc-c)) calc(var(--aeroc-h) + 11) / .4); }
-  [data-theme="aero"][data-aero="classico"] .ch-mark.zera { background: var(--aeroc-orb), var(--ch-good); }
-  [data-theme="aero"][data-aero="classico"] .ch-mark.fim { background: var(--aeroc-orb), var(--text-2); }
   [data-theme="aero"][data-aero="classico"] .ch-ref span { background: #fff; border-radius: 4px; }
 
   /* cards translúcidos: a cortina na cor do card (::after) apareceria como mancha sólida;
@@ -537,7 +533,7 @@
      botões do topo, remover, botões de texto, amostras de cor e diálogos) no padrão
      vidro/gel do tema. html:root dá a estas regras a força de seletor que vence as do Material.
      ============================================================ */
-  /* setas de período do Espelho (as setas verdes vêm do pacote de ícones, 16-icones-xp.css) */
+  /* setas de período do Espelho (as setas verdes vêm do pacote de ícones, 16-icones-aero.css) */
   html:root[data-theme="aero"][data-aero="classico"] .esp-nav-btn { background: none !important; border: 0 !important; box-shadow: none !important; width: 44px; height: 44px; transition: transform .25s cubic-bezier(.3,1.6,.5,1), filter .2s; }
   html:root[data-theme="aero"][data-aero="classico"] .esp-nav-btn .ms { font-size: 38px; width: 38px; height: 38px; filter: drop-shadow(0 2px 3px rgba(20,80,10,.35)); }
   html:root[data-theme="aero"][data-aero="classico"] .esp-nav-btn:hover { transform: scale(1.08); filter: brightness(1.08); }
@@ -578,11 +574,6 @@
   html:root[data-theme="aero"][data-aero="classico"] [id="icarusHeadStatus"]:empty { display: none; }
 
   /* botão "Falta" da projeção: botãozinho de vidro; marcado vira gel vermelho */
-  html:root[data-theme="aero"][data-aero="classico"] .proj-falta-btn { border-radius: 999px; color: oklch(0.4 calc(0.1 * var(--aeroc-c)) var(--aeroc-h)); border: 1px solid oklch(0.62 calc(0.1 * var(--aeroc-c)) var(--aeroc-h) / .5);
-    background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.55) 50%, rgba(255,255,255,.2) 51%, rgba(255,255,255,.6) 100%), oklch(0.9 calc(0.04 * var(--aeroc-c)) var(--aeroc-h) / .6);
-    box-shadow: inset 0 1px 0 #fff, 0 1px 2px oklch(0.35 calc(0.1 * var(--aeroc-c)) var(--aeroc-h) / .2); text-shadow: 0 1px 0 #fff; }
-  html:root[data-theme="aero"][data-aero="classico"] .proj-falta-btn.active { color: #fff; border-color: #a41c1c; text-shadow: 0 1px 1px rgba(90,0,0,.5);
-    background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 50%, rgba(255,255,255,0) 51%), linear-gradient(180deg, #ff8a8a, #e43a3a 50%, #c91f1f 51%, #ee5d5d); }
 
   /* cabeçalho das tabelas (Espelho e plano por dia): faixa de vidro com divisórias, como as listas do Vista */
   html:root[data-theme="aero"][data-aero="classico"] :is(.esp-table, .proj-table) th { background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.7) 50%, oklch(0.93 calc(0.03 * var(--aeroc-c)) var(--aeroc-h) / .75) 51%, oklch(0.96 calc(0.02 * var(--aeroc-c)) var(--aeroc-h) / .8) 100%) !important;

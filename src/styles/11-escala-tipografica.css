@@ -19,7 +19,7 @@
   }
   .card-titles h2 { font-size: var(--tt-t-m); font-weight: 500; letter-spacing: .009375rem; }
   .card-sub { font-size: var(--tt-b-m); }
-  .btn-primary, .btn-add, .btn-config, .proj-falta-btn, .theme-btn { font-size: var(--tt-l-l); font-weight: 500; letter-spacing: .00625rem; }
+  .btn-primary, .btn-add, .btn-config, .theme-btn { font-size: var(--tt-l-l); font-weight: 500; letter-spacing: .00625rem; }
   .nav-item { font-size: var(--tt-l-m); letter-spacing: .03125rem; }
   .chip { font-size: var(--tt-l-l); font-weight: 500; }
   .tl-badge, .nolunch-chip, .proj-fds-badge, .holiday-period-badge, .abono-period-badge { font-size: var(--tt-l-s); }

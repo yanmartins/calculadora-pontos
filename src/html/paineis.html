@@ -1,67 +1,30 @@
-  <!-- ================= CONTA / CONFIG ================= -->
-
-  <div class="card page-conta" data-page="conta">
-    <button class="conta-back" onclick="screenBack()"><span class="ms" aria-hidden="true">arrow_back</span> Voltar</button>
-  </div>
-  <section class="card" id="secIcarus" data-page="conta">
-    <header class="card-head">
-      <span class="card-ico">
-        <span class="ms" aria-hidden="true">cloud</span>
-      </span>
-      <div class="card-titles">
-        <h2>Conta &Iacute;carus</h2>
-        <p class="card-sub">Busca batidas e saldo automaticamente</p>
-      </div>
-      <span class="chip" id="icarusHeadStatus"></span>
-    </header>
-    <div class="card-body">
-      <div id="icarusLoginForm">
-        <div class="grid-2">
-          <div class="field">
-            <label for="icarusUser"><span class="ms" aria-hidden="true">person</span>Usu&aacute;rio</label>
-            <input type="text" id="icarusUser" autocomplete="username" autocapitalize="none">
-          </div>
-          <div class="field">
-            <label for="icarusPass"><span class="ms" aria-hidden="true">lock</span>Senha</label>
-            <input type="password" id="icarusPass" autocomplete="current-password" onkeydown="if(event.key==='Enter')icarusLogin()">
-          </div>
-        </div>
-        <button class="btn-primary" id="btnIcarusLogin" onclick="icarusLogin()" style="margin-top:14px">Conectar</button>
-        <div class="meta-add-hint">A senha n&atilde;o &eacute; armazenada — somente o token de acesso fica salvo neste dispositivo. Ao conectar, as batidas de hoje e o saldo de ontem s&atilde;o preenchidos automaticamente.</div>
-      </div>
-      <div id="icarusConnected" style="display:none">
-        <div class="config-row">
-          <span class="config-label" id="icarusWho">Conectado</span>
-          <button class="btn-config" onclick="icarusLogout()">Desconectar</button>
-        </div>
-        <div class="config-row">
-          <span class="config-label">ID do colaborador</span>
-          <input type="text" class="icarus-mini-input" id="icarusIdColab" inputmode="numeric" placeholder="&mdash;" onchange="icarusSetId(this.value)">
-        </div>
-        <div class="config-row">
-          <span class="config-label">Buscar batidas e saldo agora</span>
-          <button class="btn-config" onclick="icarusSync()">Sincronizar</button>
-        </div>
-      </div>
-      <div class="icarus-status" id="icarusLoginStatus" role="status"></div>
+<!-- PAINÉIS (src/js/08c-paineis.js): abrem por cima da tela, ao lado do menu lateral, como o menu de uma TV -->
+<div class="scrim tv-scrim" id="configPainel" hidden>
+  <div class="card tv-painel tv-config" role="dialog" aria-modal="true" aria-labelledby="configTit">
+    <div class="tv-lista" id="cfgLista">
+      <h2 class="tv-tit" id="configTit">Configura&ccedil;&otilde;es</h2>
+      <button type="button" class="tv-item" id="tab-secConfig" data-sec="secConfig" onclick="cfgSecao('secConfig')">
+        <span class="ms" aria-hidden="true">palette</span><span class="tv-item-txt"><b>Apar&ecirc;ncia</b><small>Tema, cor, formato e anima&ccedil;&otilde;es</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
+      </button>
+      <button type="button" class="tv-item" id="tab-secCfgJornada" data-sec="secCfgJornada" onclick="cfgSecao('secCfgJornada')">
+        <span class="ms" aria-hidden="true">work_history</span><span class="tv-item-txt"><b>Jornada e regras</b><small>Jornada, toler&acirc;ncia, per&iacute;odo e PLR</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
+      </button>
+      <button type="button" class="tv-item" id="tab-secCfgNotif" data-sec="secCfgNotif" onclick="cfgSecao('secCfgNotif')">
+        <span class="ms" aria-hidden="true">notifications</span><span class="tv-item-txt"><b>Notifica&ccedil;&otilde;es</b><small>Avisos de sa&iacute;da, intervalo e entrada</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
+      </button>
+      <button type="button" class="tv-item" id="tab-secCfgIcarus" data-sec="secCfgIcarus" onclick="cfgSecao('secCfgIcarus')">
+        <span class="ms" aria-hidden="true">cloud_sync</span><span class="tv-item-txt"><b>&Iacute;carus e privacidade</b><small>O que o app busca sozinho</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
+      </button>
+      <button type="button" class="tv-item" id="tab-secCfgDados" data-sec="secCfgDados" onclick="cfgSecao('secCfgDados')">
+        <span class="ms" aria-hidden="true">database</span><span class="tv-item-txt"><b>Dados</b><small>Exportar, importar e apagar</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
+      </button>
+      <button type="button" class="tv-item" id="tab-secCfgSobre" data-sec="secCfgSobre" onclick="cfgSecao('secCfgSobre')">
+        <span class="ms" aria-hidden="true">info</span><span class="tv-item-txt"><b>Sobre</b><small>Vers&atilde;o e novidades</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
+      </button>
     </div>
-  </section>
-
-  <div class="card page-back-bar" data-page="config">
-    <button class="conta-back" onclick="screenBack()"><span class="ms" aria-hidden="true">arrow_back</span> Voltar</button>
-  </div>
-  <section class="card collapsible open" id="secConfig" data-page="config">
-    <header class="card-head" role="button" tabindex="0" aria-expanded="true" onclick="toggleCard('secConfig')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secConfig');}">
-      <span class="card-ico">
-        <span class="ms" aria-hidden="true">palette</span>
-      </span>
-      <div class="card-titles">
-        <h2>Apar&ecirc;ncia</h2>
-        <p class="card-sub">Tema, cor, formato e anima&ccedil;&otilde;es</p>
-      </div>
-      <span class="ms card-caret" aria-hidden="true">expand_more</span>
-    </header>
-    <div class="card-body">
+      <section class="tv-sec" id="secConfig" aria-label="Apar&ecirc;ncia" hidden>
+        <header class="tv-sec-topo"><button type="button" class="tv-voltar" aria-label="Voltar para Configura&ccedil;&otilde;es" onclick="cfgVoltar()"><span class="ms" aria-hidden="true">arrow_back</span></button><h3 class="tv-sec-tit">Apar&ecirc;ncia</h3></header>
+        <div class="tv-corpo">
       <div class="config-row">
         <span class="config-label">Estilo</span>
         <div class="theme-switcher" role="group" aria-label="Estilo">
@@ -202,20 +165,11 @@
         <span class="config-label">Layout dos cards<br><small class="config-hint">Volta a ordem, a largura e os cards abertos ao padr&atilde;o</small></span>
         <button class="btn-config" onclick="cfgRestauraLayout()">Restaurar</button>
       </div>
-    </div>
-  </section>
-  <section class="card collapsible" id="secCfgJornada" data-page="config">
-    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgJornada')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgJornada');}">
-      <span class="card-ico">
-        <span class="ms" aria-hidden="true">work_history</span>
-      </span>
-      <div class="card-titles">
-        <h2>Jornada e regras</h2>
-        <p class="card-sub">Jornada, toler&acirc;ncia, per&iacute;odo e PLR</p>
-      </div>
-      <span class="ms card-caret" aria-hidden="true">expand_more</span>
-    </header>
-    <div class="card-body">
+        </div>
+      </section>
+      <section class="tv-sec" id="secCfgJornada" aria-label="Jornada e regras" hidden>
+        <header class="tv-sec-topo"><button type="button" class="tv-voltar" aria-label="Voltar para Configura&ccedil;&otilde;es" onclick="cfgVoltar()"><span class="ms" aria-hidden="true">arrow_back</span></button><h3 class="tv-sec-tit">Jornada e regras</h3></header>
+        <div class="tv-corpo">
       <p class="cfg-aviso"><span class="ms" aria-hidden="true">info</span><span>O saldo do &Iacute;carus continua valendo. Estas regras mudam s&oacute; as metas, a proje&ccedil;&atilde;o e as inconsist&ecirc;ncias calculadas aqui.</span></p>
       <div class="config-row">
         <span class="config-label">Jornada di&aacute;ria<br><small class="config-hint">Horas l&iacute;quidas por dia de trabalho</small></span>
@@ -253,20 +207,11 @@
         <span class="config-label">Valores padr&atilde;o<br><small class="config-hint">CLT 40h: 8h por dia, &plusmn;10 min, limite 10h, per&iacute;odo do dia 26, seg a sex</small></span>
         <button class="btn-config" onclick="cfgRegrasPadrao()">Restaurar</button>
       </div>
-    </div>
-  </section>
-  <section class="card collapsible" id="secCfgNotif" data-page="config">
-    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgNotif')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgNotif');}">
-      <span class="card-ico">
-        <span class="ms" aria-hidden="true">notifications</span>
-      </span>
-      <div class="card-titles">
-        <h2>Notifica&ccedil;&otilde;es</h2>
-        <p class="card-sub">Avisos de sa&iacute;da, intervalo e entrada</p>
-      </div>
-      <span class="ms card-caret" aria-hidden="true">expand_more</span>
-    </header>
-    <div class="card-body">
+        </div>
+      </section>
+      <section class="tv-sec" id="secCfgNotif" aria-label="Notifica&ccedil;&otilde;es" hidden>
+        <header class="tv-sec-topo"><button type="button" class="tv-voltar" aria-label="Voltar para Configura&ccedil;&otilde;es" onclick="cfgVoltar()"><span class="ms" aria-hidden="true">arrow_back</span></button><h3 class="tv-sec-tit">Notifica&ccedil;&otilde;es</h3></header>
+        <div class="tv-corpo">
       <div class="config-row">
         <span class="config-label">Notifica&ccedil;&otilde;es<br><small class="config-hint">O navegador pede permiss&atilde;o na primeira vez</small></span>
         <button class="btn-config" id="btnNotif" onclick="toggleNotifications()">Ativar</button>
@@ -291,20 +236,11 @@
         <span class="config-label">Som</span>
         <div class="cfg-acoes"><button type="button" class="sw" role="switch" aria-checked="false" data-pref="notifSom" aria-label="Tocar som nos avisos"><span class="sw-bola"></span></button><button class="btn-config" onclick="cfgTestaAviso()">Testar</button></div>
       </div>
-    </div>
-  </section>
-  <section class="card collapsible" id="secCfgIcarus" data-page="config">
-    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgIcarus')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgIcarus');}">
-      <span class="card-ico">
-        <span class="ms" aria-hidden="true">cloud_sync</span>
-      </span>
-      <div class="card-titles">
-        <h2>&Iacute;carus e privacidade</h2>
-        <p class="card-sub">O que o app busca sozinho</p>
-      </div>
-      <span class="ms card-caret" aria-hidden="true">expand_more</span>
-    </header>
-    <div class="card-body">
+        </div>
+      </section>
+      <section class="tv-sec" id="secCfgIcarus" aria-label="&Iacute;carus e privacidade" hidden>
+        <header class="tv-sec-topo"><button type="button" class="tv-voltar" aria-label="Voltar para Configura&ccedil;&otilde;es" onclick="cfgVoltar()"><span class="ms" aria-hidden="true">arrow_back</span></button><h3 class="tv-sec-tit">&Iacute;carus e privacidade</h3></header>
+        <div class="tv-corpo">
       <div class="config-row">
         <span class="config-label">Sincronizar ao abrir<br><small class="config-hint">Busca batidas e saldo quando o app abre</small></span>
         <button type="button" class="sw" role="switch" aria-checked="false" data-pref="syncAbrir" aria-label="Sincronizar ao abrir"><span class="sw-bola"></span></button>
@@ -325,20 +261,11 @@
         <span class="config-label">Dados do &Iacute;carus salvos<br><small class="config-hint">Apaga espelho, abonos e aniversariantes guardados. O login continua</small></span>
         <button class="btn-config" onclick="cfgLimpaCache()">Limpar</button>
       </div>
-    </div>
-  </section>
-  <section class="card collapsible" id="secCfgDados" data-page="config">
-    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgDados')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgDados');}">
-      <span class="card-ico">
-        <span class="ms" aria-hidden="true">database</span>
-      </span>
-      <div class="card-titles">
-        <h2>Dados</h2>
-        <p class="card-sub">Exportar, importar e apagar</p>
-      </div>
-      <span class="ms card-caret" aria-hidden="true">expand_more</span>
-    </header>
-    <div class="card-body">
+        </div>
+      </section>
+      <section class="tv-sec" id="secCfgDados" aria-label="Dados" hidden>
+        <header class="tv-sec-topo"><button type="button" class="tv-voltar" aria-label="Voltar para Configura&ccedil;&otilde;es" onclick="cfgVoltar()"><span class="ms" aria-hidden="true">arrow_back</span></button><h3 class="tv-sec-tit">Dados</h3></header>
+        <div class="tv-corpo">
       <div class="config-row">
         <span class="config-label">Exportar e importar<br><small class="config-hint">Arquivo .json &mdash; voc&ecirc; escolhe o que entra</small></span>
         <div class="config-actions">
@@ -351,20 +278,11 @@
         <span class="config-label">Apagar tudo<br><small class="config-hint">Remove batidas, f&eacute;rias, metas, prefer&ecirc;ncias e o login deste dispositivo</small></span>
         <button class="btn-config cfg-perigo" onclick="cfgApagaTudo()">Apagar</button>
       </div>
-    </div>
-  </section>
-  <section class="card collapsible" id="secCfgSobre" data-page="config">
-    <header class="card-head" role="button" tabindex="0" aria-expanded="false" onclick="toggleCard('secCfgSobre')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('secCfgSobre');}">
-      <span class="card-ico">
-        <span class="ms" aria-hidden="true">info</span>
-      </span>
-      <div class="card-titles">
-        <h2>Sobre</h2>
-        <p class="card-sub">Vers&atilde;o e novidades</p>
-      </div>
-      <span class="ms card-caret" aria-hidden="true">expand_more</span>
-    </header>
-    <div class="card-body">
+        </div>
+      </section>
+      <section class="tv-sec" id="secCfgSobre" aria-label="Sobre" hidden>
+        <header class="tv-sec-topo"><button type="button" class="tv-voltar" aria-label="Voltar para Configura&ccedil;&otilde;es" onclick="cfgVoltar()"><span class="ms" aria-hidden="true">arrow_back</span></button><h3 class="tv-sec-tit">Sobre</h3></header>
+        <div class="tv-corpo">
       <div class="config-row">
         <span class="config-label">Vers&atilde;o<br><small class="config-hint" id="updVersao"></small></span>
         <button class="btn-config" id="btnUpd" onclick="updVerificar('config')">Verificar atualiza&ccedil;&atilde;o</button>
@@ -373,5 +291,50 @@
         <span class="config-label">Novidades</span>
         <ul class="upd-notas" id="cfgNotas"></ul>
       </div>
+        </div>
+      </section>
+    <button type="button" class="tv-fechar" aria-label="Fechar" onclick="fechaPainel()">&times;</button>
+  </div>
+</div>
+
+<div class="scrim tv-scrim" id="contaPainel" hidden>
+  <div class="card tv-painel tv-conta" role="dialog" aria-modal="true" aria-labelledby="contaTit">
+    <header class="tv-topo">
+      <span class="ms" aria-hidden="true">cloud</span>
+      <div><h2 class="tv-tit" id="contaTit">Conta &Iacute;carus</h2><p class="card-sub">Busca batidas e saldo automaticamente</p></div>
+      <span class="chip" id="icarusHeadStatus"></span>
+    </header>
+    <div class="tv-corpo">
+      <div id="icarusLoginForm">
+        <div class="grid-2">
+          <div class="field">
+            <label for="icarusUser"><span class="ms" aria-hidden="true">person</span>Usu&aacute;rio</label>
+            <input type="text" id="icarusUser" autocomplete="username" autocapitalize="none">
+          </div>
+          <div class="field">
+            <label for="icarusPass"><span class="ms" aria-hidden="true">lock</span>Senha</label>
+            <input type="password" id="icarusPass" autocomplete="current-password" onkeydown="if(event.key==='Enter')icarusLogin()">
+          </div>
+        </div>
+        <button class="btn-primary" id="btnIcarusLogin" onclick="icarusLogin()" style="margin-top:14px">Conectar</button>
+        <div class="meta-add-hint">A senha n&atilde;o &eacute; armazenada — somente o token de acesso fica salvo neste dispositivo. Ao conectar, as batidas de hoje e o saldo de ontem s&atilde;o preenchidos automaticamente.</div>
+      </div>
+      <div id="icarusConnected" style="display:none">
+        <div class="config-row">
+          <span class="config-label" id="icarusWho">Conectado</span>
+          <button class="btn-config" onclick="icarusLogout()">Desconectar</button>
+        </div>
+        <div class="config-row">
+          <span class="config-label">ID do colaborador</span>
+          <input type="text" class="icarus-mini-input" id="icarusIdColab" inputmode="numeric" placeholder="&mdash;" onchange="icarusSetId(this.value)">
+        </div>
+        <div class="config-row">
+          <span class="config-label">Buscar batidas e saldo agora</span>
+          <button class="btn-config" onclick="icarusSync()">Sincronizar</button>
+        </div>
+      </div>
+      <div class="icarus-status" id="icarusLoginStatus" role="status"></div>
     </div>
-  </section>
+    <button type="button" class="tv-fechar" aria-label="Fechar" onclick="fechaPainel()">&times;</button>
+  </div>
+</div>
