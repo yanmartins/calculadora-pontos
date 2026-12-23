@@ -1,4 +1,5 @@
   // ===== TEMA PRAÇA 3D: liga a cena ao app (data-cena="praca"), câmera por aba, "Ver a praça" e o editor de moradores
+  var PRACA_APP = {};   // o que o 22k (presentes) usa daqui
   (function () {
     var html = document.documentElement, reduz = matchMedia('(prefers-reduced-motion: reduce)');
     var CAMS = {   // ang: posição em volta da praça; alt: altura do olho
@@ -62,7 +63,7 @@
       enquadra(true); gente = pracaGente(G); medeLivre(); atualizaCam(0);
       gente.enxerga(function (x, z) { var p = G.tela([x, 1.3, z]); return p[2] > 6 && Math.abs(p[1]) < .97 && p[0] < .97 && p[0] > x0 / innerWidth * 2 - .96; });
       gente.dados(dados); for (var i = 0; i < 90; i++) gente.passo(.05);   // a praça já nasce em movimento
-      desenha(0); cv.classList.add('pronto'); sync();
+      if (PRACA_APP.pronta) PRACA_APP.pronta(); desenha(0); cv.classList.add('pronto'); sync();
     }
     function sync() {
       var on = ativo();
@@ -72,6 +73,7 @@
       } else if (!on && cv) {   // outro estilo: devolve a memória de vídeo
         montando++; if (raf) cancelAnimationFrame(raf); raf = 0; var x = G && G.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); cv.remove(); cv = G = gente = atual = para = null; verPraca(false);
       }
+      if (gente) gente.semAnimar(parado());
       var anima = on && gente && !document.hidden && !parado();
       if (anima && !raf) { ult = performance.now(); raf = requestAnimationFrame(passo); } else if (!anima && raf) { cancelAnimationFrame(raf); raf = 0; }
       if (!raf) quieto();
@@ -94,9 +96,9 @@
     addEventListener('pointerdown', function (e) { if (!e.button && noFundo(e)) { arr = { x: e.clientX, y: e.clientY, ang: livreCam.ang, alt: livreCam.alt, foi: false }; if (cheia) e.preventDefault(); } });
     addEventListener('pointermove', function (e) {
       if (arr && cheia) { var dx = e.clientX - arr.x, dy = e.clientY - arr.y; if (Math.hypot(dx, dy) > 5) arr.foi = true; if (arr.foi) { livreCam.ang = arr.ang - dx * .005; livreCam.alt = Math.max(1.8, Math.min(18, arr.alt + dy * .03)); quieto(); } return; }
-      dicaDe = noFundo(e) ? gente.sob(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2) : null; html.classList.toggle('praca-mao', !!dicaDe); if (!raf && gente) poeDica();
+      dicaDe = noFundo(e) ? gente.sob(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2) : null; html.classList.toggle('praca-mao', !!dicaDe || noFundo(e) && gente.sobPresente(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); if (!raf && gente) poeDica();
     }, { passive: true });
-    addEventListener('pointerup', function (e) { if (arr && !arr.foi && noFundo(e)) { var o = gente.sob(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); if (o) { gente.reage(o); quieto(); } } arr = null; });
+    addEventListener('pointerup', function (e) { if (arr && !arr.foi && noFundo(e)) { var px = e.clientX / innerWidth * 2 - 1, py = 1 - e.clientY / innerHeight * 2, o = gente.sob(px, py); if (gente.sobPresente(px, py)) PRACA_APP.abre(); else if (o) { gente.reage(o); quieto(); } } arr = null; });
     addEventListener('wheel', function (e) { if (cheia && gente && !e.ctrlKey) { livreCam.dist = Math.max(9, Math.min(38, livreCam.dist * (1 + Math.sign(e.deltaY) * .08))); quieto(); } }, { passive: true });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cheia) verPraca(false); });
 
@@ -126,7 +128,7 @@
           var n = NOMES[k], l = PRACA_OPC[k];
           if (!n[1]) return '<div class="config-row mor-cores"><span class="config-label">' + n[0] + '</span><div role="group" aria-label="' + n[0] + '">' + l.map(function (c, i) { return '<button type="button" class="mor-cor' + (c === d[k] ? ' active' : '') + '" style="--c:' + c + '" aria-label="' + n[0] + ' ' + (i + 1) + '" aria-pressed="' + (c === d[k]) + '" data-k="' + k + '" data-i="' + i + '" data-f="' + k + i + '"></button>'; }).join('') + '</div></div>';
           return '<div class="config-row"><span class="config-label">' + n[0] + '</span><div class="mor-passo"><button type="button" data-k="' + k + '" data-p="-1" data-f="' + k + '-" aria-label="' + n[0] + ' anterior"><span class="ms" aria-hidden="true">chevron_left</span></button><output>' + n[1][d[k]] + '</output><button type="button" data-k="' + k + '" data-p="1" data-f="' + k + '+" aria-label="Próximo: ' + n[0] + '"><span class="ms" aria-hidden="true">chevron_right</span></button></div></div>';
-        }).join('') + '<div class="mor-acoes"><button type="button" class="btn-config" data-acao="sorteia" data-f="sorteia">Sortear aparência</button><button type="button" class="btn-config" data-acao="tira">Remover</button></div>');
+        }).join('') + (PRACA_APP.ficha ? PRACA_APP.ficha(d) : '') + '<div class="mor-acoes"><button type="button" class="btn-config" data-acao="sorteia" data-f="sorteia">Sortear aparência</button><button type="button" class="btn-config" data-acao="tira">Remover</button></div>');
       if (marca) { var f = $('morForm').querySelector('[data-f="' + marca + '"]'); if (f) f.focus({ preventScroll: true }); }
     }
     $('secCfgPraca').addEventListener('click', function (e) {
@@ -134,8 +136,10 @@
       if (b.dataset.mor) sel = b.dataset.mor;
       else if (b.dataset.acao === 'novo') { d = pracaSorteia(); dados.push(d); sel = d.id; }
       else if (b.dataset.acao === 'eu') { k = !d.eu; dados.forEach(function (x) { delete x.eu; }); if (k) d.eu = true; }
-      else if (b.dataset.acao === 'sorteia') { var s = pracaSorteia(d.nome); s.id = d.id; if (d.eu) s.eu = true; dados[dados.indexOf(d)] = s; }
-      else if (b.dataset.acao === 'tira') { if (!b.classList.contains('certeza')) { b.classList.add('certeza'); b.textContent = 'Remover mesmo?'; return; } dados.splice(dados.indexOf(d), 1); sel = null; $('morForm').__h = ''; pinta(); }
+      else if (b.dataset.acao === 'sorteia') { var s = pracaSorteia(d.nome); s.id = d.id; s.gostos = d.gostos; s.itens = d.itens; if (d.eu) s.eu = true; dados[dados.indexOf(d)] = s; }
+      else if (b.dataset.acao === 'tira') { if (!b.classList.contains('certeza')) { b.classList.add('certeza'); b.textContent = 'Remover mesmo?'; return; } if (PRACA_APP.devolve) PRACA_APP.devolve(d.itens); dados.splice(dados.indexOf(d), 1); sel = null; $('morForm').__h = ''; pinta(); }
+      else if (b.dataset.gosto) { var gk = Object.keys(PRACA_GOSTOS), gi = +b.dataset.gosto, at = gk.indexOf(d.gostos[gi]), passo1 = +b.dataset.p; d.gostos = d.gostos.slice(); do { at = (at + passo1 + gk.length) % gk.length; } while (gk[at] === d.gostos[1 - gi]); d.gostos[gi] = gk[at]; }
+      else if (b.dataset.dar) { PRACA_APP.dar(b.dataset.dar, d.id, true); return; }
       else if ((k = b.dataset.k)) { var l = PRACA_OPC[k]; d[k] = b.dataset.i ? l[+b.dataset.i] : l[(l.indexOf(d[k]) + +b.dataset.p + l.length) % l.length]; }
       else return;
       aplica();
@@ -143,14 +147,17 @@
     $('secCfgPraca').addEventListener('input', function (e) { if (e.target.id !== 'morNome') return; var d = doSel(); d.nome = e.target.value.trim().slice(0, 14) || 'Sem nome'; guarda(); if (gente) gente.dados(dados); $('morLista').querySelector('[data-mor="' + d.id + '"]').lastChild.textContent = d.nome; });
     new MutationObserver(function () { if (editando()) { pinta(); if (gente) gente.foco(sel, 0); } else if (gente) gente.foco(null); if (G) { assenta(); enquadra(); quieto(); } }).observe($('configPainel'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 
+    PRACA_APP.gente = function () { return ativo() ? gente : null; }; PRACA_APP.dados = function () { return dados; }; PRACA_APP.ativo = ativo; PRACA_APP.aplica = aplica; PRACA_APP.quieto = quieto;
+    PRACA_APP.salva = function () { guarda(); if (gente) gente.dados(dados); };
+
     // ---- app: aba, batidas e jornada completa
     var troca = window.switchPage;
     window.switchPage = function (p) { troca.apply(this, arguments); if (!CAMS[p]) return; aba = p; if (cheia) verPraca(false); if (G) { enquadra(); quieto(); } };
-    var nBat = -1, celebrado = null;
+    var nBat = -1;
     setInterval(function () {
       if (!gente || !ativo()) return;
-      var n = [].filter.call(document.querySelectorAll('#punchRow input'), function (i) { return i.value; }).length, c = ''; try { c = localStorage.getItem('calc-celebrated') || ''; } catch (e) {}
-      if (nBat >= 0 && n > nBat) gente.festa(true); if (celebrado !== null && c && c !== celebrado) gente.festa(false); nBat = n; celebrado = c;
+      var n = [].filter.call(document.querySelectorAll('#punchRow input'), function (i) { return i.value; }).length;
+      if (nBat >= 0 && n > nBat) gente.festa(true); nBat = n;   // a festa da jornada completa vem do 22k, junto com o presente
       if (!raf) quieto();
     }, 1500);
     new MutationObserver(function () { sync(); }).observe(html, { attributes: true, attributeFilter: ['data-cena', 'data-modo', 'data-accent'] });

@@ -59,3 +59,26 @@
   :is(.mor-chip, .mor-cor, .mor-passo button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mor-acoes { display: flex; gap: 10px; padding-top: 16px; }
   .mor-acoes .certeza { color: var(--red); }
+
+  /* presentes */
+  .praca-pres { right: auto; left: calc((100vw - 96px) * .69 + 76px); padding-left: 10px; animation: pres-entra .5s var(--spring); }
+  .praca-pres[hidden] { display: none; }
+  .praca-pres img { width: 34px; height: 34px; }
+  html.praca-cheia .praca-pres { left: 120px; }
+  @keyframes pres-entra { from { transform: translateY(80px); } }
+  html:not([data-cena="praca"]) :is(.praca-aviso, .praca-jan) { display: none !important; }
+  .praca-aviso { position: fixed; right: 24px; bottom: 90px; z-index: 61; max-width: 420px; padding: 12px 22px; border: 3px solid var(--azul, var(--accent)); border-radius: 24px; background: var(--surface); color: var(--text); font-weight: 700; box-shadow: 0 8px 22px rgba(20,50,80,.25); opacity: 0; transform: translateY(16px); transition: opacity .2s, transform .35s var(--spring); pointer-events: none; }
+  .praca-aviso.on { opacity: 1; transform: none; }
+  .praca-jan .dialog { max-width: 460px; border: 3px solid var(--azul, var(--accent)); border-radius: 34px; background: var(--placa, var(--surface)); }
+  .pres-img { width: 116px; height: 116px; animation: pres-pula .6s var(--spring); }
+  @keyframes pres-pula { from { transform: scale(.2) rotate(-25deg); } }
+  .pres-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .praca-jan .dialog-actions { justify-content: center; }
+  .mor-item { display: inline-flex; flex-direction: column; align-items: center; width: 92px; padding: 8px 4px; border: 2px solid var(--border); border-radius: 18px; background: var(--raised); color: var(--text); font: inherit; }
+  .mor-item img { width: 46px; height: 46px; }
+  .mor-item b { font-size: .8rem; }
+  .mor-item small { font-size: .7rem; color: var(--text-2); }
+  button.mor-item { cursor: pointer; }
+  button.mor-item:hover:not(:disabled) { border-color: var(--azul, var(--accent)); }
+  button.mor-item:disabled { opacity: .5; }
+  @media (prefers-reduced-motion: reduce) { .praca-pres, .pres-img { animation: none; } }

@@ -4,7 +4,7 @@
     { id: 'aparencia', ico: 'palette', lbl: 'Tema e cor', keys: ['calc-estilo', 'calc-modo', 'calc-theme', 'calc-accent', 'calc-contraste', 'calc-aero-cena-off', 'calc-aero-vidro', 'calc-aero-fps', 'calc-aero-qtd'] },
     { id: 'prefs', ico: 'tune', lbl: 'Prefer\u00eancias', sub: 'formato, jornada e regras, notifica\u00e7\u00f5es e \u00cdcarus', keys: ['calc-prefs'] },
     { id: 'layout', ico: 'dashboard', lbl: 'Layout dos cards', sub: 'ordem, largura e cards abertos', keys: ['calc-layout', 'calc-cards'] },
-    { id: 'praca', ico: 'group', lbl: 'Moradores da pra\u00e7a', sub: 'personagens criados no tema Pra\u00e7a 3D', keys: ['calc-praca'], pessoal: true },
+    { id: 'praca', ico: 'group', lbl: 'Moradores da pra\u00e7a', sub: 'personagens e presentes do tema Pra\u00e7a 3D', keys: ['calc-praca', 'calc-praca-pres'], pessoal: true },
     { id: 'aniver', ico: 'cake', lbl: 'Aniversariantes', keys: ['icarus-aniver'] },
     { id: 'feriados', ico: 'trip', lbl: 'Feriados', sub: 'adicionados, desmarcados e datas alteradas', pontos: ['customHolidays', 'disabledHolidays', 'holidayOverrides'] },
     { id: 'projecao', ico: 'schedule', lbl: 'Projeção', sub: 'entrada, saída máxima, almoço, priorizar piso, próximo período e faltas/ajustes por dia', pontos: ['projEntrada', 'projSaidaMax', 'projAlmoco', 'projPrior', 'projPiso', 'projArred', 'projProx', 'projOverrides'] },
