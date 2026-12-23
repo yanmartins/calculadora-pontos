@@ -1700,7 +1700,7 @@
 
     // brilho que segue o mouse (como o "hot-track" do Windows 7): o card e o botão sob o ponteiro
     // recebem a posição em --mx/--my; o CSS desenha um halo ali. Um ajuste por quadro, no máximo.
-    var QUENTE = '.dash-tile, .cal-stat, .punch-slot, .btn-primary, .btn-add, .btn-config, .theme-btn, .nav-pill';
+    var QUENTE = '.dash-tile, .cal-stat, .punch-slot, .btn-primary, .btn-add, .btn-config, .theme-btn, .nav-item, .acct-btn, .tv-item, .cal-day';
     var quentes = [], evQ = null, rafQ = 0;
     function marca(alvos, e) {
       quentes.forEach(function (q) { if (alvos.indexOf(q) < 0) { q.style.removeProperty('--mx'); q.style.removeProperty('--my'); } });

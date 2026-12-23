@@ -1,0 +1,117 @@
+  /* ============================================================
+     TEMAS AERO: a interface com matéria (Frutiger Aero de página web, não de sistema)
+     1) card = painel branco brilhante com cabeçalho em gel colado na borda, sem moldura;
+     2) batidas = teclas grossas de gel; 3) menu lateral = o mesmo painel, com ícones de 48 px e reflexo;
+     4) quadros = mostradores afundados; 5) luz do mouse (--mx/--my, 23b) e pulso no botão principal; 6) calendário em gel.
+     Tudo fora do alto contraste, que tem o desenho dele. A barra "Transparência" (--aeroc-vidro) segue valendo.
+     ============================================================ */
+  html:root:root:root:root:root:root[data-theme="aero"][data-aero="classico"]:not(.alto-contraste) {
+    --fh: var(--aeroc-h, 240);
+    --f-faixa: linear-gradient(180deg, rgba(255,255,255,.95) 0, rgba(255,255,255,.45) 49%, rgba(255,255,255,0) 50%, rgba(255,255,255,.4) 100%), oklch(0.86 calc(0.075 * var(--aeroc-c)) var(--fh));
+    --f-faixa-aro: inset 0 -1px 0 oklch(0.72 calc(0.09 * var(--aeroc-c)) var(--fh) / .6);
+    --f-sombra: 0 10px 26px oklch(0.25 0.09 var(--fh) / .28), 0 1px 3px oklch(0.25 0.09 var(--fh) / .25), inset 0 0 0 1px rgba(255,255,255,.9);
+    --f-painel-cor: oklch(0.982 calc(0.012 * var(--aeroc-c)) var(--fh) / calc(.84 + (1 - var(--aeroc-vidro, 1)) * .14)); --f-painel: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 120px), linear-gradient(var(--f-painel-cor), var(--f-painel-cor));
+    --f-luz: radial-gradient(closest-side, rgba(255,255,255,.85), rgba(255,255,255,0));
+    --f-visor: linear-gradient(180deg, rgba(255,255,255,.62) 0, rgba(255,255,255,.2) 46%, rgba(255,255,255,0) 46.5%), radial-gradient(80% 60% at 50% 112%, rgba(255,255,255,.95), rgba(255,255,255,0)), linear-gradient(180deg, oklch(0.83 calc(0.06 * var(--aeroc-c)) var(--fh)), oklch(0.93 calc(0.04 * var(--aeroc-c)) calc(var(--fh) - 12)));
+    --f-visor-aro: inset 0 0 0 1px oklch(0.45 calc(0.09 * var(--aeroc-c)) var(--fh) / .55), inset 0 3px 7px oklch(0.3 calc(0.09 * var(--aeroc-c)) var(--fh) / .42), inset 0 -1px 0 1px rgba(255,255,255,.55), 0 1.5px 0 #fff;
+
+    &[data-modo="escuro"] {
+      --f-faixa: linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.1) 49%, rgba(255,255,255,0) 50%, rgba(255,255,255,.1) 100%), oklch(0.36 calc(0.09 * var(--aeroc-c)) var(--fh));
+      --f-faixa-aro: inset 0 -1px 0 rgba(0,6,18,.6);
+      --f-sombra: 0 10px 26px rgba(0,4,14,.5), inset 0 0 0 1px rgba(200,230,255,.16);
+      --f-painel-cor: oklch(0.215 calc(0.045 * var(--aeroc-c)) var(--fh) / calc(.84 + (1 - var(--aeroc-vidro, 1)) * .14)); --f-painel: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 120px), linear-gradient(var(--f-painel-cor), var(--f-painel-cor));
+      --f-luz: radial-gradient(closest-side, rgba(150,215,255,.42), rgba(150,215,255,0));
+      --f-visor: linear-gradient(180deg, rgba(255,255,255,.13) 0, rgba(255,255,255,.04) 46%, rgba(255,255,255,0) 46.5%), radial-gradient(80% 60% at 50% 112%, oklch(0.6 calc(0.12 * var(--aeroc-c)) var(--fh) / .5), rgba(0,0,0,0)), linear-gradient(180deg, oklch(0.15 calc(0.04 * var(--aeroc-c)) var(--fh)), oklch(0.27 calc(0.06 * var(--aeroc-c)) var(--fh)));
+      --f-visor-aro: inset 0 0 0 1px rgba(0,6,18,.85), inset 0 3px 8px rgba(0,4,14,.75), 0 1.5px 0 rgba(200,230,255,.2);
+    }
+
+    /* ---- 1) card = painel de página: branco brilhante, cabeçalho em gel colado na borda, sem moldura de janela ---- */
+    & .card:not(.page-back-bar, .tv-painel) {
+      border-radius: 18px; border: 0 !important; outline: 0 !important;
+      background: var(--f-luz) calc(var(--mx, -999px) - 150px) calc(var(--my, -999px) - 150px) / 300px 300px no-repeat, var(--f-painel) !important;
+      box-shadow: var(--f-sombra) !important;
+    }
+    & .card > .card-head { height: 58px; padding: 0 20px 0 18px !important; gap: 12px; background: var(--f-faixa); box-shadow: var(--f-faixa-aro); }
+    & .card > .card-head .card-titles h2 { font-size: 1.1rem; }
+    & .card > .card-head :is(h2, .card-sub) { color: oklch(0.27 calc(0.09 * var(--aeroc-c)) var(--fh)); text-shadow: 0 1px 0 rgba(255,255,255,.85); }
+    &[data-modo="escuro"] .card > .card-head :is(h2, .card-sub) { color: #fff; text-shadow: 0 1px 3px rgba(0,6,18,.9); }
+    &[data-modo="escuro"] .card > .card-head .card-caret { color: #fff !important; border-color: rgba(210,235,255,.6); }
+    /* ícone grande, que avança do cabeçalho sobre o painel */
+    & .card > .card-head .card-ico { width: 48px; height: 48px; position: relative; z-index: 1; margin-top: 12px; pointer-events: none; }
+    & .card > .card-head .card-ico > .ms { --img: var(--i48); --tam: 48px; width: 48px; height: 48px; font-size: 48px; }
+    & .card > .card-body { margin: 0; padding: 20px 22px 20px; background: none; box-shadow: none; }
+    & .card.collapsible:not(.open, .fechando) > .card-body { padding-block: 0; }
+    /* painéis de Configurações e Conta: o mesmo painel */
+    & .card.tv-painel { border: 0 !important; border-radius: 18px; outline: 0 !important; background: var(--f-painel) !important; box-shadow: var(--f-sombra) !important; }
+
+    /* ---- 2) batidas = teclas de gel ---- */
+    --t-luz: oklch(0.97 calc(0.012 * var(--aeroc-c)) var(--fh)); --t-meio: oklch(0.9 calc(0.03 * var(--aeroc-c)) var(--fh)); --t-corpo: oklch(0.82 calc(0.05 * var(--aeroc-c)) var(--fh)); --t-base: #fff; --t-lado: oklch(0.6 calc(0.07 * var(--aeroc-c)) var(--fh)); --t-aro: oklch(0.48 calc(0.08 * var(--aeroc-c)) var(--fh));
+    &[data-modo="escuro"] { --t-luz: oklch(0.56 calc(0.05 * var(--aeroc-c)) var(--fh)); --t-meio: oklch(0.42 calc(0.05 * var(--aeroc-c)) var(--fh)); --t-corpo: oklch(0.32 calc(0.05 * var(--aeroc-c)) var(--fh)); --t-base: oklch(0.6 calc(0.08 * var(--aeroc-c)) var(--fh)); --t-lado: oklch(0.2 calc(0.05 * var(--aeroc-c)) var(--fh)); --t-aro: oklch(0.13 calc(0.04 * var(--aeroc-c)) var(--fh)); }
+    & .punch-slot.done { --t-luz: #e9fbc9; --t-meio: #a9e065; --t-corpo: #6fc02f; --t-base: #e2ff9c; --t-lado: #3f8518; --t-aro: #2f6a10; }
+    &[data-modo="escuro"] .punch-slot.done { --t-luz: #a5d873; --t-meio: #5fa534; --t-corpo: #37791a; --t-base: #9be053; --t-lado: #1d4a0b; --t-aro: #0f2e04; }
+    & .punch-slot.next { --t-luz: oklch(0.88 calc(0.07 * var(--aeroc-c)) calc(var(--fh) - 12)); --t-meio: oklch(0.67 calc(0.14 * var(--aeroc-c)) var(--fh)); --t-corpo: oklch(0.52 calc(0.16 * var(--aeroc-c)) calc(var(--fh) + 6)); --t-base: oklch(0.86 calc(0.13 * var(--aeroc-c)) calc(var(--fh) - 38)); --t-lado: oklch(0.36 calc(0.12 * var(--aeroc-c)) calc(var(--fh) + 8)); --t-aro: oklch(0.29 calc(0.1 * var(--aeroc-c)) calc(var(--fh) + 8)); }
+    /* luz do mouse mais fraca e na cor da tecla: branca, apagava o texto */
+    & .punch-slot.next { --f-luz: radial-gradient(closest-side, oklch(0.8 calc(0.13 * var(--aeroc-c)) calc(var(--fh) - 25) / .55), transparent); }
+    & .punch-slot.done { --f-luz: radial-gradient(closest-side, rgba(240,255,190,.6), rgba(240,255,190,0)); }
+    & .punch-row { gap: 14px; padding: 2px 2px 24px; }
+    & .punch-row .punch-slot { position: relative; overflow: visible; padding: 13px 10px 12px; border-radius: 26px; border: 1px solid var(--t-aro) !important; outline: 0;
+      background:
+        var(--f-luz) calc(var(--mx, -999px) - 90px) calc(var(--my, -999px) - 90px) / 180px 180px no-repeat,
+        radial-gradient(62% 60% at 50% 112%, var(--t-base), transparent),
+        linear-gradient(180deg, var(--t-luz) 0%, var(--t-meio) 47%, var(--t-corpo) 48%, var(--t-corpo) 72%, var(--t-meio) 100%) !important;
+      box-shadow: 0 5px 0 -1px var(--t-lado), 0 6px 0 -1px var(--t-aro), 0 10px 12px oklch(0.25 0.08 var(--fh) / .36), inset 0 0 0 1px rgba(255,255,255,.38), inset 0 1.5px 0 rgba(255,255,255,.95) !important;
+      transition: translate .12s, box-shadow .12s, filter .2s; }
+    /* brilho do alto da tecla, com as pontas arredondadas, e o reflexo dela no painel */
+    & .punch-row .punch-slot { -webkit-box-reflect: below 7px linear-gradient(180deg, transparent 72%, rgba(0,0,0,.24)); }
+    & .punch-row .punch-slot > * { position: relative; z-index: 1; }
+    & .punch-row .punch-slot::before { content: ''; position: absolute; left: 12px; right: 12px; top: 3px; height: 38%; border-radius: 20px 20px 50% 50% / 20px 20px 12px 12px; background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.12)); pointer-events: none; }
+    &[data-modo="escuro"] .punch-row .punch-slot::before { background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.03)); }
+    & .punch-row .punch-slot:active { translate: 0 4px; box-shadow: 0 1px 0 -1px var(--t-lado), 0 2px 0 -1px var(--t-aro), 0 3px 5px oklch(0.25 0.08 var(--fh) / .4), inset 0 0 0 1px rgba(255,255,255,.3), inset 0 3px 7px rgba(0,20,40,.3) !important; }
+    & .punch-row .punch-slot:focus-within { filter: brightness(1.06) drop-shadow(0 0 6px oklch(0.75 0.14 var(--fh) / .8)); }
+    /* digitada à mão: lápis ao lado do nome, no lugar do tracejado */
+    & .punch-slot.manual .punch-lbl::after { content: ''; display: inline-block; width: 16px; height: 16px; margin: -3px -21px -3px 5px; vertical-align: middle; background: var(--i16) center / 16px 16px no-repeat; }
+
+    /* ---- 4) quadros = mostradores afundados ---- */
+    & :is(.dash-tile, .cal-stat) { border: 0 !important; border-radius: 13px;
+      background: var(--f-luz) calc(var(--mx, -999px) - 90px) calc(var(--my, -999px) - 90px) / 180px 180px no-repeat, var(--f-visor) !important; box-shadow: var(--f-visor-aro) !important; }
+
+    /* ---- 6) calendário: o verde e o laranja dos ícones, no mesmo gel das teclas ---- */
+    & .cal-month { --ch-1: #7cc73d; --ch-2: #f6a13a; }
+    & .cal-day:is(.t-work, .t-hol, .t-fer, .t-atest, .t-abono) {
+      background: var(--f-luz) calc(var(--mx, -999px) - 45px) calc(var(--my, -999px) - 45px) / 90px 90px no-repeat, radial-gradient(75% 60% at 50% 110%, color-mix(in oklab, var(--c) 35%, #fff), transparent),
+        linear-gradient(180deg, color-mix(in oklab, var(--c) 25%, #fff) 0%, color-mix(in oklab, var(--c) 72%, #fff) 47%, var(--c) 48%, var(--c) 100%);
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 58%, #000), inset 0 0 0 2px rgba(255,255,255,.4), 0 2px 3px oklch(0.25 0.08 var(--fh) / .35); }
+    & .cal-day.t-rest { background: var(--f-luz) calc(var(--mx, -999px) - 45px) calc(var(--my, -999px) - 45px) / 90px 90px no-repeat, var(--aeroc-sheen), var(--c); }
+    &:not([data-modo="escuro"]) .cal-day.t-rest { --c: linear-gradient(180deg, #fff, oklch(0.9 calc(0.035 * var(--aeroc-c)) var(--fh))); box-shadow: inset 0 0 0 1px oklch(0.5 calc(0.08 * var(--aeroc-c)) var(--fh) / .4), inset 0 1.5px 0 #fff, 0 2px 3px oklch(0.25 0.08 var(--fh) / .2); }
+    & .cal-day.today.today { box-shadow: 0 0 0 2px #fff, 0 0 0 4px oklch(0.55 calc(0.16 * var(--aeroc-c)) var(--fh)), 0 0 12px 3px oklch(0.75 calc(0.14 * var(--aeroc-c)) var(--fh) / .8); }
+
+    /* ---- 5) luz do mouse no resto da interface e pulso do botão principal ---- */
+    & :is(.acct-btn:not(.acct-punch), .tv-item):hover { background: var(--f-luz) calc(var(--mx, -999px) - 70px) calc(var(--my, -999px) - 70px) / 140px 140px no-repeat, linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 49%, rgba(140,205,255,.18) 50%, rgba(180,230,255,.4)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.75), 0 0 0 1px oklch(0.5 calc(0.1 * var(--aeroc-c)) var(--fh) / .35); }
+    &[data-modo="escuro"] :is(.acct-btn:not(.acct-punch), .tv-item):hover { background: var(--f-luz) calc(var(--mx, -999px) - 70px) calc(var(--my, -999px) - 70px) / 140px 140px no-repeat, linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.04) 49%, rgba(120,190,255,.08) 50%, rgba(120,190,255,.2)); box-shadow: inset 0 0 0 1px rgba(190,230,255,.35); }
+    & .acct-btn.acct-punch::before, & .punch-row .punch-slot.next > .punch-lbl::before { content: ''; position: absolute; border-radius: 50%; pointer-events: none; animation: f-pulso 3.4s ease-in-out infinite; }
+    & .acct-btn.acct-punch::before { inset: -5px; box-shadow: 0 0 12px 4px oklch(0.82 calc(0.13 * var(--aeroc-c)) calc(var(--fh) - 25)), inset 0 0 12px 2px rgba(255,255,255,.8); }
+    & .punch-row .punch-slot.next > .punch-lbl::before { inset: -14px -70px -10px; z-index: -1; background: radial-gradient(closest-side, oklch(0.9 calc(0.12 * var(--aeroc-c)) calc(var(--fh) - 38) / .8), transparent); }
+  }
+  @keyframes f-pulso { 0%, 100% { opacity: .12; } 50% { opacity: .85; } }
+  html.bg :is(.acct-punch, .punch-lbl)::before { animation-play-state: paused !important; }
+
+  /* ---- 3) menu lateral ---- */
+  @media (min-width: 840px) {
+  html:root:root:root:root:root:root[data-theme="aero"][data-aero="classico"]:not(.alto-contraste) {
+    & .bottom-nav { gap: 6px; border-radius: 22px; border: 0; padding: 16px 0; background: var(--f-painel); box-shadow: var(--f-sombra); }
+    &[data-modo="escuro"] .bottom-nav { background: var(--f-painel); box-shadow: var(--f-sombra); }
+    & .bottom-nav .nav-item { width: 80px; margin: 0 auto; padding: 5px 0 6px; gap: 0; border-radius: 13px; border: 1px solid transparent; flex: none; font-weight: 600; color: oklch(0.2 calc(0.07 * var(--aeroc-c)) var(--fh)); text-shadow: 0 0 5px #fff, 0 0 9px rgba(255,255,255,.9); }
+    &[data-modo="escuro"] .bottom-nav .nav-item { color: #fff; text-shadow: 0 1px 3px rgba(0,6,18,.95); }
+    & .nav-item .nav-pill, & .nav-item.active .nav-pill { width: 64px; height: 58px; align-items: flex-start; overflow: visible; background: none; border: 0; box-shadow: none; }
+    & .nav-item .nav-pill::after { display: none; }
+    & .nav-item .nav-pill > .ms { --img: var(--i48); --tam: 48px; width: 48px; height: 48px; font-size: 48px; -webkit-box-reflect: below -5px linear-gradient(180deg, transparent 68%, rgba(0,0,0,.38)); transition: translate .25s cubic-bezier(.3,1.6,.5,1); }
+    & .nav-item:hover .nav-pill > .ms { translate: 0 -3px; }
+    & .nav-item:hover { border-color: oklch(0.8 calc(0.06 * var(--aeroc-c)) var(--fh) / .7); background: var(--f-luz) calc(var(--mx, -999px) - 60px) calc(var(--my, -999px) - 60px) / 120px 120px no-repeat, rgba(255,255,255,.16); }
+    & .nav-item.active { border-color: oklch(0.72 calc(0.09 * var(--aeroc-c)) var(--fh) / .7);
+      background: var(--f-luz) calc(var(--mx, -999px) - 60px) calc(var(--my, -999px) - 60px) / 120px 120px no-repeat, radial-gradient(75% 50% at 50% 104%, oklch(0.93 calc(0.11 * var(--aeroc-c)) calc(var(--fh) - 38)), transparent), linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.45) 47%, rgba(255,255,255,0) 47.5%, rgba(255,255,255,.3)), oklch(0.86 calc(0.075 * var(--aeroc-c)) var(--fh));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.85), 0 0 10px oklch(0.88 calc(0.1 * var(--aeroc-c)) calc(var(--fh) - 25) / .8); }
+    &[data-modo="escuro"] .nav-item:hover { border-color: rgba(190,230,255,.35); }
+    &[data-modo="escuro"] .nav-item.active { background: var(--f-luz) calc(var(--mx, -999px) - 60px) calc(var(--my, -999px) - 60px) / 120px 120px no-repeat, radial-gradient(75% 50% at 50% 104%, oklch(0.72 calc(0.15 * var(--aeroc-c)) calc(var(--fh) - 25) / .85), transparent), linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.08) 47%, rgba(255,255,255,.01) 47.5%, rgba(255,255,255,.08));
+      box-shadow: inset 0 0 0 1px rgba(200,230,255,.4), 0 0 12px oklch(0.6 calc(0.14 * var(--aeroc-c)) var(--fh) / .55); }
+  }
+  }

@@ -109,6 +109,7 @@ const I={
  eco:()=>risco('M6 60C12 46 20 36 32 28','#2c6a14',4)+vol('M12 47C3 23 24 5 60 4C64 38 44 60 18 50C23 40 31 32 42 23C29 28 19 36 12 47Z','verde',{b:4,f:2,s:.65})+risco('M24 36L22 25M32 29L33 16M30 45L44 44M37 36L51 32','#4f9a26',1.2,.7),
  palette:()=>{const d='M33 7C51 5 62 16 61 29C60 41 50 41 44 41C37 41 36 46 39 50C42 56 37 59 30 58.6C13 57 2 46 3 32C4 18 17 8 33 7Z'+el(47,33,3.6,3);return esp(d,'couro',1.4,2.6)+vol(d,'couro',{b:3,s:.45})+[[17,24,'vermelho'],[30,17,'ouro'],[45,20,'verde'],[13,38,'azul'],[24,48,'lilas']].map(([x,y,t])=>vol(`M${x-6} ${y}Q${x-5} ${y-5} ${x} ${y-4.4}T${x+6} ${y-.6}Q${x+5.6} ${y+4.6} ${x+.6} ${y+4}T${x-6} ${y}Z`,t,{rad:1,b:1.6})+brilho(x-1.6,y-1.6,1.6,1,.9)).join('')},
  tune(){const p='M4 14Q4 11.4 6.6 11L52 5Q54.6 4.8 54.6 7.4V49Q54.6 51.6 52 52L6.6 58.6Q4 58.8 4 56.2Z';return esp(p,'prata',5,2)+vol(p,'prata',{b:3})+[[14.6,44,'vermelho'],[29,24,'verde'],[43.6,34,'azul']].map(([x,y,t])=>{const k=y-x*.13;return risco(`M${x} ${f(19-x*.13+2)}V${f(52-x*.13)}`,'#3d4662',3.4)+risco(`M${x+1.4} ${f(21.4-x*.13)}V${f(52-x*.13)}`,'#ffffff',.9,.8)+esp(`M${x-6} ${f(k)}L${x+6} ${f(k-1.6)}V${f(k+5.6)}L${x-6} ${f(k+7.2)}Z`,t,1.6,1)+vol(`M${x-6} ${f(k)}L${x+6} ${f(k-1.6)}V${f(k+5.6)}L${x-6} ${f(k+7.2)}Z`,t,{b:1.6})}).join('')},
+ lapis:()=>grupo('rotate(45 32 32)',vol('M22 14H42V48H22Z','ouro',{b:3,s:.7,g:{x1:0,y1:0,x2:1,y2:0}})+vol('M22 4Q32 -2 42 4V12H22Z','rosa',{b:2.4,g:{x1:0,y1:0,x2:1,y2:0}})+vol('M22 11H42V17H22Z','aco',{b:1.4,g:{x1:0,y1:0,x2:1,y2:0}})+vol('M22 48H42L32 66Z','pele',{b:2,g:{x1:0,y1:0,x2:1,y2:0}})+`<path d='M28 59H36L32 67Z' fill='#23243a'/>`),
  flag:()=>vol('M9 6H14.6V61Q11.8 62.6 9 61Z','prata',{b:1.8,s:.8,g:{x1:0,y1:0,x2:1,y2:0}})+vol('M14.6 9C24 1.6 35 16 60 6V36C38 46 26 30 14.6 39Z','vermelho',{b:3.4,f:2,s:.5,g:{x1:0,y1:0,x2:1,y2:.7}})+`<path d='M27 6.4C33 9 37 11 43 10.6V40.4C36 40 31 37 26 35.4Z' fill='#7d1a12' opacity='.22' filter='url(#m2)'/>`+vol(el(11.8,5.4,4.4),'ouro',{rad:1,b:1.6}),
  dashboard:()=>janela(grupo('matrix(1 -.13 0 1 0 1.2)',vol('M10 29H29V40H10Z','laranja',{b:1.6})+vol('M10 44H29V55H10Z','verde',{b:1.6})+vol('M33 29H50V55H33Z','lilas',{b:1.8}))),
  database:()=>[44,29.6,15].map((y,i)=>vol(`M6 ${y}V${y+8}Q6 ${y+17} 31 ${y+17}T56 ${y+8}V${y}Z`,'prata',{b:2.6,s:.7,g:{x1:0,y1:0,x2:1,y2:.1}})+vol(el(31,y,25,8.6),i===2?'ceu':'prata',{b:1.8,s:.4})+`<circle cx='46' cy='${y+10.6}' r='2' fill='${i===2?'#62c02c':'#f4a544'}' stroke='#3d4662' stroke-width='.6'/>`).join(''),
@@ -121,7 +122,7 @@ const SVG={};for(const[k,d]of Object.entries(I)){n=0;defs='';const s=d();SVG[k]=
 
 // ---- vetor → bitmap: média de 8x8, borda do objeto dura, nitidez alta. Roda dentro do navegador
 const GRADES=[16,24,32,48];
-const SO48=['upload','download','trip','cake','more_time','coronavirus','beach_access','refresh','flag','warning'];   // 48 só nas janelas (.dialog-ico)
+const SO48=['schedule','monitoring','overview','calendar_month','today','savings','text_compare','upload','download','trip','cake','more_time','coronavirus','beach_access','refresh','flag','warning'];   // 48: janelas, barra de título dos cards e menu lateral
 async function bitmaps(svgs,L){const V=8,Q=L*V,saida={};
  for(const[k,s]of Object.entries(svgs)){const im=new Image();im.src='data:image/svg+xml,'+encodeURIComponent(s);await im.decode();
   const c=document.createElement('canvas');c.width=c.height=Q;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,Q,Q);const p=x.getImageData(0,0,Q,Q).data,b=new Float64Array(L*L*4);
@@ -140,7 +141,7 @@ try{writeFileSync(join(dir,'i.html'),`<!doctype html><meta charset=utf8><body><s
  const m=dom.match(/<pre>(.*?)<\/pre>/s);if(!m)throw Error('o navegador não devolveu os bitmaps: '+dom.slice(-300));B=JSON.parse(m[1])}finally{rmSync(dir,{recursive:true,force:true})}
 
 // ---- CSS ----
-const NO_LUGAR = { 'conta-login': '.ms#acctIco[data-ic="login"]' };   // mesmo ícone com outro desenho em um lugar específico
+const NO_LUGAR = { lapis: '.punch-slot.manual', 'conta-login': '.ms#acctIco[data-ic="login"]' };   // mesmo ícone com outro desenho em um lugar específico
 const NO_GEL = ['add', 'settings'];   // aparecem coloridos também dentro dos botões gel (os outros viram glifo branco)
 const A = '[data-theme="aero"][data-aero="classico"]', GEL = ':is(.btn-primary, .btn-add, .brand, .btn-config.active)';
 const nomes = Object.keys(SVG), com = nomes.filter((k) => !NO_LUGAR[k]);
