@@ -94,16 +94,6 @@
         'c=sqrt(max(c,0.));c+=.05*smoothstep(.55,0.,length((c0-vec2(-.55,.78))*vec2(.75,1.7)));' +
         'gl_FragColor=vec4(c,1.);}');
     }
-    // gel translúcido (losangos das horas no Aero 3D), por pixel: desenhado em duas camadas, o fundo por dentro e depois a
-    // frente. Borda mais densa (Fresnel), luz que atravessa e acende o lado de baixo, reflexo do céu cortado e brilho vivo
-    if (op.orbe) o.pG = pede('attribute vec3 p,n;uniform mat4 m,mm;varying vec3 N,W,O;void main(){N=mat3(mm)*n;W=(mm*vec4(p,1.)).xyz;O=p;gl_Position=m*vec4(p,1.);}',
-      'precision mediump float;uniform vec3 olho,luz,sol;uniform vec4 gc;uniform float dentro;varying vec3 N,W,O;vec3 cor(vec3 c){float M=max(c.r,max(c.g,c.b)),s=(M-min(c.r,min(c.g,c.b)))/max(M,.001);return mix(c,M*mix(vec3(1.),gc.rgb,s),gc.w);}void main(){vec3 n=normalize(N),v=normalize(olho-W);float y=O.y/6.4;' +
-      'if(dentro>.5){float q=max(dot(-n,-sol),0.);vec3 c=mix(vec3(.86,.34,.02),vec3(1.,.72,.16),.5-.5*y)+vec3(1.,.8,.35)*pow(q,3.)*.45;gl_FragColor=vec4(cor(c)*luz,.5);return;}' +
-      'float nv=max(dot(n,v),0.),fr=pow(1.-nv,2.2);vec3 r=reflect(-v,n);' +
-      'vec3 c=mix(vec3(1.,.5,.0),vec3(1.,.84,.2),smoothstep(.45,-.9,y));c=mix(c,vec3(.8,.3,.01),fr*.55);' +
-      'c+=vec3(1.,.85,.4)*pow(max(dot(n,-sol),0.),2.)*.4;c=cor(c);' +
-      'float ceu=smoothstep(.2,.26,r.y)*(.2+.4*smoothstep(.2,1.,r.y)),sp=smoothstep(.93,.975,dot(r,sol)),aro=smoothstep(.62,.95,1.-nv)*.5;' +
-      'float a=.4+.42*fr;vec3 k=c*luz*a;float b=min(1.,ceu*.42+sp+aro*.5);k=mix(k,vec3(1.,1.,.97)*(.45+.55*luz),b);a=mix(a,1.,b);gl_FragColor=vec4(k,a);}');
     // pele molhada e brilhante (peixes do Aero 3D), por pixel: cor viva com luz suave, borda com o azul do céu, faixa de
     // reflexo no dorso e um ponto de brilho. A normal vem no lugar do uv (octaédrica); u somado de 4 marca nadadeira,
     // que é fina e só recebe um brilho leve. forca = opacidade: abaixo de 1 é a camada por cima da água: menos brilho, um pouco do tom da água e some rente à superfície
@@ -492,7 +482,7 @@
       [19.4].concat(NOITE), [24].concat(NOITE)];
     // céu de dia próprio do cenário (no Aero: azul-ciano limpo, estilo Vista)
     if (op.ceuNoite) FASES.forEach(function (f) { if (f[7] === 1) { for (var k = 0; k < 4; k++) f[k + 1] = op.ceuNoite[k]; if (op.ceuNoite[4]) { f[5] = op.ceuNoite[4]; f[6] = op.ceuNoite[5]; } } });
-    if (op.ceuDia) FASES.forEach(function (f) { if (f[0] === 8 || f[0] === 16) for (var k = 0; k < 4; k++) f[k + 1] = op.ceuDia[k]; });
+    if (op.ceuDia) FASES.forEach(function (f) { if (f[0] === 8 || f[0] === 16) { for (var k = 0; k < 4; k++) f[k + 1] = op.ceuDia[k]; if (op.ceuDia[4]) f[5] = op.ceuDia[4]; } });
     function lerp(a, b, f) { return a.map(function (v, i) { return v + (b[i] - v) * f; }); }
     function fase(h) {
       for (var i = 0; i < FASES.length - 1; i++) if (h >= FASES[i][0] && h <= FASES[i + 1][0]) {
@@ -513,7 +503,7 @@
       return new Float32Array(a);
     }
     function texCeu(F) {                     // degradê da fase, nuvens em faixas na cor da hora e estrelas à noite
-      return texCanvas(512, 256, function (x, w, h) {
+      return texCanvas(op.ceuFofo ? 1024 : 512, op.ceuFofo ? 512 : 256, function (x, w, h) {
         var g = x.createLinearGradient(0, h, 0, 0);
         g.addColorStop(0, css(F.hor)); g.addColorStop(.16, css(lerp(F.hor, F.meio, .7))); g.addColorStop(.45, css(F.meio)); g.addColorStop(1, css(F.topo));
         x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -532,14 +522,20 @@
         }
         var al = .85 - F.noite * (op.galaxia ? .77 : .6);   // com a galáxia, nuvens quase transparentes para não tapá-la
         if (op.ceuFofo) {                    // cúmulos fofos: topo branco e base azulada, concentrados perto do horizonte
-          for (var i2 = 0; i2 < 34; i2++) {
-            var cx = r() * w, cy = h - (8 + Math.pow(r(), 1.5) * h * .55), s = 10 + r() * 16;
-            for (var wx2 = -w; wx2 <= w; wx2 += w) for (var k2 = 0; k2 < 7; k2++) {
-              var px = cx + wx2 + (r() - .5) * s * 2.6, py = cy - Math.abs(r() - .5) * s * 1.1, rr = s * (.45 + r() * .4);
-              var g2 = x.createRadialGradient(px - rr * .2, py - rr * .35, rr * .1, px, py, rr);
-              g2.addColorStop(0, css(F.nuvem, al)); g2.addColorStop(.7, css(lerp(F.nuvem, F.meio, .25), al * .9)); g2.addColorStop(1, css(F.nuvem, 0));
-              x.fillStyle = g2; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill();
+          // poucas e baixas: no alto da cúpula a textura estica e a nuvem virava uma mancha estourada. Cada uma é montada à
+          // parte (bolotas brancas juntas, base reta azulada) e esticada 1,6 na horizontal, que é a proporção da cúpula
+          for (var i2 = 0; i2 < 6; i2++) {
+            var s = 26 + r() * 22, cw = Math.ceil(s * 4.4), ch = Math.ceil(s * 2), nc = document.createElement('canvas'), y0 = ch * .84; nc.width = cw; nc.height = ch;
+            var n = nc.getContext('2d');
+            for (var k2 = 0; k2 < 26; k2++) {
+              var lx = (k2 + r()) / 13 % 2 - 1, alt = 1 - lx * lx, rr = s * (.24 + alt * (.2 + r() * .22)), px = cw / 2 + lx * s * 1.75, py = y0 - rr * .75 - r() * s * .62 * alt;
+              var g2 = n.createRadialGradient(px, py, rr * .55, px, py, rr); g2.addColorStop(0, css(F.nuvem)); g2.addColorStop(1, css(F.nuvem, 0));
+              n.fillStyle = g2; n.fillRect(0, 0, cw, ch);
             }
+            n.globalCompositeOperation = 'source-atop'; g2 = n.createLinearGradient(0, ch * .3, 0, y0); g2.addColorStop(0, css(F.meio, 0)); g2.addColorStop(1, css(F.meio, .42)); n.fillStyle = g2; n.fillRect(0, 0, cw, ch);
+            n.globalCompositeOperation = 'destination-out'; g2 = n.createLinearGradient(0, y0 - s * .12, 0, y0 + s * .1); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, '#000'); n.fillStyle = g2; n.fillRect(0, 0, cw, ch);
+            var cx = (i2 + r() * .6) / 6 * w, cy = h - h * (.12 + r() * .1);
+            x.globalAlpha = al; for (var wx2 = -w; wx2 <= w; wx2 += w) x.drawImage(nc, cx + wx2, cy - ch, cw * 1.6, ch); x.globalAlpha = 1;
           }
         } else for (var i = 0; i < 90; i++) tufo(r() * w, h - Math.pow(r(), 1.2) * h * .9, 8 + r() * 24, al);
       }, true);
@@ -664,6 +660,7 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
       palmeira: palmeira, guardaSol: guardaSol, espreguicadeira: espreguicadeira, sombra: sombra, caixa: caixa, modelo: modelo, gl: gl, op: op,
       cardume: function (fn) { cardumes.push(fn); }, peixe: function (o, PV, forca, puxa) { peixe(o, PV, forca, puxa); },   // fn(t) devolve os peixes do quadro
       malhaViva: malhaViva, ve: ve, vivos: function (l, fn) { bichos.push({ l: l, fn: fn }); }, desenhaVivos: function (l, lista, PV, modo) { desenhaVivos(l, lista, PV, modo); },   // fn(t, noite) devolve os bichos do quadro; ve(x, y, z, raio) diz se aparece
+      horas: function () { return horasP; },   // as horas do dia (v: 0 a 1)
       movel: function (l, fn) { moveis.push({ l: l, fn: fn }); },
       dinamico: function (fn, extra) { var l = malha(new Float32Array(8), null, Object.assign({ dinamica: 1 }, extra || {})); dinamicos.push({ l: l, fn: fn }); return l; },
       luz: function (p, cor, tam) { luzes.push({ p: p, cor: cor || [1, .85, .5], tam: tam || 6 }); },
@@ -675,7 +672,13 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
       // em cópias: 'op' é reaproveitado quando o cenário é montado de novo, e somar o relevo nele outra vez subia tudo
       var tomadas0 = tomadas; tomadas = {};
       Object.keys(tomadas0).forEach(function (k) { tomadas[k] = { e: sobe(tomadas0[k].e), c: sobe(tomadas0[k].c) }; });
-      cam = { e: sobe(cam.e), c: sobe(cam.c) }; camDe = camPara = camAgora = { e: cam.e.slice(), c: cam.c.slice() };
+      cam = { e: sobe(cam.e), c: sobe(cam.c) };
+      if (op.mira) {   // inclinação própria de cada aba, depois de plantado o mapa
+        var inclina = function (p, g) { p.c[1] = p.e[1] + Math.hypot(p.c[0] - p.e[0], p.c[2] - p.e[2]) * Math.tan(g * Math.PI / 180); };
+        Object.keys(tomadas).forEach(function (k) { if (op.mira[k] != null) inclina(tomadas[k], op.mira[k]); });
+        inclina(cam, op.mira.hoje);
+      }
+      camDe = camPara = camAgora = { e: cam.e.slice(), c: cam.c.slice() };
       anelPos = sobe(anelPos); if (aneisAte) aneisAte = sobe(aneisAte);
     }
     var sombraL = sombras.length ? malha(new Float32Array([].concat.apply([], sombras)), null, { tx: TX_SOMBRA, a: 'b' }) : null;
@@ -688,7 +691,7 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
       var t = performance.now() / 1000;
       for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2; faiscas.push({ t0: t, a: a, v: 8 + Math.random() * 10, s: tipo === 'jornada' ? 1.6 : 1 }); }
     }
-    // horas trabalhadas hoje: um anel dourado (no Aero 3D, um losango) por hora cheia, espalhados pelo mapa inteiro: três
+    // horas trabalhadas hoje: um anel dourado por hora cheia (no Aero 3D, uma borboleta: 22f desenha, aqui fica só a contagem), espalhados pelo mapa inteiro: três
     // lugares na vista de cada aba. Cada lugar é [aba, x e y na tela dela (-1 a 1), distância], para aparecer inteiro em
     // qualquer formato de tela; se houver morro no caminho, sobe até aparecer. Quanto mais longe, maior, para não sumir
     var LUGARES = [
@@ -697,44 +700,10 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
       ['calendario', -.84, -.1, 100], ['calendario', -.3, -.45, 75], ['calendario', -.3, .8, 230],
       ['espelho', -.86, -.2, 80], ['espelho', .84, .4, 130], ['espelho', -.45, .8, 170]
     ];
-    // losango de cantos macios, como bala de gel: octaedro arredondado, com a normal de cada ponto (posição + normal)
-    function losango() {
-      var a = [], N = 14, E = 1.22, X = 3.7, Y = 6.4;
-      function pt(d) {
-        var q = d.map(Math.abs), r = Math.pow(Math.pow(q[0], E) + Math.pow(q[1], E) + Math.pow(q[2], E), -1 / E), v = d.map(function (c) { return c * r; });
-        var n = v.map(function (c, i) { return (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), E - 1) / (i === 1 ? Y : X) * (Math.abs(c) < 1e-6 ? 0 : 1); }), l = Math.hypot(n[0], n[1], n[2]);
-        return [v[0] * X, v[1] * Y, v[2] * X, n[0] / l, n[1] / l, n[2] / l];
-      }
-      [1, -1].forEach(function (sx) { [1, -1].forEach(function (sy) { [1, -1].forEach(function (sz) {
-        function g(i, j) { return pt([sx * i / N, sy * j / N, sz * (N - i - j) / N]); }
-        function tri(p, q, r) { if (sx * sy * sz > 0) a.push.apply(a, p.concat(q, r)); else a.push.apply(a, p.concat(r, q)); }
-        for (var i = 0; i < N; i++) for (var j = 0; i + j < N; j++) { tri(g(i, j), g(i + 1, j), g(i, j + 1)); if (i + j < N - 1) tri(g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)); }
-      }); }); });
-      return new Float32Array(a);
-    }
-    var gel = op.orbe ? (function () {
-      var pG = prep.pG, l = {}, b = gl.createBuffer(), v = losango();
-      ['m', 'mm', 'olho', 'luz', 'sol', 'dentro', 'gc'].forEach(function (n) { l[n] = gl.getUniformLocation(pG, n); }); l.p = gl.getAttribLocation(pG, 'p'); l.n = gl.getAttribLocation(pG, 'n');
-      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
-      // lista = [{ M, d }]: do mais longe para o mais perto. A frente grava profundidade, para o desfoque do longe não borrar o gel
-      return function (lista, PV, e, luz, sol) {
-        gl.useProgram(pG); gl.bindBuffer(gl.ARRAY_BUFFER, b);
-        gl.enableVertexAttribArray(l.p); gl.vertexAttribPointer(l.p, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(l.n); gl.vertexAttribPointer(l.n, 3, gl.FLOAT, false, 24, 12);
-        gl.uniform3fv(l.olho, e); gl.uniform3fv(l.luz, luz.map(function (c) { return .35 + .65 * Math.min(1.1, c); })); gl.uniform3fv(l.sol, sol);
-        gl.enable(gl.CULL_FACE);
-        lista.sort(function (x, y) { return y.d - x.d; }).forEach(function (o) {
-          var gc = tintas ? tintas.ciclo ? hsv((o.M[12] * .0052 + o.M[14] * .0037 + 20) % 1) : tintas.a : BRANCO; gl.uniform4f(l.gc, gc[0], gc[1], gc[2], tintas ? 1 : 0);
-          gl.uniformMatrix4fv(l.m, false, mul(PV, o.M)); gl.uniformMatrix4fv(l.mm, false, o.M);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(l.dentro, 1); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, 0, v.length / 6);
-          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(l.dentro, 0); gl.cullFace(gl.BACK); gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, 0, v.length / 6); gl.depthMask(false);
-        });
-        gl.disable(gl.CULL_FACE); gl.useProgram(pr);
-      };
-    })() : null;
     var horaL = op.orbe ? null : malha(anel(3.8, .85), null, { ue: .35 }), saldoL = op.orbe ? anelL : malha(anel(3.8, .85, true), null);
-    var horasN = 0, horasP = LUGARES.map(function (l, i) {
+    var horasN = 0, horasP = op.orbe ? LUGARES.map(function (l, i) { return { p: anelPos, s: .5, v: 0, t0: 0, id: i }; }) : LUGARES.map(function (l, i) {
       var h = assenta(tomadas[l[0]] || cam), u = olhar(h), tg = Math.tan((op.fov || 55) * Math.PI / 360), asp = Math.min(2, cv.width / cv.height || 1.6);
-      var d = l[3] * (op.orbe ? .8 : 1), sx = l[1] * tg * asp * d, sy = l[2] * tg * d, sa = Math.sin(u[0]), ca = Math.cos(u[0]), sp = Math.sin(u[1]), cp = Math.cos(u[1]);
+      var d = l[3], sx = l[1] * tg * asp * d, sy = l[2] * tg * d, sa = Math.sin(u[0]), ca = Math.cos(u[0]), sp = Math.sin(u[1]), cp = Math.cos(u[1]);
       var f = cp * d - sp * sy, p = [h.e[0] + sa * f - ca * sx, h.e[1] + sp * d + cp * sy, h.e[2] + ca * f + sa * sx], esc = .6 + d / 110, sobe = Math.max(chao(p[0], p[2]), op.nivelAgua || 0) + esc * 6.5 - p[1];
       for (var k = 1; k < 12; k++) { var g = k / 12, q = lerp(h.e, p, g), falta = chao(q[0], q[2]) + 3 - q[1]; if (falta > 0) sobe = Math.max(sobe, falta / g + esc * 4); }
       if (sobe > 0) p[1] += sobe;
@@ -751,7 +720,7 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
     function horas(n, seco) {
       n = Math.max(0, Math.min(LUGARES.length, Math.floor(n || 0))); if (n === horasN && (!seco || horasP.every(function (h, i) { return h.v === (i < n ? 1 : 0); }))) return false;
       var t = performance.now() / 1000;
-      if (!horasN && n) sorteiaHoras();   // primeira hora do dia
+      if (!horasN && n && !op.orbe) sorteiaHoras();   // primeira hora do dia
       for (var i = horasN; i < n; i++) horasP[i].t0 = t + (i - horasN) * .18;   // vários de uma vez entram em fila
       horasN = n; if (seco) horasP.forEach(function (h, i) { h.v = i < n ? 1 : 0; h.t0 = 0; });
       return true;
@@ -899,7 +868,7 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
         P = persp((op.fov || 55) * Math.PI / 180, retro ? retro.aspecto() : W / H, 2, 6000); V = look(e, c);
       }
       var PV = mul(P, V), R = [V[0], V[4], V[8]], U = [V[1], V[5], V[9]];
-      var NF = op.topo ? [1e5, 2e5] : [op.nevoa || 900, 4200];
+      var NF = op.topo ? [1e5, 2e5] : [op.nevoa || 900, op.nevoaFim || 4200];
       gl.uniform3fv(L.nc, nevoa); gl.uniform3fv(L.ucam, e);
       recorte = null; vista = op.pos ? planos(PV) : null;
       // em voo desenha menor (até 70% de cada lado); o desfoque esconde. Na TV antiga a cena já é pequena
@@ -978,15 +947,14 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
         var fr = i / (nE + 1), px = anelPos[0] + (ex[0] - anelPos[0]) * fr, pz = anelPos[2] + (ex[2] - anelPos[2]) * fr, py = anelPos[1] + 3 + Math.sin(fr * Math.PI) * 10 + Math.sin(t * 2.2 + i) * .6;
         desenha(saldoL, mul(PV, modelo(px, py, pz, giro + i * .4)), t);
       }
-      var gelado = [];
       horasP.forEach(function (h, i) {
         var quer = i < horasN && agora >= h.t0 ? 1 : 0;
         if (quer && h.t0) { h.t0 = 0; for (var k = 0; k < 10; k++) faiscas.push({ t0: agora, a: k / 10 * Math.PI * 2, v: (8 + Math.random() * 8) * h.s, s: h.s, p: h.p }); }
-        h.v += (quer - h.v) * .07; if (h.v < .01) return;
+        h.v += (quer - h.v) * .07; if (h.v < .01 || op.orbe) return;
         // de perto encolhe: em outras abas a câmera pode passar ao lado de um deles, e ele taparia a tela
         var perto = Math.hypot(h.p[0] - e[0], h.p[1] - e[1], h.p[2] - e[2]) / 48, esc = Math.min(h.s, perto) * h.v * (1 + Math.sin(h.v * Math.PI) * .35);   // passa um pouco do tamanho e volta
-        var Mh = modelo(h.p[0], h.p[1] + Math.sin(t * 1.4 + i * 1.7) * h.s * .8, h.p[2], t * (op.orbe ? .9 : 1.8) + i * .9, 0, 0, esc);
-        if (gel) gelado.push({ M: Mh, d: perto }); else desenha(horaL, mul(PV, Mh), t);
+        var Mh = modelo(h.p[0], h.p[1] + Math.sin(t * 1.4 + i * 1.7) * h.s * .8, h.p[2], t * 1.8 + i * .9, 0, 0, esc);
+        desenha(horaL, mul(PV, Mh), t);
       });
 
       // transparentes: sombras, espuma da orla e respingos
@@ -996,7 +964,6 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
         if (l.a === 'add') gl.blendFunc(gl.SRC_ALPHA, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         desenha(l, PV, t, l.queda ? [0, t * l.queda] : l.onda ? [t * .01, -.1 + Math.sin(t * .7) * .13] : (l.agua ? [Math.sin(t * .5) * .03 + t * .02, Math.cos(t * .4) * .03] : null), l.onda ? [1, 1, 1, .9 - noite * .4] : null);
       });
-      if (gelado.length) gel(gelado, PV, e, luzCena, luzOlho);   // luz sempre do alto, à esquerda de quem olha
       gl.disable(gl.BLEND);
 
       // reflexo do sol (ou da lua) na água: faixa cintilante do pé da câmera até o horizonte, na direção do astro
@@ -1046,7 +1013,7 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
             EL.forEach(function (el2) {
               var cx2 = sx + (0 - sx) * el2[0], cy2 = sy2 + (0 - sy2) * el2[0], s2 = el2[1];
               sprite([cx2, cy2, 0], [1, 0, 0], [0, 1, 0], s2 / asp * (asp > 1 ? 1 : asp), s2 * (asp > 1 ? 1 : asp));
-              desenhaSprites(I, el2[2], [el2[3][0], el2[3][1], el2[3][2], vis * .55], 'add');
+              desenhaSprites(I, el2[2], [el2[3][0], el2[3][1], el2[3][2], vis * .55 * (op.brilhos || 1)], 'add');
             });
             gl.enable(gl.DEPTH_TEST); gl.uniform2fv(L.nf, NF);
           }
@@ -1183,13 +1150,13 @@ var Q = CEU_Q; ['topo', 'meio', 'hor', 'nuvem'].forEach(function (c, n) { o[c] =
         var vis = (1 - sstep(.9, 1.6, Math.max(Math.abs(sx), Math.abs(sy)))) * (1 - noite * 1.6);
         if (vis > .02) {
           var a = t * .02, ca = Math.cos(a), sa = Math.sin(a), s = 1.5;
-          sprite([sx, sy, 0], [ca * s / asp, sa * s, 0], [-sa * s / asp, ca * s, 0], 1); desenhaSprites(I, TX_RAIOS, [1, .97, .85, vis * (.5 + baixo * .3)], 'add');
+          sprite([sx, sy, 0], [ca * s / asp, sa * s, 0], [-sa * s / asp, ca * s, 0], 1); desenhaSprites(I, TX_RAIOS, [1, .97, .85, vis * (.5 + baixo * .3) * (op.brilhos || 1)], 'add');
         }
       }
       BOK.forEach(function (b) {
         var y = ((b.y + 1 + t * b.v) % 2) - 1, x = b.x + Math.sin(t * .2 + b.ph) * .05, s = b.s;
         sprite([x, y, 0], [s / asp, 0, 0], [0, s, 0], 1);
-        desenhaSprites(I, TX_BOKEH, [b.c[0], b.c[1], b.c[2], (.16 + .1 * Math.sin(t * .5 + b.ph)) * (1 - noite * .8)], 'add');
+        desenhaSprites(I, TX_BOKEH, [b.c[0], b.c[1], b.c[2], (.16 + .1 * Math.sin(t * .5 + b.ph)) * (1 - noite * .8) * (op.brilhos || 1)], 'add');
       });
       gl.enable(gl.DEPTH_TEST);
     }

@@ -21,7 +21,7 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
 - `extras/abrir-app.*` servem o `dist/` em `localhost:8000` (os dados antigos ficam nessa origem; não mudar a porta) e
   abrem uma janela de app. Em `file://` não há notificações.
 - Ícones: Material Symbols reduzido à lista de `src/fonts/icones.txt` → ícone novo precisa entrar lá e rodar
-  `npm run fonts`. Nos temas Aero os ícones são desenhos autorais (`scripts/icones-aero.mjs`, `npm run icons-aero`, `22-icones-aero.js`): vetores em três quartos, com espessura e sombreado macio, convertidos em bitmaps de 16, 24, 32 e 48 px. O pixel aparente é de propósito: cada lugar usa a grade do seu tamanho exato (`19c-aero-icones.css`); não usar tamanhos intermediários, que borram. O pacote do Windows XP saiu em 23/12/2026; não voltar a usar ícones da Microsoft.
+  `npm run fonts`. Nos temas Aero os ícones são desenhos autorais (`scripts/icones-aero.mjs`, `npm run icons-aero`, `22-icones-aero.js`): vetores em três quartos, com espessura e sombreado macio, convertidos em bitmaps de 16, 24, 32 e 48 px. O pixel aparente é de propósito: cada lugar usa a grade do seu tamanho exato (`19c-aero-icones.css`); não usar tamanhos intermediários, que borram. Na branch `feature/aero-frutiger`, a interface Aero virou painel branco brilhante com cabeçalho em gel, teclas de gel, menu com ícones de 48 px e mostradores (a referência é página web da época, não sistema operacional: sem moldura de janela): tudo em `19d-aero-frutiger.css` (apagar o arquivo volta ao visual anterior). O pacote do Windows XP saiu em 23/12/2026; não voltar a usar ícones da Microsoft.
 - `npm run mock`: servidor que imita a API do Ícarus para testes.
 
 ## Atualização automática e publicação
@@ -129,6 +129,9 @@ calendário do período (feriados, abonos, férias, atestados) e o espelho do Í
 - **Liquid Glass (Apple) e Fluent 2 (Microsoft)** foram feitos e removidos em 23/12/2026: o Yan não gostou de nenhum. Não refazer sem ele pedir.
 - **Configurações e Conta** (`paineis.html`, `08c-paineis.js`, `20-paineis.css`): painéis por cima da tela, estilo menu de TV
   (lista de seções; escolher uma troca a tela dentro do painel), não são abas. Os botões ficam no fim do menu lateral (bater ponto no topo dele) (`posicionaAcoes`). Nos temas com cenário os cards somem com o painel aberto, para ver a mudança ao vivo.
+- **Cena calma no Aero 3D** (23/12/2026, o Yan achou poluída perto do clássico): a câmera olha acima do horizonte (`mira`, em graus, por aba),
+  gramado macio sem folhas nítidas, névoa curta (`nevoa`/`nevoaFim`), brilhos fracos (`brilhos`), poucas nuvens baixas e uma faixa de luz só de dia.
+  Cada hora cheia trabalhada é uma borboleta (`BOR` em `22f`), com o voo de sempre, rente à grama (o Yan não quis nem seguindo a câmera, nem mais alto), nos gramados que a câmera de cada aba mostra: cada hora põe uma em cada aba. Se `mira` ou `tomadas` mudarem, refazer os lugares: é para dar vida ao ambiente, não para contar; não há outras. Losangos e gemas foram feitos e removidos: o Yan não quis. As plantas seguem as `tomadas`; mudar a vista é em `mira`.
 - **Noite do Aero 3D** (`22g-galaxia.js`): galáxia espiral, via láctea e estrelas, montadas só quando anoitece.
 - **Cor do tema nos 3D**: não é filtro. Cada malha diz o que troca de cor em `cor: { de, piso, alvo, f }` e o shader (`tinge`,
   em `22c`) pinta o material antes da luz; as cores ficam em `CORES` (`22d`). Verde-água é o padrão = cores originais.

@@ -53,21 +53,21 @@
     // grama: manchas claras e escuras, folhas desenhadas uma a uma, trevos e florzinhas raras
     var nG = fbm(3, 4, 4), nG2 = fbm(9, 3, 16);
     var TX_GRAMA = pixels(256, 256, function (u, v) {
-      var f = nG(u, v), g = nG2(u, v), c = mix3([44, 116, 38], [122, 190, 74], Math.min(1, Math.max(0, f * 1.4 - .2)));
-      c = mix3(c, [70, 150, 40], g * .35); return c;
+      var f = nG(u, v), g = nG2(u, v), c = mix3([92, 166, 56], [126, 198, 78], Math.min(1, Math.max(0, f * 1.4 - .2)));
+      c = mix3(c, [98, 176, 58], g * .3); return c;   // gramado macio: as folhas são só um grão leve (nítidas, viravam o maior ruído da tela)
     }, true, function (x, w, h) {
       for (var i = 0; i < 2600; i++) {
         var px = r() * w, py = r() * h, len = 4 + r() * 7, ang = -Math.PI / 2 + (r() - .5) * .9, claro = r() < .5;
-        var cor = claro ? 'rgba(' + (150 + r() * 70 | 0) + ',' + (215 + r() * 40 | 0) + ',' + (80 + r() * 50 | 0) + ',.75)' : 'rgba(' + (20 + r() * 30 | 0) + ',' + (80 + r() * 40 | 0) + ',' + (15 + r() * 20 | 0) + ',.6)';
+        var cor = claro ? 'rgba(' + (150 + r() * 70 | 0) + ',' + (215 + r() * 40 | 0) + ',' + (80 + r() * 50 | 0) + ',.16)' : 'rgba(' + (20 + r() * 30 | 0) + ',' + (80 + r() * 40 | 0) + ',' + (15 + r() * 20 | 0) + ',.09)';
         emVolta(w, h, function (ox, oy) { x.strokeStyle = cor; x.lineWidth = claro ? 1 : 1.3; x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(px + ox + Math.cos(ang) * len, py + oy + Math.sin(ang) * len); x.stroke(); });
       }
       for (var k = 0; k < 40; k++) {          // trevos
         var tx = r() * w, ty = r() * h;
-        emVolta(w, h, function (ox, oy) { for (var f = 0; f < 3; f++) { var a = f / 3 * Math.PI * 2; x.fillStyle = 'rgba(90,175,50,.85)'; x.beginPath(); x.arc(tx + ox + Math.cos(a) * 2.2, ty + oy + Math.sin(a) * 2.2, 2, 0, 7); x.fill(); } });
+        emVolta(w, h, function (ox, oy) { for (var f = 0; f < 3; f++) { var a = f / 3 * Math.PI * 2; x.fillStyle = 'rgba(90,175,50,.2)'; x.beginPath(); x.arc(tx + ox + Math.cos(a) * 2.2, ty + oy + Math.sin(a) * 2.2, 2, 0, 7); x.fill(); } });
       }
       for (var q = 0; q < 26; q++) {          // florzinhas
         var fx = r() * w, fy = r() * h, cor = r() < .6 ? '#ffffff' : '#ffe14a';
-        emVolta(w, h, function (ox, oy) { x.fillStyle = cor; for (var p = 0; p < 5; p++) { var a = p / 5 * Math.PI * 2; x.beginPath(); x.arc(fx + ox + Math.cos(a) * 1.4, fy + oy + Math.sin(a) * 1.4, 1.1, 0, 7); x.fill(); } x.fillStyle = '#f0a020'; x.fillRect(fx + ox - .6, fy + oy - .6, 1.2, 1.2); });
+        if (q > 5) continue; emVolta(w, h, function (ox, oy) { x.fillStyle = cor; for (var p = 0; p < 5; p++) { var a = p / 5 * Math.PI * 2; x.beginPath(); x.arc(fx + ox + Math.cos(a) * 1.4, fy + oy + Math.sin(a) * 1.4, 1.1, 0, 7); x.fill(); } x.fillStyle = '#f0a020'; x.fillRect(fx + ox - .6, fy + oy - .6, 1.2, 1.2); });
       }
     });
     // areia da prainha e fundo do lago: grão fino, pedrinhas e marcas de ondulação
@@ -898,12 +898,13 @@
         [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (q) { A.push(a, [x + (R[0] * q[0] * 1.6 + U[0] * q[1]) * s, nv.y + (R[1] * q[0] * 1.6 + U[1] * q[1]) * s, nv.z + (R[2] * q[0] * 1.6 + U[2] * q[1]) * s], [(q[0] + 1) / 2, (q[1] + 1) / 2], [1, 1, 1]); });
       });
       return new Float32Array(a);
-    }, { a: 'b', tx: TX_NUVEM });
+    }, { a: 'b', tx: TX_NUVEM, ue: 1 });   // luz própria: a névoa só azula um pouco
 
     // ---------- faixas de aurora ondulando no céu (o "swoosh" do Aero) ----------
     A.dinamico(function (t, R, U, e, noite) {
       var a = [];
-      [[0, 330, -1500, 130, [.7, 1, .9]], [1.7, 430, -1700, 100, [.6, .9, 1]], [3.1, 270, -1400, 80, [.95, 1, 1]]].forEach(function (f) {
+      [[0, 330, -1500, 130, [.7, 1, .9]], [1.7, 430, -1700, 100, [.6, .9, 1]], [3.1, 270, -1400, 80, [.95, 1, 1]]].slice(0, noite > .5 ? 3 : 1).forEach(function (f) {   // de dia, uma faixa só, fina e fraca; à noite, a aurora inteira
+        if (noite <= .5) f = [0, 330, -1500, 34, [.2, .32, .32]];
         var n = 40, prev = null;
         for (var k = 0; k <= n; k++) {
           var u = k / n, x = -1800 + u * 3600, y = f[1] + Math.sin(u * 5 + t * .25 + f[0]) * 60 + Math.sin(u * 11 - t * .4) * 18, z = f[2] + Math.cos(u * 4 + t * .2 + f[0]) * 200;
@@ -989,7 +990,15 @@
       if (u < .38) { var x = u / .38; return 1 - (x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2); }
       return .5 - Math.cos(Math.PI * (u - .38) / .62) / 2;
     }
-    var BOR = []; for (var q1 = 0; q1 < 18; q1++) BOR.push({ x: -250 + r() * 420, z: -200 + r() * 230, ph: r() * 20, pal: q1 % 5 });
+    // voo de sempre, rente à grama, sobre os gramados que aparecem em cada aba com a câmera atual (fora dos cards).
+    // Cada hora cheia trabalhada hoje (até 12) põe uma borboleta em cada gramado: [x, z, fase do voo], na ordem em que surgem
+    var BOR = []; for (var q1 = 0; q1 < 54; q1++) r();   // sorteios das posições antigas: mantidos para o mapa não mudar
+    [
+      [[-116, -112, 6.2], [-93, -87, .7], [-133, -84, 1.6], [-49, -105, 19.3], [-64, -64, 8.8], [-123, -124, 10.6], [-104, -64, 18.9], [-75, -107, 18.9], [-39, -69, 1.7], [-110, -142, 16.9], [-132, -74, 8.4], [-83, -64, 9.6]],            // hoje: margem do lago
+      [[-260, -468, 19.5], [-299, -254, 19], [-298, -477, 4.3], [-271, -281, 13.7], [-261, -503, 12.2], [-405, -395, 18.8], [-334, -477, 5.1], [-311, -322, 2.3], [-330, -222, 14.1], [-246, -460, 1.7], [-406, -431, 2.7], [-375, -331, 16.7]],   // banco: em volta do domo, sem atravessar o vidro
+      [[281, -838, 13.9], [289, -904, 17.9], [289, -967, 3.7], [298, -1036, 19.7], [255, -1007, 12.6], [274, -874, 10.1], [259, -931, 11.5], [307, -999, 18.4], [276, -801, 17.7], [318, -937, 11.6], [316, -860, 13.4], [247, -835, 13.6]],   // calendário: encosta dos cataventos, acima das copas
+      [[16, -334, 20], [-121, -331, 5.6], [-26, -312, 16.4], [-180, -385, 6.3], [51, -368, 8.6], [87, -411, 7.7], [-83, -307, 12.8], [-149, -368, 6], [-123, -303, 1.2], [6, -308, 11.8], [-12, -346, 5.2], [-157, -326, 18.4]]                 // espelho: margens da cachoeira
+    ].forEach(function (g) { g.forEach(function (l, i) { BOR.push({ x: l[0], z: l[1], ph: l[2], pal: i % 5, hora: i }); }); });
     // ---- bichos animados na placa (shader pA, em 22c): aqui só se calcula a posição e o ângulo de cada parte ----
     // vértice: posição, uv, cor, normal, [osso, pescoço, asa, luz]
     function vert(a, p, uv, c, n, x) { a.push(p[0], p[1], p[2], uv[0], uv[1], c[0], c[1], c[2], n[0], n[1], n[2], x[0], x[1], x[2], x[3]); }
@@ -1021,13 +1030,16 @@
       return viva(asasB(a, function (w) { return pal * 5 + (w[0] > 0 ? 0 : 2) + w[1]; }), { tx: TX_BORB, bs: 0 });
     }), BORB_G = viva(asasB([], function (w) { return 25 + w[1]; }), { tx: TX_BORB }), BORB_V = [];
     BOR.forEach(function (bo) { bo.B = new Float32Array(60); });
-    function poeBorb(bo, t) {
+    function poeBorb(bo, t, h) {   // h: a hora dela (h.v cresce de 0 a 1 quando a hora se completa)
+      if (!h || h.v < .01 && !h.t0) return false;
       var tt = t * .35 + bo.ph, x = bo.x + Math.sin(tt) * 30 + Math.sin(tt * 2.3) * 8, z = bo.z + Math.cos(tt * .8) * 25, ab = abreB(t * 12 + bo.ph);
-      if (!A.ve(x, 40, z, 90)) return false;
+      if (h.v >= .99 && !A.ve(x, 40, z, 90)) return false;
       for (var it = 0; it < 3; it++) { var dl = sdAgua(x, z); if (dl > 8) break; var gx = sdAgua(x + 1, z) - sdAgua(x - 1, z), gz = sdAgua(x, z + 1) - sdAgua(x, z - 1), gl = Math.hypot(gx, gz) || 1; x += gx / gl * (9 - dl); z += gz / gl * (9 - dl); }   // ficam sobre a terra: a rota que entra no lago é empurrada para a margem
       var y = Math.max(altura(x, z), 0) + 6 + Math.sin(t * 2 + bo.ph) * 2 + (ab - .5) * .5;   // sobe a cada batida
       if (!A.ve(x, y, z, 7)) return false;
-      var yaw = Math.atan2(Math.cos(tt) * 30, -Math.sin(tt * .8) * 20), S = 4.2, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(.3), sp = Math.sin(.3), B = bo.B;
+      h.p = [x, y, z];   // as faíscas saem da que está à vista
+      if (h.v < .01) return false;
+      var yaw = Math.atan2(Math.cos(tt) * 30, -Math.sin(tt * .8) * 20), S = 4.2 * h.v * (1 + Math.sin(h.v * Math.PI) * .35), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(.3), sp = Math.sin(.3), B = bo.B;
       B.set([cy * S, sy * cp * S, -sy * sp * S, x, 0, sp * S, cp * S, y, -sy * S, cy * cp * S, -cy * sp * S, z]);   // colunas: lado, cabeça, dorso
       ASAS_B.forEach(function (w, k) {
         var ang = (1 - abreB(t * 12 + bo.ph - w[1] * .35)) * 1.3 - .12, ca = Math.cos(ang), sa = Math.sin(ang);
@@ -1036,7 +1048,7 @@
       return true;
     }
     PAL_BORB.forEach(function (P, pal) {
-      A.vivos(BORB_L[pal], function (t) { if (!pal) BORB_V = BOR.filter(function (bo) { return poeBorb(bo, t); }); return BORB_V.filter(function (bo) { return bo.pal === pal; }); });
+      A.vivos(BORB_L[pal], function (t) { if (!pal) { var hs = A.horas(); BORB_V = BOR.filter(function (bo) { return poeBorb(bo, t, hs[bo.hora]); }); } return BORB_V.filter(function (bo) { return bo.pal === pal; }); });
     });
     A.lotes.push(Object.assign(A.malha(new Float32Array(8), null), { a: 'add', propria: function (PV) { A.desenhaVivos(BORB_G, BORB_V, PV, 1); } }));
 
@@ -1149,8 +1161,9 @@
     var cromoL = A.malha(esfera(4, 20, 14, cromo), null);
     [[-200, -120, 18], [210, -250, 24], [-30, -420, 30]].forEach(function (p, k) { A.movel(cromoL, function (t) { return M(p[0], altura(p[0], p[1]) + p[2] + Math.sin(t * .8 + k * 2) * 2, p[1], t * .4); }); });
 
-    // 11. faixas de luz translúcidas cruzando perto da câmera (além da aurora lá no alto)
-    A.dinamico(function (t) {
+    // 11. faixas de luz translúcidas cruzando perto da câmera (além da aurora lá no alto): só à noite; de dia cortavam o lago e a cachoeira
+    A.dinamico(function (t, R, U, e, noite) {
+      if (noite <= .5) return null;
       var a = [];
       [[0, 70, -230, 9, [.7, 1, .9]], [2.2, 95, -300, 7, [.6, .9, 1]]].forEach(function (f) {
         var n = 36, prev = null;
@@ -1537,7 +1550,7 @@
     function sorteia(n, x0, x1, z0, z1, raio, fn) { for (var i = 0; i < n; i++) { var x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (r() < Math.min(1, raio / Math.max(1, pertoOlho(x, z)))) fn(x, z); } }
     function tufo(x, z, s, arr, tex) {
       var y = altura(x, z) - .2, g = r() * 3, v = 1.2 + r() * .3, cor = [v * (.95 + r() * .15), v, v * (.85 + r() * .1)];   // no tom do gramado (mais escuro vira pontinho)
-      if (noBraco(x, z, 1)) return;
+      if (noBraco(x, z, 1) || pertoOlho(x, z) > 95) return;   // capim só perto da câmera
       for (var k = 0; k < 3; k++) { var an = g + k * Math.PI / 3, dx = Math.cos(an) * s, dz = Math.sin(an) * s; cartao(arr || tufos, [x, y + s * .62, z], [dx, 0, dz], [0, s * .62, 0], cor); }
     }
     sorteia(3600, -520, 520, -720, 90, 120, function (x, z) { if (chaoLivre(x, z) && pertoOlho(x, z) < 230) tufo(x, z, 1.5 + r() * 2.2); });   // longe, o tufo vira mancha: só até ~230 das câmeras
