@@ -53,7 +53,7 @@
     if (!painelAberto) return;
     if (e.key === 'Escape') { if (document.querySelector('.scrim:not(.tv-scrim):not([hidden])')) return; if (painelAberto === 'configPainel' && cfgAtual) cfgVoltar(); else fechaPainel(); return; }
     var it = e.target.closest && e.target.closest('.tv-item'); if (!it) return;
-    var its = [].slice.call(document.querySelectorAll('.tv-item')), i = its.indexOf(it);
+    var its = [].filter.call(document.querySelectorAll('.tv-item'), function (e) { return e.offsetParent; }), i = its.indexOf(it);
     var n = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? its.length - 1 : null;
     if (n == null) return;
     e.preventDefault(); its[(n + its.length) % its.length].focus();

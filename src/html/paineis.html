@@ -6,6 +6,9 @@
       <button type="button" class="tv-item" id="tab-secConfig" data-sec="secConfig" onclick="cfgSecao('secConfig')">
         <span class="ms" aria-hidden="true">palette</span><span class="tv-item-txt"><b>Apar&ecirc;ncia</b><small>Tema, cor, formato e anima&ccedil;&otilde;es</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
       </button>
+      <button type="button" class="tv-item praca-only" id="tab-secCfgPraca" data-sec="secCfgPraca" onclick="cfgSecao('secCfgPraca')">
+        <span class="ms" aria-hidden="true">group</span><span class="tv-item-txt"><b>Moradores</b><small>Crie quem anda pela pra&ccedil;a</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
+      </button>
       <button type="button" class="tv-item" id="tab-secCfgJornada" data-sec="secCfgJornada" onclick="cfgSecao('secCfgJornada')">
         <span class="ms" aria-hidden="true">work_history</span><span class="tv-item-txt"><b>Jornada e regras</b><small>Jornada, toler&acirc;ncia, per&iacute;odo e PLR</small></span><span class="ms tv-seta" aria-hidden="true">chevron_right</span>
       </button>
@@ -39,6 +42,9 @@
           </button>
           <button class="theme-btn" data-estilo-val="aero3d" aria-pressed="false" onclick="setEstilo('aero3d')">
             <span class="ms" aria-hidden="true">eco</span> Aero 3D
+          </button>
+          <button class="theme-btn" data-estilo-val="praca" aria-pressed="false" onclick="setEstilo('praca')">
+            <span class="ms" aria-hidden="true">group</span> Pra&ccedil;a 3D
           </button>
         </div>
       </div>
@@ -165,6 +171,13 @@
         <span class="config-label">Layout dos cards<br><small class="config-hint">Volta a ordem, a largura e os cards abertos ao padr&atilde;o</small></span>
         <button class="btn-config" onclick="cfgRestauraLayout()">Restaurar</button>
       </div>
+        </div>
+      </section>
+      <section class="tv-sec" id="secCfgPraca" aria-label="Moradores" hidden>
+        <header class="tv-sec-topo"><button type="button" class="tv-voltar" aria-label="Voltar para Configura&ccedil;&otilde;es" onclick="cfgVoltar()"><span class="ms" aria-hidden="true">arrow_back</span></button><h3 class="tv-sec-tit">Moradores</h3></header>
+        <div class="tv-corpo">
+          <div class="mor-lista" id="morLista" role="group" aria-label="Escolher morador"></div>
+          <div id="morForm"></div>
         </div>
       </section>
       <section class="tv-sec" id="secCfgJornada" aria-label="Jornada e regras" hidden>

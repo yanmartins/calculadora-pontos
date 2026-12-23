@@ -25,13 +25,14 @@
     var cena3d = tema.estilo === 'praia' || tema.estilo === 'aero3d';
     if (tema.estilo === 'aero' || cena3d) { h.setAttribute('data-theme', 'aero'); h.setAttribute('data-aero', 'classico'); }
     else { h.setAttribute('data-theme', m === 'claro' ? 'light' : 'dark'); h.removeAttribute('data-aero'); }
-    if (cena3d) h.setAttribute('data-cena', tema.estilo); else h.removeAttribute('data-cena');
+    // a Praça 3D (22h a 22j) usa os cards do Material, com cenário próprio
+    if (cena3d || tema.estilo === 'praca') h.setAttribute('data-cena', tema.estilo); else h.removeAttribute('data-cena');
     temaUi(); syncThemeColor();
   }
   function salvaTema() {
     try { localStorage.setItem('calc-estilo', tema.estilo); localStorage.setItem('calc-modo', tema.modo); localStorage.removeItem('calc-theme'); } catch (e) {}
   }
-  var ESTILOS = ['material', 'aero', 'praia', 'aero3d'];
+  var ESTILOS = ['material', 'aero', 'praia', 'aero3d', 'praca'];
   window.setEstilo = function (e) { tema.estilo = ESTILOS.indexOf(e) >= 0 ? e : 'material'; salvaTema(); aplicaTema(); };
   window.setModo = function (m) { tema.modo = ['claro', 'escuro', 'sistema'].indexOf(m) >= 0 ? m : 'escuro'; salvaTema(); aplicaTema(); };
   // formato antigo (ainda aceito): light, dark, aero, contrast
