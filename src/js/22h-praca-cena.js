@@ -224,7 +224,7 @@
       // o que fica colado na câmera (copa, poste) some aos poucos, em pontilhado
       ' if (vTipo != 1 && d < 8.5 && uPele < .5 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > (d - 5.) / 3.5) discard;\n' +
       ' if (vTipo == 1) { b = chao(vW.xz, max(length(fwidth(vW.xz)), .002)); br = 0.; } else if (vTipo == 6) b = uTema;\n' +
-      ' if (uCel.w > 0. && vL.z > 0.) { vec2 uv = vL.xy / 1.24 + .5; uv = clamp(uv, .01, .99); vec4 t = texture(uRosto, uCel.xy + vec2(uv.x, 1. - uv.y) * uCel.z); float f = smoothstep(.06, .2, vL.z); b = b * (1. - t.a * f) + t.rgb * f; }\n' +
+      ' if (uCel.w > 0. && vL.z > 0.) { vec2 uv = vL.xy / 1.24 + .5; uv = clamp(uv, .01, .99); vec4 t = texture(uRosto, uCel.xy + vec2(uv.x, 1. - uv.y) * uCel.zw); float f = smoothstep(.06, .2, vL.z); b = b * (1. - t.a * f) + t.rgb * f; }\n' +
       ' float so = sombra(), nl = dot(n, uSol), df = mix(max(nl * .8 + .2, 0.), max(nl * .6 + .4, 0.), uPele) * mix(so, 1., uPele * .25);\n' +
       ' if (vTipo == 3) { vec2 q = vW.xz; float a = sin(q.x * 3.1 + uT * 2.1) + sin(q.y * 3.7 - uT * 1.7) + sin((q.x + q.y) * 2.3 + uT * 1.3) + sin(length(q) * 6. - uT * 4.); n = normalize(vec3(a * .06, 1., cos(a) * .06)); b = mix(b, uHor, .25 + .1 * a * .25); br = .9; }\n' +
       ' vec3 l = mix(uChao, uCeu, n.y * .5 + .5) + uLuz * df;\n' +

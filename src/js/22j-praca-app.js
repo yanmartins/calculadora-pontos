@@ -11,13 +11,14 @@
     var FOCO = { ang: 0, dist: 9.4, alt: 2.2, alvo: [0, 1.5, 13], fov: 30 };
     var cv = null, G = null, gente = null, raf = 0, ult = 0, t = 0, dados = pracaCarrega(), aba = 'hoje', sel = null, cheia = false, montando = 0;
     var livreCam = { ang: 0, dist: 27, alt: 7, alvo: [0, 2.2, 0], fov: 40 }, atual = null, de = null, para = null, tCam = 1, desvio = 0, x0 = 0, dica = null, ver = null, dicaDe = null;
+    var SEG = { ang: 0, dist: 11, alt: 4.2, alvo: [0, 1.5, 0], fov: 36 }, segue = null, quem = null, barra = null;   // segue: id do morador que a câmera acompanha; quem: o próximo a seguir
     function ativo() { return html.getAttribute('data-cena') === 'praca'; }
     function parado() { return movimentoReduzido() || reduz.matches; }
     function editando() { return painelAberto === 'configPainel' && cfgAtual === 'secCfgPraca'; }
     function guarda() { try { localStorage.setItem('calc-praca', JSON.stringify(dados)); } catch (e) {} }
 
     // ---- câmera: vai de um enquadramento ao outro pelo ângulo, contornando a praça
-    function alvoCam() { return editando() && sel ? FOCO : cheia ? livreCam : CAMS[aba]; }
+    function alvoCam() { return editando() && sel ? FOCO : cheia ? segue ? SEG : livreCam : CAMS[aba]; }
     function enquadra(seco) {
       var c = alvoCam(); if (c === para && !seco) return;
       para = c; de = atual ? Object.assign({}, atual, { alvo: atual.alvo.slice() }) : null; tCam = seco || !de ? 1 : 0;
@@ -29,6 +30,7 @@
       else { var g = document.querySelector('.app'); if (g) x0 = g.getBoundingClientRect().right - 32; if (innerWidth - x0 < 200) x0 = 96; }
     }
     function atualizaCam(dt) {
+      if (segue) { var o = gente.acha(segue), q0 = dt ? Math.min(1, dt * 3.5) : 1; if (o) { SEG.alvo[0] += (o.x - SEG.alvo[0]) * q0; SEG.alvo[2] += (o.z - SEG.alvo[2]) * q0; } else if (!dados.some(function (d) { return d.id === segue; })) seguir(null); }
       tCam = Math.min(1, tCam + dt / 1.5); var k = tCam < .5 ? 4 * tCam * tCam * tCam : 1 - Math.pow(-2 * tCam + 2, 3) / 2, a = de && k < 1 ? de : para, b = para; function l(x, y) { return x + (y - x) * k; }
       atual = { ang: l(a.ang, b.ang), dist: l(a.dist, b.dist), alt: l(a.alt, b.alt), fov: l(a.fov, b.fov), alvo: [0, 1, 2].map(function (i) { return l(a.alvo[i], b.alvo[i]); }) };
       var q = (x0 + innerWidth) / innerWidth - 1; desvio += (q - desvio) * (tCam >= 1 && !dt ? 1 : Math.min(1, dt * 4)); G.camera(atual, cv.width / cv.height, desvio);
@@ -82,10 +84,25 @@
     // ---- "Ver a praça": some com os cards; arrastar gira, a roda aproxima
     function verPraca(on) {
       on = !!on && ativo(); if (on === cheia) return; cheia = on; html.classList.toggle('praca-cheia', on); if (on) fechaPainel();
-      document.querySelector('.app').inert = on; ver.setAttribute('aria-pressed', on); ver.lastChild.textContent = on ? 'Voltar' : 'Ver a praça'; ver.firstChild.textContent = on ? 'arrow_back' : 'group';
+      document.querySelector('.app').inert = on; ver.setAttribute('aria-pressed', on); if (!on) segue = null; pintaSegue(); ver.lastChild.textContent = on ? 'Voltar' : 'Ver a praça'; ver.firstChild.textContent = on ? 'arrow_back' : 'group';
       if (on && atual) { livreCam.ang = atual.ang; livreCam.dist = 27; livreCam.alt = 7; } dicaDe = null; if (G) { enquadra(); quieto(); }
     }
     ver = document.createElement('button'); ver.type = 'button'; ver.className = 'praca-ver'; ver.setAttribute('aria-pressed', 'false'); ver.innerHTML = '<span class="ms" aria-hidden="true">group</span><span>Ver a praça</span>'; ver.onclick = function () { verPraca(!cheia); }; document.body.appendChild(ver);
+    // seguir um morador: a câmera acompanha quem for escolhido; arrastar e a roda continuam valendo em volta dele
+    function seguir(id) {
+      var o = id && gente ? gente.acha(id) : null, era = segue; segue = o ? id : null;
+      if (o) { quem = id; if (!era) { SEG.ang = atual ? atual.ang : 0; SEG.dist = 11; SEG.alt = 4.2; } SEG.alvo[0] = o.x; SEG.alvo[2] = o.z; if (atual) { para = null; enquadra(); } }
+      else if (era && atual) { livreCam.ang = atual.ang; enquadra(); }
+      pintaSegue(); quieto();
+    }
+    function vizinho(p) { var i = dados.findIndex(function (d) { return d.id === segue; }); seguir(dados[(i + p + dados.length) % dados.length].id); }
+    function pintaSegue() {
+      if (!barra) return; barra.hidden = !cheia || !dados.length; if (barra.hidden) return; var d = dados.filter(function (x) { return x.id === (segue || quem); })[0] || dados.filter(function (x) { return x.eu; })[0] || dados[0]; quem = d.id;
+      setHTML(barra, segue ? '<button type="button" class="praca-ver" data-s="-1" aria-label="Seguir o morador anterior"><span class="ms" aria-hidden="true">chevron_left</span></button><span class="praca-ver praca-quem" role="status"><i style="background:' + d.roupa + '"></i>Seguindo ' + escH(d.nome) + '</span><button type="button" class="praca-ver" data-s="1" aria-label="Seguir o próximo morador"><span class="ms" aria-hidden="true">chevron_right</span></button><button type="button" class="praca-ver" data-s="0">Parar</button>'
+        : '<button type="button" class="praca-ver" data-s="ir" title="Clique em alguém da praça para trocar quem seguir"><i style="background:' + d.roupa + '"></i>Seguir ' + escH(d.nome) + '</button>');
+    }
+    barra = document.createElement('div'); barra.className = 'praca-segue'; barra.hidden = true; document.body.appendChild(barra);
+    barra.addEventListener('click', function (e) { var b = e.target.closest('button'), s; if (!b) return; s = b.dataset.s; if (s === 'ir') seguir(quem); else if (s === '0') seguir(null); else vizinho(+s); var f = barra.querySelector('[data-s="' + (s === 'ir' ? '0' : s === '0' ? 'ir' : s) + '"]'); if (f) f.focus({ preventScroll: true }); });
     dica = document.createElement('div'); dica.className = 'praca-nome'; dica.hidden = true; document.body.appendChild(dica);
     function poeDica() {
       var o = dicaDe && gente.lista.indexOf(dicaDe) >= 0 ? dicaDe : null; dica.hidden = !o || !!o.balao || editando(); if (dica.hidden) return;
@@ -93,14 +110,14 @@
     }
     function noFundo(e) { return gente && ativo() && !painelAberto && !(e.target.closest && e.target.closest('.card, button, a, input, select, .bottom-nav, .scrim, .header > *')); }
     var arr = null;
-    addEventListener('pointerdown', function (e) { if (!e.button && noFundo(e)) { arr = { x: e.clientX, y: e.clientY, ang: livreCam.ang, alt: livreCam.alt, foi: false }; if (cheia) e.preventDefault(); } });
+    addEventListener('pointerdown', function (e) { if (!e.button && noFundo(e)) { arr = { x: e.clientX, y: e.clientY, ang: (segue ? SEG : livreCam).ang, alt: (segue ? SEG : livreCam).alt, foi: false }; if (cheia) e.preventDefault(); } });
     addEventListener('pointermove', function (e) {
-      if (arr && cheia) { var dx = e.clientX - arr.x, dy = e.clientY - arr.y; if (Math.hypot(dx, dy) > 5) arr.foi = true; if (arr.foi) { livreCam.ang = arr.ang - dx * .005; livreCam.alt = Math.max(1.8, Math.min(18, arr.alt + dy * .03)); quieto(); } return; }
-      dicaDe = noFundo(e) ? gente.sob(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2) : null; html.classList.toggle('praca-mao', !!dicaDe || noFundo(e) && gente.sobPresente(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2)); if (!raf && gente) poeDica();
+      if (arr && cheia) { var dx = e.clientX - arr.x, dy = e.clientY - arr.y; if (Math.hypot(dx, dy) > 5) arr.foi = true; if (arr.foi) { var cl = segue ? SEG : livreCam; cl.ang = arr.ang - dx * .005; cl.alt = Math.max(1.8, Math.min(segue ? 12 : 18, arr.alt + dy * .03)); quieto(); } return; }
+      dicaDe = noFundo(e) ? gente.sob(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2) : null; html.classList.toggle('praca-mao', !!dicaDe || noFundo(e) && (gente.sobPresente(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2) || gente.sobBolo(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2))); if (!raf && gente) poeDica();
     }, { passive: true });
-    addEventListener('pointerup', function (e) { if (arr && !arr.foi && noFundo(e)) { var px = e.clientX / innerWidth * 2 - 1, py = 1 - e.clientY / innerHeight * 2, o = gente.sob(px, py); if (gente.sobPresente(px, py)) PRACA_APP.abre(); else if (o) { gente.reage(o); quieto(); } } arr = null; });
-    addEventListener('wheel', function (e) { if (cheia && gente && !e.ctrlKey) { livreCam.dist = Math.max(9, Math.min(38, livreCam.dist * (1 + Math.sign(e.deltaY) * .08))); quieto(); } }, { passive: true });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cheia) verPraca(false); });
+    addEventListener('pointerup', function (e) { if (arr && !arr.foi && noFundo(e)) { var px = e.clientX / innerWidth * 2 - 1, py = 1 - e.clientY / innerHeight * 2, o = gente.sob(px, py); if (gente.sobPresente(px, py)) PRACA_APP.abre(); else if (o) { gente.reage(o); if (cheia) { if (segue && segue !== o.d.id) seguir(o.d.id); else { quem = o.d.id; pintaSegue(); } } quieto(); } else if (gente.sobBolo(px, py)) PRACA_APP.parabens(); } arr = null; });
+    addEventListener('wheel', function (e) { if (cheia && gente && !e.ctrlKey) { var cl = segue ? SEG : livreCam; cl.dist = Math.max(segue ? 6 : 9, Math.min(segue ? 22 : 38, cl.dist * (1 + Math.sign(e.deltaY) * .08))); quieto(); } }, { passive: true });
+    document.addEventListener('keydown', function (e) { if (!cheia || painelAberto) return; if (e.key === 'Escape') { if (segue) seguir(null); else verPraca(false); } else if (segue && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) vizinho(e.key === 'ArrowLeft' ? -1 : 1); });
 
     // ---- editor de moradores (Configurações > Moradores): o escolhido vem para a frente da câmera, ao vivo
     var NOMES = {
@@ -115,7 +132,7 @@
       pele: ['Pele'], corCabelo: ['Cor do cabelo'], roupa: ['Camiseta'], calca: ['Calça']
     }, ORDEM = ['pele', 'rosto', 'cabelo', 'corCabelo', 'olhos', 'sobr', 'boca', 'extra', 'oculos', 'altura', 'largura', 'roupa', 'calca'];
     function doSel() { return dados.filter(function (d) { return d.id === sel; })[0]; }
-    function aplica() { guarda(); if (gente) { gente.dados(dados); gente.foco(editando() ? sel : null, 0); assenta(); enquadra(); quieto(); } pinta(); }
+    function aplica() { guarda(); pintaSegue(); if (gente) { gente.dados(dados); gente.foco(editando() ? sel : null, 0); assenta(); enquadra(); quieto(); } pinta(); }
     function pinta() {
       if (!doSel()) sel = dados.length ? dados[0].id : null;
       setHTML($('morLista'), dados.map(function (d) { return '<button type="button" class="mor-chip' + (d.id === sel ? ' active' : '') + '" aria-pressed="' + (d.id === sel) + '" data-mor="' + d.id + '"><i style="background:' + d.roupa + '"></i>' + escH(d.nome) + '</button>'; }).join('') +
@@ -147,7 +164,7 @@
     $('secCfgPraca').addEventListener('input', function (e) { if (e.target.id !== 'morNome') return; var d = doSel(); d.nome = e.target.value.trim().slice(0, 14) || 'Sem nome'; guarda(); if (gente) gente.dados(dados); $('morLista').querySelector('[data-mor="' + d.id + '"]').lastChild.textContent = d.nome; });
     new MutationObserver(function () { if (editando()) { pinta(); if (gente) gente.foco(sel, 0); } else if (gente) gente.foco(null); if (G) { assenta(); enquadra(); quieto(); } }).observe($('configPainel'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 
-    PRACA_APP.gente = function () { return ativo() ? gente : null; }; PRACA_APP.dados = function () { return dados; }; PRACA_APP.ativo = ativo; PRACA_APP.aplica = aplica; PRACA_APP.quieto = quieto;
+    PRACA_APP.gente = function () { return ativo() ? gente : null; }; PRACA_APP.dados = function () { return dados; }; PRACA_APP.ativo = ativo; PRACA_APP.aplica = aplica; PRACA_APP.quieto = quieto; PRACA_APP.assenta = assenta;
     PRACA_APP.salva = function () { guarda(); if (gente) gente.dados(dados); };
 
     // ---- app: aba, batidas e jornada completa

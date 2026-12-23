@@ -50,7 +50,7 @@
       est.bau.splice(p, 1); guarda(); d.itens = d.itens.concat(k); if (noEditor) PRACA_APP.aplica(); else PRACA_APP.salva();
       var n = pracaNivel(d, k), i = PRACA_ITENS[k]; if (g) { g.entrega(id, k, n, function () { avisa(d.nome + (n === 2 ? ' adorou ' + i.o + '!' : n ? ' gostou d' + i.o + '.' : ' olhou ' + i.o + ' com curiosidade.')); }); PRACA_APP.quieto(); }
     }
-    PRACA_APP.abre = abre; PRACA_APP.dar = dar; PRACA_APP.pronta = confere; PRACA_APP.devolve = function (l) { if (est && l.length) { est.bau = est.bau.concat(l); guarda(); } };
+    PRACA_APP.avisa = avisa; PRACA_APP.abre = abre; PRACA_APP.dar = dar; PRACA_APP.pronta = confere; PRACA_APP.devolve = function (l) { if (est && l.length) { est.bau = est.bau.concat(l); guarda(); } };
     // parte da ficha do morador no editor: interesses, o que ele tem e o que está guardado
     PRACA_APP.ficha = function (d) {
       var R = ['Achou curioso', 'Gosta', 'Adora'];
